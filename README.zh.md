@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+![DSH Shell](docs/social-preview.png)
+
 基于 DeepSeek Harness 的全端原生客户端，站点 dsh.xshell.app。用 NSH 编写，界面来自 ui.xshell，跨设备连接用 Link Shell。
 
 DSH Shell 基于 DeepSeek Harness 构建，不是 DeepSeek 官方产品。
