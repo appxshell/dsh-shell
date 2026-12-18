@@ -2,7 +2,7 @@
 
 DSH Shell: a native client for every platform, built on DeepSeek Harness's web API (dsh.xshell.app). Written with NSH, UI from appxshell/ui, connections through appxshell/link-shell.
 
-Before changing anything, load the organization's skills: `npx skills add appxshell/skills` (and `npx skills add longbridge/nsh` for NSH work). They cover setup, docs, commits and pull requests, releases, and App X Shell names and brand. The same rules for people are in [CONTRIBUTING](https://github.com/appxshell/.github/blob/main/CONTRIBUTING.md).
+Before changing anything, load the organization's skills: `npx skills add appxshell/skills` (and `npx skills add longbridge/nsh` for NSH work). They teach how to work at each stage. The rules (branches, commits, pull requests, languages, releases, names) are written only in [CONTRIBUTING](https://github.com/appxshell/.github/blob/main/CONTRIBUTING.md); this file adds only what is particular to this repository.
 
 ## Commands
 
@@ -11,8 +11,6 @@ and this section lists them.
 
 ## Working here
 
-- README.md and README.zh.md change together; `docs/social-preview.png` stays in both.
-- Pull requests only, English commits, branch names `<type>/<topic>`.
 
 ## Constraints
 
