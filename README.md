@@ -1,11 +1,15 @@
-# dsh shell
+# DSH Shell
 
-DeepSeek Harness 的全端原生客户端，站点 dsh.xshell.app。用 NSH 编写，界面来自 ui.xshell，跨设备连接用 Link Shell。
+English | [简体中文](README.zh.md)
 
-## 第一阶段目标
+A native client for every platform, built on DeepSeek Harness. Website: dsh.xshell.app. Written with NSH, with UI from ui.xshell and cross-device connections through Link Shell.
 
-桌面版连上本机的 `dsh web`，完成一次对话和工具审批。
+DSH Shell is built on DeepSeek Harness and is not an official DeepSeek product.
 
-## 许可
+## Phase 1 goal
 
-Apache-2.0。
+The desktop app connects to `dsh web` on the same computer and completes one conversation with a tool approval.
+
+## License
+
+Apache-2.0.
