@@ -4,7 +4,7 @@ English | [简体中文](README.zh.md)
 
 ![DSH Shell](docs/social-preview.png)
 
-A native client for every platform, built on DeepSeek Harness. Website: dsh.xshell.app. Written with NSH, with UI from ui.xshell and cross-device connections through Link Shell.
+A native client for every platform, built on DeepSeek Harness. Website: dsh.xshell.app. Written with NSH, with UI from ui.xshell and cross-device connections through link.xshell.
 
 DSH Shell is built on DeepSeek Harness and is not an official DeepSeek product.
 

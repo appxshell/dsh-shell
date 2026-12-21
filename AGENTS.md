@@ -1,6 +1,6 @@
 # DSH Shell
 
-DSH Shell: a native client for every platform, built on DeepSeek Harness's web API (dsh.xshell.app). Written with NSH, UI from appxshell/ui, connections through appxshell/link-shell.
+DSH Shell: a native client for every platform, built on DeepSeek Harness's web API (dsh.xshell.app). Written with NSH, UI from appxshell/ui, connections through appxshell/link (link.xshell: a DSH host service on the computer embeds it as the host, the phone app as a client).
 
 Before changing anything, load the organization's skills: `npx skills add appxshell/skills` (and `npx skills add longbridge/nsh` for NSH work). They teach how to work at each stage. The rules (branches, commits, pull requests, languages, releases, names) are written only in [CONTRIBUTING](https://github.com/appxshell/.github/blob/main/CONTRIBUTING.md); this file adds only what is particular to this repository.
 
