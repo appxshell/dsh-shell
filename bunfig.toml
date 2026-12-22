@@ -1,0 +1,53 @@
+# The App X Shell settings for Bun, the same in every repository. The source is codebase-setup in appxshell/skills.
+
+# Scripts and the programs they start run on Bun, never on Node.
+[run]
+bun = true
+
+[fmt]
+printWidth = 120
+jsdoc = true
+sortImports = true
+sortPackageJson = true
+sortTailwindcss = true
+
+[lint]
+typeAware = true
+typeCheck = true
+
+# On top of Bun's defaults: likely bugs, suspicious code and slow patterns, in every built-in plugin the code uses.
+[lint.categories]
+correctness = "error"
+suspicious = "error"
+perf = "error"
+
+[lint.rules]
+# Modern forms that no category above turns on.
+"eqeqeq" = "error"
+"object-shorthand" = "error"
+"@typescript-eslint/consistent-type-imports" = "error"
+"@typescript-eslint/no-deprecated" = "error"
+"@typescript-eslint/no-import-type-side-effects" = "error"
+"@typescript-eslint/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { boolean = true } }]
+"@typescript-eslint/prefer-optional-chain" = "error"
+"@typescript-eslint/return-await" = "error"
+"@typescript-eslint/switch-exhaustiveness-check" = "error"
+"import/no-cycle" = "error"
+"import/no-duplicates" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"unicorn/prefer-string-replace-all" = "error"
+# Casts mark where parsed JSON gets its type, and small helpers stay next to their only use.
+"@typescript-eslint/no-unsafe-type-assertion" = "off"
+"unicorn/consistent-function-scoping" = "off"
+# The type checker already reports a switch that misses a case.
+"@typescript-eslint/consistent-return" = "off"
+"promise/always-return" = "off"
+# A new object per render costs little in pages that render once.
+"react-perf/*" = "off"
+
+# Test runners await an async body even where its type is `() => void`, as NSH's is.
+[[lint.overrides]]
+files = ["**/*.test.{ts,tsx}"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-misused-promises" = "off"
