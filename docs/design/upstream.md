@@ -1,0 +1,164 @@
+# Upstream
+
+What dsh already provides, what the plugin adds, and what was checked against a running dsh. Compared with
+[deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) at 0.3.0-rc.4 (master on
+2026-12-17): team, subagent, presets, schedule, approval and sandbox. Most of the domain model sits directly on
+upstream; three places are ours to add.
+
+## What maps directly
+
+Decided.
+
+- **A space is a Team-mode root session.** Upstream Team is a root session and all its subagents sharing one
+  persistent task board: items with dependencies, claiming, completion and release, versioned so edits don't overwrite
+  each other. The lead Bot is the root session's preset; member Bots are resumable subagents started from their own
+  presets, named after the Bot, messaging each other by name.
+- **@-mentioning a Bot is native.** Upstream lets the interface message a subagent directly, and subagents know that
+  other user messages come from the person watching.
+- **A space's folders are the root session's folders.** Team members share one working folder, and a subagent must
+  work inside its parent's, so a space has one main folder. A space can add extra folders: the sandbox lets a plugin
+  grant a session extra writable roots (`registerWritableRoot`), and reading is unrestricted anyway. The plugin grants
+  every session in the space and lists the folders in the instructions. Grants aren't saved with the session and must
+  be made again whenever a session loads; extra folders don't follow commands sent to another execution machine.
+- **Schedules target only non-delegated sessions.** Upstream schedules target root sessions, never subagents, so
+  schedules belong to the conversation or a space, never to a Bot in a space.
+- **Event triggers exist.** A schedule's source lets a plugin post into the schedule's session when something happens
+  (new mail), which is how "sort mail as it arrives" works.
+- **A Bot is an upstream agent preset.** A preset declares tools, instructions and skills and can carry a persona; a
+  new preset is a bundle patch installed through plugin management, which is how upstream's own creation mode makes
+  presets.
+- **Goals and deliverables.** A space or long-running work can use a goal (active, paused, blocked, done); results can
+  use deliverables (files the model declares as delivered, and files changed in a turn).
+- **Deliverables are `present` and document rendering.** Upstream `present` lets a session declare files as final,
+  recording path and description, not copying content; files a subagent makes must be declared again by its parent,
+  which matches "only the SuperAgent or a lead Bot hands over". Office previews and conversion come from upstream's
+  document package. Per-turn change tracking exists too, but is for engineering and not shown as deliverables. Versions
+  are ours: the plugin copies on handover.
+
+## Three places we add
+
+Decided.
+
+1. **Decisions come only from root sessions.** Upstream auto-rejects approvals for subagents and doesn't let them ask
+   the person; they write the question into their result for their parent. So only a lead Bot raises decisions in a
+   space, and the SuperAgent in the conversation; member Bots pass what needs you to the lead Bot.
+2. **Across spaces, and the SuperAgent in a space, go through the plugin.** Upstream Team messages travel inside one
+   session tree; spaces, and the conversation and a space, are different trees. @-mentioning a space, the SuperAgent
+   representing you in a space and reporting it in the conversation are all the plugin relaying and reading between
+   sessions.
+3. **Narrowing by repository or account isn't built in.** A subagent's permissions are fixed at start and can't grow,
+   and folders follow the space; both are native. "Only repository A" or "use the work account" isn't: either derive a
+   preset for the instance or split connector configuration by space. M0 narrows only by folder.
+
+## Worth knowing
+
+- Updating the task board doesn't wake members; the lead Bot sends a message when it assigns work, written into its
+  preset's instructions.
+- A member that stops or fails doesn't release what it holds; the lead Bot takes it back.
+- Each session tree has a concurrency limit (8 active subagents, depth 1), so a space shouldn't have many Bots working
+  at once.
+- Team mode is switched per root session; the plugin switches it on when it creates a space.
+- Upstream has no long-term memory plugin; all three memories are ours.
+- Upstream has an experimental LiveShare that shares a session with outside people, whose requests run on the owner's
+  machine with the granted permissions. Other people joining a space might use it rather than connecting servers; not
+  in the first release.
+
+## How space members come and go
+
+Upstream Team keeps no member list: members are the subagents dispatched under the root session, found by the
+subagent machinery; Team adds only the shared task board.
+
+- **Size**: a Team-mode root session is a team on its own, with or without subagents, so a space with only its lead
+  Bot, or a lead and one member, is valid.
+- **Who adds**: upstream lets only agents add members, with the subagent tool, choosing preset and name (unique per
+  creator).
+- **What the interface can do**: message a member, interrupt it, change its model. There is no "add member" for the
+  interface, so the plugin dispatches the Bots you add on the lead Bot's behalf.
+- **After joining**: the model can change; the preset is fixed at dispatch, so changing role means stopping and
+  dispatching another; a roster change reaches a member on its next reload; there is no remove, only stop, and the
+  plugin hides the stopped member; members share the space's folders and can't be narrowed one by one.
+
+Decided (2026-12-21): members are added by you or the lead Bot, the plugin dispatching yours; changing role means
+replacing the member.
+
+## What was verified
+
+Proposed (written 2026-12-21, not yet reviewed). In a scratch environment, the published dsh 0.3.0-rc.4 was installed
+with a probe plugin, and each capability the design relies on was tried. There was no model key, so a check means "the
+call was accepted and the session recorded it"; how a model behaves is still to test.
+
+Everything the design relies on is there; nothing needs to be overturned. Three things go into the design: how the
+server signs in to dsh, how messages carried between rooms are attributed, and re-granting extra folders after a
+session reloads.
+
+| Capability (used for)                                         | Result                      | How                                                                                                                                                                         |
+| ------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plugin serves methods (the server calls our plugin)         | Verified                    | The plugin declares upstream Remote methods, accepted by the published build; the server posts `/api/<namespace>/<method>`                                                  |
+| The server signs in to dsh web                                | Verified                    | dsh's sign-in token exchanged for a cookie (`GET /connect?token=…`); the token is in `.credentials.yaml` in dsh's folder; a plugin can also register its own authentication |
+| Registering Bot presets at run time (custom Bots, the roster) | Verified                    | `agentPresets.register`, a preset made of plugin rows (persona, tool allowlist, skills); memory only, re-registered by the plugin on start                                  |
+| A root session with a chosen preset (a space and its lead)    | Verified                    | `session/create` with working folder and preset                                                                                                                             |
+| The plugin switches a space to Team mode                      | Verified                    | `agentTeams.setEnabled`                                                                                                                                                     |
+| The plugin dispatches a member for the lead Bot (you add one) | Verified                    | `subagents.startActivation` with the member's preset and name; it appears in the lead's tree, runs that preset, and the lead is told when it ends                           |
+| Posting into another root session (across spaces)             | Verified                    | `agents.get` or `resume`, then `followup` into its inbox; it starts a turn                                                                                                  |
+| Seeing `present` (versioning deliverables)                    | From source                 | The `deliverables/presented` session event, with path and description                                                                                                       |
+| Adding to the system prompt (the three memories)              | From source; persona seen   | `systemPrompt.section`                                                                                                                                                      |
+| The plugin's own storage (roster, memory, deliverable index)  | From docs                   | `ctx.storage`                                                                                                                                                               |
+| Reading sessions and following events (relayed to apps)       | From source                 | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                             |
+| Decisions only from the SuperAgent or a lead Bot              | From docs                   | Questions and approvals accept only root sessions                                                                                                                           |
+| Schedules on rooms                                            | From docs                   | A schedule targets an existing session, never a member                                                                                                                      |
+| Extra folders for a space                                     | From docs, with a condition | Writable roots are granted per session at run time; again after resume or fork, and for each member                                                                         |
+| Office previews (deliverables)                                | From docs                   | office-kit's render                                                                                                                                                         |
+| Reading deliverable files                                     | From docs                   | workspace-files `read`, `readBytes`                                                                                                                                         |
+
+What goes into the design:
+
+- **Server sign-in**: the server shares dsh's machine and reads the token from dsh's folder to get a cookie, on the
+  desktop and on headless Linux alike. Sturdier would be our plugin registering an authentication only the server
+  uses; M0 uses the token.
+- **Message source**: messages the plugin posts into another room can only be marked "user" today. Upstream message
+  sources can be extended, so the plugin defines its own, naming the room and the sender, for lead Bots and the app to
+  tell them apart.
+- **Extra folders**: the plugin re-grants on every start and reload of a space's root session and of each member.
+
+Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
+whether a lead Bot can hand over again what a member presented, how Office previews look, and a non-browser client on
+the WebSocket streams. A fake model server can cover most of this, and M0's automated tests use it too.
+
+## A2A
+
+A2A (Agent2Agent) is an open protocol for agents from different vendors to find each other, hand out work and return
+results. Google released it in April 2025; it is now governed by the Agentic AI Foundation, and v1.0 was frozen in
+March 2026. Upstream lists A2A only as a future way to attach subagents; nothing is built.
+
+| A2A              | What it is                                                                       | In DSH                                             | How we use it                                                 |
+| ---------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| Agent Card       | An agent's introduction: name, description, skills, capabilities, how to connect | Bots (presets) and the roster                      | Each roster entry is written in the card's fields             |
+| Skill            | A kind of work an agent does, with tags and examples                             | A Bot's specialties                                | Shown as Specialty; Skill stays for upstream skills           |
+| Task             | A piece of work with an id, context, state, history and artifacts                | Task                                               | A2A's states, in plain words in the app                       |
+| Message, Part    | A message made of text, file, link and data parts                                | Messages in rooms                                  | DSH protocol messages use the same parts                      |
+| Artifact         | What a task produces, updatable in pieces                                        | Artifacts; the ones handed to you are deliverables | Handing over a new version is an artifact update              |
+| contextId        | Groups related tasks and messages                                                | A room                                             | A room's tasks share one context                              |
+| referenceTaskIds | A new task referring to earlier ones                                             | Follow-ups and messages between spaces             | References use task ids                                       |
+| Streaming        | Task status and artifact updates, one by one                                     | Events from the server over link                   | The protocol's events come in these two kinds                 |
+| Push             | Calling back the client on change                                                | The push relay                                     | The same idea: a notification is a nudge, details are fetched |
+
+**States**: submitted and working → Working; input-required and auth-required → Needs you (a decision on the card;
+answering is a message to the same task); completed → Done; failed → Failed; canceled → Canceled; rejected (the
+agent declines) → Handed back, which DSH adds for a Bot returning work outside its field.
+
+**Where it doesn't fit**: A2A is one client to one remote agent. Group rooms, lead Bots, members and report levels
+aren't in it; nor are memory, schedules, room membership or a preset's capabilities. Bots working together inside one
+dsh keep using upstream Team.
+
+Decided (2026-12-21):
+
+1. **Only the data model for now**: the DSH protocol's tasks, messages, artifacts and events follow A2A's structure and
+   state names; M0 doesn't implement A2A's wire format.
+2. **Outside agents as Bots later**: once upstream attaches A2A agents as subagents, the roster can hold outside Bots,
+   and other people's A2A agents can join spaces as members.
+3. **Our Bots for others later**: publishing an Agent Card for the SuperAgent or a Bot lets other agents ask it for
+   work; it meets "other people joining a space" and means exposing the server, to be designed with link.
+
+Sources: [A2A v1.0 Builder's Guide](https://aaif.io/blog/a2a-v1-0-a-builder-s-guide-part-1-discovery-tasks-and-clients);
+the A2A specification's `a2a.proto` (`lf.a2a.v1`); upstream design notes on the subagent capability seam and the ACP
+subagent backend.
