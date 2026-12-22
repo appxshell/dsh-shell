@@ -6,11 +6,14 @@ Before changing anything, load the organization's skills: `bunx skills add appxs
 
 ## Commands
 
-None yet: this repository holds only the plan. When code arrives, `make check` and `make test` follow `codebase-setup`,
-and this section lists them.
+Bun 1.5 or later (its formatter, set up in `bunfig.toml`). The repository holds only documents so far; when the first
+code lands, the entry points move to `bun run check`, `bun run fix` and `bun run test` and this section lists them.
+
+- `make hooks`: turns on `.githooks/pre-commit`, which formats staged files on every commit. Once per clone.
+- `make check`: checks the formatting of Markdown and JSON. Reads only.
+- `make fix`: formats Markdown and JSON in place.
 
 ## Working here
-
 
 ## Constraints
 
