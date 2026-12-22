@@ -1,0 +1,142 @@
+# Interaction
+
+This page puts the domain model on screen: how each platform navigates, what each place looks like, the key flows, and
+the screens with the protocol methods behind them. The principles are the ones in [product.md](product.md#the-six-places).
+
+Navigation, rooms, tasks, deliverables, Bots and the key flows are decided (2026-12-21). The screen-by-screen
+specification at the end is proposed.
+
+## Navigation
+
+- **Phone**: four tabs at the bottom: Chat (the conversation), Tasks, Spaces, Deliverables. Chat is the home screen.
+  Tasks carries a badge counting what waits on you. The Bot roster and settings, used less, sit in the menu under the
+  avatar at the top left.
+- **Desktop and web**: a left sidebar with the conversation, tasks, the list of spaces, deliverables and Bots, and
+  settings at the bottom; a space turns bold on new messages and gets a dot when something waits on you. The middle is
+  the current room; the right is that room's panel: tasks, deliverables, members, notes, folders, schedules. A narrow
+  web window switches to the phone layout.
+- **Desktop menu bar or tray**: an icon shows whether the server is online and how many decisions wait; it can answer
+  the newest one directly.
+
+## Rooms
+
+The conversation and spaces share one room screen; only who is in them differs.
+
+- **Status line**: next to the SuperAgent's avatar at the top of the conversation, what it is doing now ("Looking up
+  visa rules"); tapping it opens the activity log of every step it took and every permission you gave. A space shows
+  its lead Bot's status the same way.
+- **Timeline**: five kinds of item: what people and Bots say; task cards (who is on it, how far); deliverable cards
+  with a preview; messages from other spaces, marked with where they came from; and handoffs between Bots, folded to
+  one line by default ("Researcher passed the notes to Writer").
+- **Decisions** appear in the room as cards only you can see, answerable in place. The same card is under Needs you on
+  the tasks page; answering in one place closes both.
+- **Composer**: type, @-mention a Bot or another space, attach files. A message that mentions no one goes to the room's
+  owner: the SuperAgent in the conversation, the lead Bot in a space.
+- **Top bar**: room name and member avatars; a space also shows its report level. More holds notes, folders, schedules
+  and the space's skills.
+- **Space members**: tapping the avatars opens the member list with the lead Bot first; Bots can be added (the plugin
+  dispatches them) and removed.
+
+## Tasks
+
+Tasks, decisions and schedules share one page, so what needs you is in one place. Deliverables have a tab of their own.
+
+- **Three tabs**: All, Needs you, Scheduled. Finished tasks fold at the bottom. Filter by room.
+- **Task card**: one card is one agent at work and the thing it is doing: a name people understand, which Bot, which
+  room, its state (working, needs you, finished) and progress. The task's decisions hang on the card and can be
+  answered there; a card that handed over a deliverable shows its preview.
+- **Tiered approvals**: an approval can be answered Just this once, Allow for this task, Always allow, or Deny, or
+  opened first to see the task's details.
+- **Details**: a summary timeline: taken on, handoffs, questions, result and deliverables; no reasoning or tool calls.
+  Below it, a composer talks directly to the Bot doing the task.
+- **Stop or change**: Go to room returns to the room with a reference to the task in the composer. Changing who does
+  it, stopping or changing direction is said to the lead Bot or the SuperAgent there.
+- **Notifications** open the card directly; once answered, the card closes and the task carries on in its room.
+
+## Deliverables
+
+- Newest first; filter by room and kind (document, page, sheet, image, file).
+- Opening one shows a preview, a version switcher, and which task it came from; Ask for changes returns to the room
+  with a reference to it; it can be downloaded.
+- Sharing with others and exporting come later.
+
+## Bots
+
+- The roster lists built-in and custom Bots, each with what it covers, its specialties and the spaces it is in.
+- Opening a Bot shows its memory, capabilities and skills, all editable.
+- A new Bot starts by asking the SuperAgent ("Make me a bookkeeping Bot"); it drafts, you confirm. The form only edits.
+
+## Key flows
+
+1. **First use (desktop)**: install the app → it looks for dsh and, if missing, shows one install command → enter an
+   API key → the server starts in the background → the conversation opens with a greeting and a few one-tap examples
+   → pair the phone through link by scanning a code in settings.
+2. **Ask for something**: "Look up next week's visa rules for Tokyo and put them on one page" → the SuperAgent says
+   how it will go about it and a task card appears → when Researcher finishes, the card turns finished and a
+   deliverable card appears → tap to preview.
+3. **Open a space**: the SuperAgent sees an ongoing matter and asks "Open a space for this?", or you tap New in the
+   spaces list → a name and what it is for; the lead Bot is optional (the General Bot if none), folders optional →
+   the lead Bot posts first with how it will split the work → you can step in or @-mention a member at any time.
+4. **Answer a decision on the phone**: a content-free notification → it opens the card on the tasks page → read and
+   tap an answer → the task carries on and the card in the room closes too.
+5. **Across spaces**: in space A, @-mention space B → B's lead Bot takes it, both sides see the exchange; past a
+   limit of round trips, it stops and goes to the SuperAgent to ask you.
+6. **Change a deliverable**: Ask for changes → back in the room with a reference to it, say what to change → the lead
+   Bot hands out the work and a new version appears in deliverables.
+
+## Notices and failures
+
+- Two kinds of notification only: a new decision (notified once) and a result the report level says you should hear;
+  neither carries content.
+- Every device shows the same conversation, spaces and decisions; answering on one closes it on the others.
+- When the server is offline, every app shows "Server offline" at the top and can show what it cached; nothing can be
+  sent (decided).
+
+## Screens
+
+Proposed. Every screen, what it holds, and the [protocol](protocol.md) methods behind it. A clickable phone
+prototype covers each of them; the desktop layout follows once the phone is agreed.
+
+| Screen         | What it holds                                                                                                                                                                                          | Protocol methods                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Conversation   | The SuperAgent's status line (opens the activity log); messages, task cards, decision cards (only you see them, answer in place), deliverable cards; the composer                                      | `ListRoomTimeline`, `SendMessage`, `Sync`             |
+| Activity log   | Every step the SuperAgent took and every permission you gave, newest first                                                                                                                             | `ListRoomTimeline` (activity only)                    |
+| Tasks          | All, Needs you, Scheduled; each card's name, Bot, room, state and progress; finished ones folded at the bottom; the tab badge counts Needs you                                                         | `ListTasks`, `ListSchedules`                          |
+| Task details   | The summary timeline (taken on, handoffs, questions, result); a composer to the Bot at work; Go to room                                                                                                | `GetTask`, `SubscribeToTask`, `SendMessage`           |
+| Spaces         | Each space's lead Bot, member count, and marks for new messages or something waiting; New space                                                                                                        | `ListRooms`, `CreateSpace`                            |
+| Space          | The room screen: the lead Bot's status line, members' messages, folded handoffs, messages from other spaces, deliverable cards; members and report level on top                                        | `ListRoomTimeline`, `SendMessage`                     |
+| Space settings | In the order of a space's contents: instructions, members, folders and GitHub repositories, skills, MCP servers and connectors, schedules, task board and notes, report level, permissions, Agent Card | `GetRoom`, `UpdateSpace`, `AddMember`, `RemoveMember` |
+| Deliverables   | Filters by kind, newest first; each row's kind, version and room                                                                                                                                       | `ListDeliverables`                                    |
+| Preview        | Version switcher, which task it came from, Ask for changes, Download                                                                                                                                   | `GetDeliverable`, `RenderPreview`, `OpenFile`         |
+| Bot roster     | Each Bot's specialties; New Bot (asks the SuperAgent)                                                                                                                                                  | `ListAgentCards`                                      |
+| Bot            | What it covers, specialties with examples, accounts it needs, the spaces it is in, its memory, Edit                                                                                                    | `GetAgentCard`, `ListMemory`, `SaveBot`               |
+| Settings       | Default permission tier (four tiers), devices and pairing (link's own connection screens), memory, notifications, server status                                                                        | `RegisterPush`, `GetServerInfo`, the memory methods   |
+
+### Style
+
+- Follows ui.xshell and the App X Shell brand: paper as the background, raised surfaces for cards, ink and muted ink for
+  text, hairlines for borders.
+- DSH blue (`#4D6BFE`) is for graphics only: the bar under the current tab, status dots, deliverable icons. It is too
+  light for small text; text and primary buttons are ink.
+- Type, sizes, corner radii and spacing come from ui.xshell and each platform. Touch targets are at least 44 points.
+
+### States every screen has
+
+- **First load**: cached content first; placeholder bars when there is no cache, never a spinner.
+- **Empty**: one sentence and one tappable starting point ("Documents and pages your Bots hand over appear here").
+- **Server offline**: a bar at the top; cached content readable; the composer, answers and New disabled.
+- **dsh unavailable**: the server is online but dsh is not; read-only like offline, and the text says which side it is.
+- **Version mismatch**: an app older than the server is read-only and asks for an update; a plugin older than the
+  server is offered an upgrade in settings.
+- **Failure**: said where it happened, with the next step ("Not sent. Tap to retry.").
+
+### Desktop and web
+
+The three columns from [Navigation](#navigation): sidebar, room, room panel. What the phone opens as a second screen
+(task details, space settings, preview) opens in the room panel on the desktop.
+
+### Open questions
+
+1. **Components**: which ui.xshell components each screen uses, settled against ui.xshell's list; whether the missing
+   ones (the task card, the decision card) are built here or in ui.xshell.
+2. **Activity log granularity**: what counts as one step, decided after watching real runs.
