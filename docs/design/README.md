@@ -53,6 +53,6 @@ Every page marks what it says:
 | [plan.md](plan.md)               | M0, notifications right after it, and the risks                              |
 | [dsh-bot.md](dsh-bot.md)         | What the earlier prototype taught                                            |
 
-The two lanes, the SuperAgent, Bots, Spaces, decisions, deliverables, A2A alignment, the five parts, the Rust server
+The two lanes, the SuperAgent, Bots, Spaces, decisions, deliverables, A2A alignment, the five parts, the Rust server,
 the plugin implementing the protocol and the repository layout are decided. Detailed designs of the plugin, server,
 protocol and screens are proposed and will be refined when code is written.
