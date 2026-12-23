@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "workspaces": {
     "packages": [
+      "app",
       "plugin",
       "protocol"
     ],
@@ -21,6 +22,9 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:"
+  },
+  "engines": {
+    "nsh": "v0.10.1"
   },
   "packageManager": "bun@1.5.0"
 }

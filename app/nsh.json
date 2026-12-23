@@ -1,0 +1,17 @@
+{
+  "name": "DSH Shell",
+  "id": "app.xshell.dsh",
+  "version": "0.0.0",
+  "build": 1,
+  "nsh": ">=0.10.1",
+  "appearance": "system",
+  "theme": "theme.json",
+  "window": {
+    "title": "DSH Shell",
+    "defaultSize": { "width": 1100, "height": 720 },
+    "minSize": { "width": 720, "height": 480 }
+  },
+  "dependencies": {
+    "xshell-ui": { "github": "appxshell/ui", "rev": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822" }
+  }
+}

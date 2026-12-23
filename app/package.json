@@ -1,0 +1,14 @@
+{
+  "name": "@appxshell/dsh",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "nsh check .",
+    "test": "nsh test ."
+  },
+  "dependencies": {
+    "@appxshell/dsh-protocol": "workspace:*",
+    "@bufbuild/protobuf": "catalog:"
+  }
+}
