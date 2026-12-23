@@ -19,7 +19,8 @@ App 连到它。
 
 ## 进展
 
-早期开发。App、服务端和 dsh 插件能构建、能启动，还没有功能。以下文档面向贡献者，只有英文：
+早期开发。服务端能启动你电脑上的 dsh，或连上正在运行的 dsh，并保持连接，还不传递内容；App 和 dsh 插件能构建、能启动，还没有
+功能。以下文档面向贡献者，只有英文：
 
 - [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和服务端
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：五个部分和仓库目录结构
@@ -37,11 +38,12 @@ bun install                      # 安装依赖，并启用提交钩子
 bun run check                    # 检查格式、lint、类型和仓库自己的规则
 bun run test                     # 跑各部分的测试
 nsh run app                      # 打开 App
-cargo run -p dsh-shell-server    # 启动服务端
+cargo run -p dsh-shell-server    # 启动服务端，它会启动你装好的 dsh
 ```
 
 需要 [Bun](https://bun.com) 1.5 或更高版本、[Rust](https://rustup.rs) 和 [NSH](https://nsh.dev) CLI，版本写在 `package.json` 和
-`rust-toolchain.toml` 里。
+`rust-toolchain.toml` 里。服务端的测试会运行真实的 dsh：`bun install` 会装好它，但它需要
+[Node.js](https://nodejs.org) 24（24.22.3 或更高）。
 
 ## 许可
 

@@ -5,7 +5,7 @@ each device, link between devices, the server on the user's machine, the user's 
 are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [design/](design/README.md); why the
 hard-to-undo choices were made is in [decisions/](decisions/).
 
-The app, the server and the plugin are shells so far: they build, start and are tested, and do nothing yet. The
+The server connects to dsh so far, and carries nothing yet; the app and the plugin are shells that build and start. The
 folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first code, not
 before.
 
@@ -74,8 +74,9 @@ app/                  the DSH Shell app: one NSH app for every target
   <area>/             one folder per area of the app, named as in the glossary: conversation, spaces, tasks,
                       deliverables, bots, settings, pairing
 server/               the server: one Rust binary, desktop and headless Linux alike
-  src/<module>/       one module per duty: link host, device session, relay, dsh connection, event bridge, files,
-                      push, install, local control, config
+  src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
+                      files, push, install, local control, config
+  tests/server/       the server from outside, against a real dsh and upstream's scripted model
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
   src/<module>/       protocol entry, roster, rooms, members, tasks, decisions, deliverables, memory, delivery,
                       schedules, sync, agent tools
@@ -97,18 +98,20 @@ docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
   share is the protocol, and it lives in `protocol/`.
 - The release version lives in `app/nsh.json`; the other manifests take it from there through `fix`.
 - The supported dsh version is pinned once, in `plugin/package.json` (`engines.dsh`), where dsh itself also checks it
-  when the plugin is installed. The server will read it from there at build time, and `check` fails once another
-  copy differs.
+  when the plugin is installed. The dsh and the scripted model that tests run are development dependencies at the root,
+  and `check` fails when their version differs from it. The server will read it from there at build time.
 - ui.xshell has no release yet, so `app/nsh.json` pins it to a commit. `app/theme.json` is ui.xshell's
   `theme/app-theme.json` at that commit, unedited; the two move together.
 
 ## Seams
 
-**dsh connection** (`server/`): how the server reaches dsh web
-_Adapters_: hold (start `dsh --profile web --no-open` on the loopback), connect (an already running dsh web)
+**dsh connection** (`server/src/dsh/`): how the server reaches dsh web, and the only code that knows its wire format.
+It carries dsh's JSON and our plugin's without reading it
+_Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it), connect (a
+dsh web that is already running, at the address it printed)
 
-**Model** (`tests/`): what dsh calls for completions in tests
-_Adapters_: DeepSeek, the fake model server that replies from a script
+**Model** (`server/tests/`, `tests/`): what dsh calls for completions in tests
+_Adapters_: DeepSeek, upstream's `dsh-llm-mock-server`, which replies from a script
 
 **Push provider** (`push-relay/`): where a notification goes
 _Adapters_: Apple Push Notification service, Firebase Cloud Messaging
