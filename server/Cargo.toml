@@ -1,0 +1,17 @@
+[package]
+name = "dsh-shell-server"
+description = "The DSH Shell server: between the apps and the user's dsh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+dsh-protocol.workspace = true
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "signal"] }
+
+[lints]
+workspace = true
