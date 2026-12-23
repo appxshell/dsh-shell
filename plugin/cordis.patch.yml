@@ -1,0 +1,4 @@
+# What our bundle adds to the user's dsh configuration.
+- insert:
+    - id: dsh-shell
+      name: "@appxshell/dsh-plugin"

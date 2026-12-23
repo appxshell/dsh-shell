@@ -1,0 +1,32 @@
+{
+  "name": "@appxshell/dsh-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "DSH Shell's plugin for DeepSeek Harness. Not an official DeepSeek product.",
+  "license": "Apache-2.0",
+  "files": [
+    "cordis.patch.yml",
+    "lib"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "bun build src/index.ts --outdir lib --target node --external '@deepseek-ai/*'",
+    "test": "bun run build && bun test"
+  },
+  "devDependencies": {
+    "@appxshell/dsh-protocol": "workspace:*",
+    "@deepseek-ai/cordis": "4.2.1"
+  },
+  "engines": {
+    "dsh": "0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
