@@ -1,0 +1,11 @@
+{
+  "extends": "./.nsh/tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

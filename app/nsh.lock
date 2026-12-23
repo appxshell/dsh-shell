@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "xshell-ui",
+      "version": "0.0.0",
+      "source": "git+https://github.com/appxshell/ui?rev=a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
+      "commit": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
+      "dir": "github.com/appxshell/ui/a00fb6d2e19d",
+      "exports": {
+        "xshell-ui": "components/index.ts",
+        "xshell-ui/theme": "theme/index.ts",
+        "xshell-ui/themes/apple": "theme/presets/apple.ts",
+        "xshell-ui/themes/material": "theme/presets/material.ts",
+        "xshell-ui/themes/shellui": "theme/presets/shellui.ts",
+        "xshell-ui/themes/winui": "theme/presets/winui.ts"
+      }
+    }
+  ]
+}
