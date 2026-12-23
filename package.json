@@ -1,0 +1,25 @@
+{
+  "name": "@appxshell/dsh-shell",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": {
+    "packages": [
+      "protocol"
+    ],
+    "catalog": {
+      "@types/bun": "^1.5.0",
+      "@bufbuild/protobuf": "^2.17.0"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check": "bun run --workspaces --if-present check && bun fmt --check && bun lint --max-warnings 0 && cargo fmt --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "fix": "cargo update --workspace && bun run --workspaces --if-present fix && bun lint --fix && bun fmt && cargo fmt",
+    "test": "bun run --workspaces --if-present test && cargo test --workspace --locked"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "packageManager": "bun@1.5.0"
+}

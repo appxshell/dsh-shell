@@ -1,0 +1,12 @@
+// The DSH protocol: what A2A v1.0 (a2a.proto) lacks. The design is in docs/design/protocol.md.
+syntax = "proto3";
+package xshell.dsh.v1;
+
+// The versions one side speaks. An app and a server exchange them before anything else, and the server checks the
+// plugin's on connecting.
+message Versions {
+  // The DSH protocol, such as "v1".
+  string dsh = 1;
+  // The A2A data model, such as "1.0".
+  string a2a = 2;
+}

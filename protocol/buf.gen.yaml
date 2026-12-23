@@ -1,0 +1,12 @@
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-es
+    out: gen
+    opt: target=js+dts
+    include_imports: true
+inputs:
+  - directory: proto
+    paths:
+      - proto/a2a.proto
+      - proto/dsh.proto

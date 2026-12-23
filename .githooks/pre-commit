@@ -1,2 +1,5 @@
 #!/bin/sh
+set -e
+# Lint fixes first, so what they rewrite gets formatted too. Without the flag, a repository with no code fails.
+bun lint --staged --fix --no-error-on-unmatched-pattern
 bun fmt --staged
