@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { layers, layout, versions } from "./gate.ts";
+import { layers, layout, pins, versions } from "./gate.ts";
 import { staleVersions } from "./versions.ts";
 
 let root: string;
@@ -64,4 +64,14 @@ test("the release version is copied from app/nsh.json", () => {
   staleVersions(root, true);
   expect(versions(root)).toEqual([]);
   expect(readFileSync(join(root, "Cargo.toml"), "utf8")).toBe('[workspace.package]\nversion = "0.3.0"\n');
+});
+
+test("the tests run the dsh that the plugin supports", () => {
+  const dsh = (version: string) =>
+    JSON.stringify({ devDependencies: { "@deepseek-ai/dsh": version, "@deepseek-ai/dsh-llm-mock-server": version } });
+  write({ "plugin/package.json": '{ "engines": { "dsh": "0.3.0" } }', "package.json": dsh("0.3.0") });
+  expect(pins(root)).toEqual([]);
+
+  write({ "package.json": dsh("0.2.0") });
+  expect(pins(root)).toHaveLength(2);
 });
