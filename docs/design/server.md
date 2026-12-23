@@ -14,7 +14,7 @@ language and duties are decided; the module design below is proposed.
 | link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity                                                                                                                                                             | `link-core`                             |
 | Device session  | One session per device: version handshake, the `Sync` stream, the last frame the device received                                                                                                                                                                           | Ours                                    |
 | Relay           | Passes a device's method calls to the plugin's Remote methods through an allowlist, and the results back                                                                                                                                                                   | HTTP client                             |
-| dsh connection  | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects                                                                                                                                                | Child process, HTTP                     |
+| dsh connection  | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects. Built: `server/src/dsh/`                                                                                                                      | Child process, HTTP                     |
 | Event bridge    | Subscribes to the plugin's event stream and fans it out to each device's `Sync` stream; in memory only                                                                                                                                                                     | WebSocket client                        |
 | Files           | Reads deliverable files in chunks and sends them on a separate stream                                                                                                                                                                                                      | The plugin's or upstream's file reading |
 | Push            | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                                                                                                      | The push relay                          |
@@ -35,8 +35,8 @@ language and duties are decided; the module design below is proposed.
 
 ## Key flows
 
-1. **Start**: read the config, start or connect to dsh web, exchange the token in dsh's folder for a cookie, check the
-   plugin version, start the link host, ready. If the plugin is missing or outdated, wait in "needs install" until a
+1. **Start**: read the config, start or connect to dsh web, exchange its launch token for a cookie (see [How the server
+   reaches dsh](#how-the-server-reaches-dsh)), check the plugin version, start the link host, ready. If the plugin is missing or outdated, wait in "needs install" until a
    device connects to ask you.
 2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and a short
    code; the device scans it, joins the trusted list, and gets full control by default. In the first release every
@@ -55,6 +55,30 @@ language and duties are decided; the module design below is proposed.
    reconnects or restarts dsh, then sends what was missed.
 8. **A device is revoked**: `link-core` reports it; the server closes that device's streams and deletes its permissions
    and push token. On every start the server also checks link's device list and clears devices no longer on it.
+
+## How the server reaches dsh
+
+Verified 2026-12-23 against dsh 0.3.0-rc.4, by the tests in `server/tests/`:
+
+- **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
+  once it is ready. The server reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
+  which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).
+- **Signing in**: `GET /connect?token=…&interactions=answer` gives a cookie for one connection. It opens a single
+  `/api/remote.mux` socket and is revoked when that socket closes, so every reconnection signs in again.
+- **The launch token is made anew on every start and is only printed.** dsh's folder keeps the key that signs its
+  cookies, not a token, so reading the folder doesn't sign the server in to a dsh that is already running, as
+  [0004](../decisions/0004-dsh-web-api.md) expected. For now the person gives the address dsh printed, in
+  `DSH_SHELL_DSH_URL`; when that dsh restarts, the server has to be given the new one.
+- **Calls** are `POST /api/<namespace>/<method>`; **streams** share the socket as JSON frames. A Rust client on
+  tokio-tungstenite carries both. dsh pings every two seconds and drops a socket that leaves two unanswered, so one task
+  owns the socket and never waits for a reader: a subscription that falls 4096 items behind is closed, and its reader
+  subscribes again.
+- **Approvals and questions** come on dsh's own event stream, `$events`, to every connected client; the first answer
+  counts. A connection that comes back is told again what still waits. Announcements made in between are lost.
+- **Sessions outlive** the connection and dsh: a later connection, or the same dsh started again, lists the session,
+  reads its history and goes on. What dsh has streamed but not yet written is lost if it is killed.
+- **Signed in to dsh isn't signed in to a DeepSeek account.** `account/getState` tells whether one is; signing in to
+  one is not tried yet.
 
 ## Agreed with link
 
@@ -94,6 +118,10 @@ Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a 
 
 ## Open questions
 
-1. **Subscribing to the event stream**: the plugin pushes events through upstream Remote streaming over the
-   `/api/remote.mux` WebSocket; read in docs only, to be tested with a Rust client in a scratch environment.
-2. **Updating the server**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.
+1. **Signing in to a dsh that is already running**, without asking the person for its address. Proposed: our plugin
+   registers an authentication only the server uses, which upstream supports; until it exists, the address in
+   `DSH_SHELL_DSH_URL`. The other way, signing a cookie with the key in dsh's folder, needs no plugin but copies a
+   private format of dsh's.
+2. **A server that is killed** leaves the dsh it started running, and the next start adds a second one on the same
+   folder, which can't write to sessions the first still holds. To settle with the desktop app's background process.
+3. **Updating the server**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.

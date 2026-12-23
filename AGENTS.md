@@ -7,20 +7,23 @@ Before changing anything, load the organization's skills: `bunx skills add appxs
 ## Commands
 
 Needs Bun 1.5 or later, Rust through rustup (`rust-toolchain.toml` picks the version) and the NSH CLI pinned by
-`engines.nsh` in `package.json`.
+`engines.nsh` in `package.json`. The server's tests also need Node.js 24.22.3 or later in the 24 line in PATH: dsh runs on
+nothing else.
 
 - `bun install`: installs dependencies and turns on `.githooks/pre-commit`, which fixes lint and formats staged files on
   every commit. In a new clone run `bun run check` once first: it generates the NSH types that lint needs.
 - `bun run check`: the gate (folders, imports between parts, version copies), generated protocol types, NSH, format,
   lint and types, rustfmt and Clippy. Reads only.
 - `bun run fix`: copies the release version, regenerates the protocol's TypeScript, then fixes lint and formats.
-- `bun run test`: the tests of every part, TypeScript and Rust.
-- `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server.
+- `bun run test`: the tests of every part, TypeScript and Rust. The server's run the real dsh and upstream's scripted model,
+  both from `node_modules`, in temporary folders; no key is needed.
+- `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which starts the `dsh` in
+  PATH.
 
 ## Working here
 
-- The app, the server and the plugin are shells: they build and start, and do nothing yet. What M0 adds, and in which
-  order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the ones
+- The server connects to dsh and carries nothing yet; the app and the plugin are shells that build and start. What M0
+  adds, and in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the ones
   CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the architecture, it
   is English only, and it marks each statement Decided, Proposed or Unverified.
 - Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails
