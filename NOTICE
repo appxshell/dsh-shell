@@ -3,3 +3,8 @@ Copyright 2026 The App X Shell Authors
 
 This product is licensed under the Apache License, Version 2.0.
 "App X Shell" and its logo are not licensed under Apache-2.0; see https://github.com/appxshell/xshell.app/blob/main/TRADEMARKS.md
+
+protocol/proto/a2a.proto is the Agent2Agent (A2A) protocol v1.0.1, from https://github.com/a2aproject/A2A, unmodified,
+under the Apache License, Version 2.0.
+protocol/proto/google/api/ is from https://github.com/googleapis/googleapis, unmodified, Copyright Google LLC, under the
+Apache License, Version 2.0.

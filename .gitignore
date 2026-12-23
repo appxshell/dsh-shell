@@ -1,3 +1,7 @@
 .DS_Store
+.nsh/
+.worktree/
 node_modules/
+plugin/lib/
 target/
+*.tsbuildinfo
