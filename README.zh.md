@@ -19,7 +19,7 @@ App 连到它。
 
 ## 进展
 
-设计阶段。仓库里现在是设计和架构，还没有代码。以下文档面向贡献者，只有英文：
+早期开发。App、服务端和 dsh 插件能构建、能启动，还没有功能。以下文档面向贡献者，只有英文：
 
 - [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和服务端
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：五个部分和仓库目录结构
@@ -33,10 +33,15 @@ App 连到它。
 ## 开发
 
 ```sh
-make hooks   # 每次提交时格式化暂存的文件，每个克隆做一次
-make check   # 检查 Markdown 和 JSON 的格式
-make fix     # 格式化 Markdown 和 JSON
+bun install                      # 安装依赖，并启用提交钩子
+bun run check                    # 检查格式、lint、类型和仓库自己的规则
+bun run test                     # 跑各部分的测试
+nsh run app                      # 打开 App
+cargo run -p dsh-shell-server    # 启动服务端
 ```
+
+需要 [Bun](https://bun.com) 1.5 或更高版本、[Rust](https://rustup.rs) 和 [NSH](https://nsh.dev) CLI，版本写在 `package.json` 和
+`rust-toolchain.toml` 里。
 
 ## 许可
 
