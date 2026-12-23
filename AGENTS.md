@@ -6,20 +6,25 @@ Before changing anything, load the organization's skills: `bunx skills add appxs
 
 ## Commands
 
-Bun 1.5 or later (its formatter, set up in `bunfig.toml`). The repository holds only documents so far; when the first
-code lands, the entry points move to `bun run check`, `bun run fix` and `bun run test` and this section lists them.
+Needs Bun 1.5 or later, Rust through rustup (`rust-toolchain.toml` picks the version) and the NSH CLI pinned by
+`engines.nsh` in `package.json`.
 
-- `make hooks`: turns on `.githooks/pre-commit`, which formats staged files on every commit. Once per clone.
-- `make check`: checks the formatting of Markdown and JSON. Reads only.
-- `make fix`: formats Markdown and JSON in place.
+- `bun install`: installs dependencies and turns on `.githooks/pre-commit`, which fixes lint and formats staged files on
+  every commit. In a new clone run `bun run check` once first: it generates the NSH types that lint needs.
+- `bun run check`: the gate (folders, imports between parts, version copies), generated protocol types, NSH, format,
+  lint and types, rustfmt and Clippy. Reads only.
+- `bun run fix`: copies the release version, regenerates the protocol's TypeScript, then fixes lint and formats.
+- `bun run test`: the tests of every part, TypeScript and Rust.
+- `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server.
 
 ## Working here
 
-- The repository holds the design only. `docs/design/` is this repository's own kind of document, beside the ones
+- The app, the server and the plugin are shells: they build and start, and do nothing yet. What M0 adds, and in which
+  order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the ones
   CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the architecture, it
   is English only, and it marks each statement Decided, Proposed or Unverified.
-- Code goes where `docs/ARCHITECTURE.md` `## Layout` says: `app/`, `server/`, `plugin/`, `protocol/`, `push-relay/`,
-  `website/`, `tests/`. Each folder is created with its first code.
+- Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails
+  on one that isn't listed there.
 - It depends on appxshell/ui (components) and appxshell/link (`xshell-link` in the app, `link-core` in the server). A
   need or a boundary question with link is raised with link, not solved here.
 

@@ -21,7 +21,7 @@ and the app on your phone, the web and other computers connects to it.
 
 ## Status
 
-Design. This repository holds the design and the architecture; there is no code yet.
+Early development. The app, the server and the dsh plugin build and start, and do nothing yet.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the server
@@ -37,10 +37,15 @@ tool approval.
 ## Develop
 
 ```sh
-make hooks   # format staged files on every commit, once per clone
-make check   # check the formatting of Markdown and JSON
-make fix     # format Markdown and JSON
+bun install                      # dependencies, and the commit hook
+bun run check                    # format, lint, types and the repository's own rules
+bun run test                     # every part's tests
+nsh run app                      # open the app
+cargo run -p dsh-shell-server    # start the server
 ```
+
+You need [Bun](https://bun.com) 1.5 or later, [Rust](https://rustup.rs) and the [NSH](https://nsh.dev) CLI; the versions
+are in `package.json` and `rust-toolchain.toml`.
 
 ## License
 

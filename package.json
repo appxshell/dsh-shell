@@ -16,9 +16,9 @@
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "check": "bun run --workspaces --if-present check && bun fmt --check && bun lint --max-warnings 0 && cargo fmt --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
-    "fix": "cargo update --workspace && bun run --workspaces --if-present fix && bun lint --fix && bun fmt && cargo fmt",
-    "test": "bun run --workspaces --if-present test && cargo test --workspace --locked"
+    "check": "bun tools/gate.ts && bun run --workspaces --if-present check && bun fmt --check && bun lint --max-warnings 0 && cargo fmt --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "fix": "bun tools/versions.ts && cargo update --workspace && bun run --workspaces --if-present fix && bun lint --fix && bun fmt && cargo fmt",
+    "test": "bun test ./tools/ && bun run --workspaces --if-present test && cargo test --workspace --locked"
   },
   "devDependencies": {
     "@types/bun": "catalog:"

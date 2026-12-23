@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { layers, layout, versions } from "./gate.ts";
+import { staleVersions } from "./versions.ts";
+
+let root: string;
+
+function write(files: Record<string, string>): void {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "dsh-shell-gate-"));
+  write({
+    "docs/ARCHITECTURE.md":
+      "## Layout\n\n```\napp/       the app\n  ext/     crates\nplugin/    the plugin\ndocs/\n```\n",
+    "app/nsh.json": '{ "version": "0.2.0" }',
+    "app/App.tsx": 'import { DSH_VERSION } from "@appxshell/dsh-protocol";\nimport { Home } from "./Home";\n',
+    "plugin/package.json": '{\n  "name": "plugin",\n  "version": "0.2.0"\n}\n',
+    "protocol/package.json": '{\n  "name": "protocol",\n  "version": "0.2.0"\n}\n',
+    "protocol/Cargo.toml": "",
+    "server/Cargo.toml": "[dependencies]\ndsh-protocol.workspace = true\n",
+    "Cargo.toml": '[workspace.package]\nversion = "0.2.0"\n',
+  });
+});
+
+afterEach(() => rmSync(root, { recursive: true }));
+
+test("a folder that Layout doesn't list is reported", () => {
+  expect(layout(root).toSorted()).toEqual([
+    'protocol/: not listed in docs/ARCHITECTURE.md, "Layout"',
+    'server/: not listed in docs/ARCHITECTURE.md, "Layout"',
+  ]);
+});
+
+test("a part imports only the protocol", () => {
+  expect(layers(root)).toEqual([]);
+
+  write({
+    "app/bad.ts": 'import type { Room } from "../plugin/src/rooms";\n',
+    "plugin/src/bad.ts": 'import { App } from "@appxshell/dsh";\n',
+    "protocol/bad.ts": 'export * from "@appxshell/dsh-plugin";\n',
+    "server/Cargo.toml": '[dependencies]\ndsh-push-relay = { path = "../push-relay" }\n',
+  });
+  expect(layers(root).toSorted()).toEqual([
+    'app/bad.ts: may not import "../plugin/src/rooms"',
+    'plugin/src/bad.ts: may not import "@appxshell/dsh"',
+    'protocol/bad.ts: may not import "@appxshell/dsh-plugin"',
+    'server/Cargo.toml: may not depend on "dsh-push-relay"',
+  ]);
+});
+
+test("the release version is copied from app/nsh.json", () => {
+  expect(versions(root)).toEqual([]);
+
+  write({ "app/nsh.json": '{ "version": "0.3.0" }' });
+  expect(versions(root)).toHaveLength(3);
+  staleVersions(root, true);
+  expect(versions(root)).toEqual([]);
+  expect(readFileSync(join(root, "Cargo.toml"), "utf8")).toBe('[workspace.package]\nversion = "0.3.0"\n');
+});
