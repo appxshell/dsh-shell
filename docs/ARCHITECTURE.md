@@ -82,7 +82,8 @@ plugin/               the dsh plugin, published as an npm package carrying a dsh
                       schedules, sync, sign-in, agent tools
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
-website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/
+website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/; the pairing page at /pair and
+                      the files that name the app to iOS and Android
 tests/                walkthroughs that cross parts: a real dsh, a fake model server, the plugin and the server
 tools/                the repository's own checks (the gate) and what `fix` writes (versions)
 docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
