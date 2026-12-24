@@ -36,6 +36,21 @@ work end to end on the desktop. The phone and web parts of the roadmap's stage 0
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 
+## Pairing a phone, with the first phone build
+
+Scanning a QR code opens DSH Shell only when DSH has a site that names the app
+([link.md](link.md#pairing-a-device)). What it takes, beside link's own release:
+
+1. Settle the pairing page's address (proposed: `https://dsh.xshell.app/pair`).
+2. An Apple developer account and the Android signing key, whose identities the site's verification files name.
+3. The pairing page and the two verification files in `website/`, published.
+4. The site in `app/nsh.json`'s `"links"`, Associated Domains in the iPhone build's provisioning profile, and the page's
+   address in the server.
+5. By hand, on an iPhone and on Android phones of several makers: scan, agree, and see the server; scan without the app
+   installed; open a link and decline.
+
+The short code waits for link's M1.
+
 ## Notifications, right after M0
 
 Decided (2026-12-21): before the first release. Set up the push relay and Apple and Google push credentials; phones
