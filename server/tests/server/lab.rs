@@ -195,7 +195,17 @@ impl Lab {
 
     /// Creates a session in the lab's folder and follows it from the start.
     pub async fn session(&self, dsh: &Dsh) -> Session {
-        let request = json!({ "request": { "cwd": self.work() } });
+        self.create(dsh, json!({ "cwd": self.work() })).await
+    }
+
+    /// The same for a session that our SuperAgent runs.
+    pub async fn conversation(&self, dsh: &Dsh) -> Session {
+        let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-superagent" });
+        self.create(dsh, request).await
+    }
+
+    async fn create(&self, dsh: &Dsh, request: Value) -> Session {
+        let request = json!({ "request": request });
         let created = dsh.call("session/create", request).await.unwrap();
         Session::follow(dsh, created["sessionId"].as_str().unwrap()).await
     }
@@ -241,7 +251,19 @@ pub struct Session {
 
 impl Session {
     pub async fn follow(dsh: &Dsh, id: &str) -> Self {
-        let request = json!({ "request": { "address": { "kind": "session", "sessionId": id } } });
+        Self::follow_at(dsh, id, json!({ "kind": "session", "sessionId": id })).await
+    }
+
+    /// The session of a Bot that got its work from the session `parent`.
+    pub async fn follow_bot(dsh: &Dsh, parent: &str, id: &str) -> Self {
+        let address = json!({
+            "kind": "subagent", "parentSessionId": parent, "childSessionId": id, "mode": "continuable",
+        });
+        Self::follow_at(dsh, id, address).await
+    }
+
+    async fn follow_at(dsh: &Dsh, id: &str, address: Value) -> Self {
+        let request = json!({ "request": { "address": address } });
         let mut stream = dsh.subscribe("session/follow", request).unwrap();
         let mut snapshot = timeout(PATIENCE, stream.next())
             .await

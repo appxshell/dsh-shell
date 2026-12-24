@@ -62,19 +62,21 @@ export function versions(root: string): string[] {
   return staleVersions(root).map((file) => `${file}: version differs from app/nsh.json. Run \`bun run fix\``);
 }
 
-/** Tests and the plugin's types come from the dsh that the plugin supports, `engines.dsh` in its manifest. */
+/** Tests, the plugin's types and what it runs with come from the dsh that it supports, `engines.dsh` in its manifest. */
 export function pins(root: string): string[] {
   const manifest = (path: string) =>
     JSON.parse(readFileSync(join(root, path), "utf8")) as {
       engines?: Record<string, string>;
       devDependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
     };
   const supported = manifest("plugin/package.json").engines?.dsh;
-  return ["package.json", "plugin/package.json"].flatMap((path) =>
-    Object.entries(manifest(path).devDependencies ?? {})
+  return ["package.json", "plugin/package.json"].flatMap((path) => {
+    const { devDependencies = {}, peerDependencies = {} } = manifest(path);
+    return [...Object.entries(devDependencies), ...Object.entries(peerDependencies)]
       .filter(([name, version]) => /^@deepseek-ai\/dsh(-|$)/.test(name) && version !== supported)
-      .map(([name]) => `${path}: ${name} has to be ${supported}, engines.dsh in plugin/package.json`),
-  );
+      .map(([name]) => `${path}: ${name} has to be ${supported}, engines.dsh in plugin/package.json`);
+  });
 }
 
 if (import.meta.main) {

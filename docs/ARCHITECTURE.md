@@ -5,8 +5,8 @@ each device, link between devices, the server on the user's machine, the user's 
 are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [design/](design/README.md); why the
 hard-to-undo choices were made is in [decisions/](decisions/).
 
-The server connects to dsh so far, signing in through the plugin, and carries nothing yet; the app is a shell that
-builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with
+So far the plugin holds the SuperAgent and one Bot, which hand work to and fro inside dsh; the server connects to dsh,
+signing in through the plugin, and carries nothing yet; the app is a shell that builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with
 its first code, not before.
 
 ## Parts
@@ -76,7 +76,8 @@ app/                  the DSH Shell app: one NSH app for every target
 server/               the server: one Rust binary, desktop and headless Linux alike
   src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
                       files, push, install, local control, config
-  tests/server/       the server from outside, against a real dsh with our plugin and upstream's scripted model
+  tests/server/       the server from outside, and our agents through it, against a real dsh with our plugin and
+                      upstream's scripted model
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
   src/<module>/       protocol entry, roster, rooms, members, tasks, decisions, deliverables, memory, delivery,
                       schedules, sync, sign-in, agent tools
@@ -100,7 +101,8 @@ docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
 - The release version lives in `app/nsh.json`; the other manifests take it from there through `fix`.
 - The supported dsh version is pinned once, in `plugin/package.json` (`engines.dsh`), where dsh itself also checks it
   when the plugin is installed. The dsh and the scripted model that tests run, and the dsh packages whose types the
-  plugin uses, are development dependencies, and `check` fails when their version differs from it. The server will read it from there at build time.
+  plugin uses, are development dependencies, and `check` fails when their version differs from it. What the plugin runs
+  with is a peer dependency of the same version: the dsh it is in provides it. The server will read it from there at build time.
 - ui.xshell has no release yet, so `app/nsh.json` pins it to a commit. `app/theme.json` is ui.xshell's
   `theme/app-theme.json` at that commit, unedited; the two move together.
 

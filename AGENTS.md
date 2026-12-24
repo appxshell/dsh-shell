@@ -20,11 +20,12 @@ nothing else.
 - `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
   that is running with our plugin in it, or starts the `dsh` in PATH.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh.
+  A new session there with the SuperAgent preset is the conversation, until the app has it.
 
 ## Working here
 
-- The server connects to dsh, signing in through the plugin, and carries nothing yet; the app is a shell that builds
-  and starts. What M0 adds, and in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own
+- The plugin holds the SuperAgent and one Bot; the server connects to dsh, signing in through the plugin, and carries
+  nothing yet; the app is a shell that builds and starts. What M0 adds, and in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own
   kind of document, beside the ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the architecture, it
   is English only, and it marks each statement Decided, Proposed or Unverified.
 - Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails
