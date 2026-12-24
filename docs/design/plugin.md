@@ -16,20 +16,21 @@ page is proposed.
 
 ## Modules
 
-| Module         | Does                                                                                         | Upstream it uses                                                     |
-| -------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Protocol entry | Every protocol method, dispatched by card to the modules below                               | The plugin's Remote methods                                          |
-| Roster         | Built-in and custom Bots; registers each as an upstream preset; builds its Agent Card        | `agentPresets.register`                                              |
-| Rooms          | The conversation and spaces: root sessions, room records, a new session for the conversation | `session.create`, agents                                             |
-| Members        | Dispatches members for the lead Bot, switches on Team, grants extra folders                  | `subagents.startActivation`, `agentTeams.setEnabled`, sandbox grants |
-| Tasks          | Records work between cards as A2A tasks and moves them with upstream events                  | Session events: subagent started and finished, turn ended            |
-| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back                   | `userQuestions`, `approval`                                          |
-| Deliverables   | Copies a version on every `present` and builds the `Deliverable`                             | The `deliverables/presented` session event                           |
-| Memory         | The three memories: into the system prompt each turn; tools to remember and forget           | `systemPrompt.section`, `tools.register`                             |
-| Delivery       | Messages between spaces and the SuperAgent in spaces, with our own message source            | agents' `followup` and `steer`; an extended message source           |
-| Schedules      | Schedules on the room's current root session                                                 | schedule                                                             |
-| Sync           | Numbers every change and keeps it, for the server to resume from                             | storage                                                              |
-| Agent tools    | The tools below, for the SuperAgent and lead Bots                                            | `tools.register`                                                     |
+| Module         | Does                                                                                                                        | Upstream it uses                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Protocol entry | Every protocol method, dispatched by card to the modules below                                                              | The plugin's Remote methods                                          |
+| Roster         | Built-in and custom Bots; registers each as an upstream preset; builds its Agent Card                                       | `agentPresets.register`                                              |
+| Rooms          | The conversation and spaces: root sessions, room records, a new session for the conversation                                | `session.create`, agents                                             |
+| Members        | Dispatches members for the lead Bot, switches on Team, grants extra folders                                                 | `subagents.startActivation`, `agentTeams.setEnabled`, sandbox grants |
+| Tasks          | Records work between cards as A2A tasks and moves them with upstream events                                                 | Session events: subagent started and finished, turn ended            |
+| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back                                                  | `userQuestions`, `approval`                                          |
+| Deliverables   | Copies a version on every `present` and builds the `Deliverable`                                                            | The `deliverables/presented` session event                           |
+| Memory         | The three memories: into the system prompt each turn; tools to remember and forget                                          | `systemPrompt.section`, `tools.register`                             |
+| Delivery       | Messages between spaces and the SuperAgent in spaces, with our own message source                                           | agents' `followup` and `steer`; an extended message source           |
+| Schedules      | Schedules on the room's current root session                                                                                | schedule                                                             |
+| Sync           | Numbers every change and keeps it, for the server to resume from                                                            | storage                                                              |
+| Sign-in        | Lets the server find this dsh and sign in to it ([how](server.md#how-the-server-reaches-dsh)). Built: `plugin/src/sign-in/` | `connection.authentication`, `webServer`                             |
+| Agent tools    | The tools below, for the SuperAgent and lead Bots                                                                           | `tools.register`                                                     |
 
 ## Where data lives
 

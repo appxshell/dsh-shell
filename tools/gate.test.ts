@@ -66,7 +66,7 @@ test("the release version is copied from app/nsh.json", () => {
   expect(readFileSync(join(root, "Cargo.toml"), "utf8")).toBe('[workspace.package]\nversion = "0.3.0"\n');
 });
 
-test("the tests run the dsh that the plugin supports", () => {
+test("the tests and the plugin's types come from the dsh that the plugin supports", () => {
   const dsh = (version: string) =>
     JSON.stringify({ devDependencies: { "@deepseek-ai/dsh": version, "@deepseek-ai/dsh-llm-mock-server": version } });
   write({ "plugin/package.json": '{ "engines": { "dsh": "0.3.0" } }', "package.json": dsh("0.3.0") });
@@ -74,4 +74,8 @@ test("the tests run the dsh that the plugin supports", () => {
 
   write({ "package.json": dsh("0.2.0") });
   expect(pins(root)).toHaveLength(2);
+
+  const types = { "@deepseek-ai/cordis": "4.2.1", "@deepseek-ai/dsh-cmdline": "0.2.0" };
+  write({ "plugin/package.json": JSON.stringify({ engines: { dsh: "0.2.0" }, devDependencies: types }) });
+  expect(pins(root)).toEqual([]);
 });
