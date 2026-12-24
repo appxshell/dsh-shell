@@ -3,7 +3,7 @@
   "id": "app.xshell.dsh",
   "version": "0.0.0",
   "build": 1,
-  "nsh": ">=0.10.1",
+  "nsh": ">=0.11.0",
   "appearance": "system",
   "theme": "theme.json",
   "window": {
