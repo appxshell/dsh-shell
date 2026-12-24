@@ -35,7 +35,7 @@ language and duties are decided; the module design below is proposed.
 
 ## Key flows
 
-1. **Start**: read the config, start or connect to dsh web, exchange its launch token for a cookie (see [How the server
+1. **Start**: read the config, connect to the dsh web that is running or start one, sign in (see [How the server
    reaches dsh](#how-the-server-reaches-dsh)), check the plugin version, start the link host, ready. If the plugin is missing or outdated, wait in "needs install" until a
    device connects to ask you.
 2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and a short
@@ -58,17 +58,22 @@ language and duties are decided; the module design below is proposed.
 
 ## How the server reaches dsh
 
-Verified 2026-12-23 against dsh 0.3.0-rc.4, by the tests in `server/tests/`:
+Verified 2026-12-24 against dsh 0.3.0-rc.4 on Linux, by the tests in `server/tests/`:
+
+- **Which dsh**: the one that is running with our plugin in it, otherwise one the server starts. The server follows a
+  running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
+  isn't seen, and the server starts another beside it on the same folder.
 
 - **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
   once it is ready. The server reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
   which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).
-- **Signing in**: `GET /connect?token=…&interactions=answer` gives a cookie for one connection. It opens a single
-  `/api/remote.mux` socket and is revoked when that socket closes, so every reconnection signs in again.
-- **The launch token is made anew on every start and is only printed.** dsh's folder keeps the key that signs its
-  cookies, not a token, so reading the folder doesn't sign the server in to a dsh that is already running, as
-  [0004](../decisions/0004-dsh-web-api.md) expected. For now the person gives the address dsh printed, in
-  `DSH_SHELL_DSH_URL`; when that dsh restarts, the server has to be given the new one.
+- **Signing in to a dsh it started**: `GET /connect?token=…&interactions=answer`, with the launch token from the
+  printed address, gives a cookie for one connection. It opens a single `/api/remote.mux` socket and is revoked when
+  that socket closes, so every reconnection signs in again.
+- **Signing in to a running dsh**: our plugin writes `state/dsh-shell/running/<process id>.json` in dsh's folder with
+  dsh's address and a secret made for this run, and removes it when dsh stops. The server takes the latest dsh that
+  answers `GET /dsh-shell/proof?challenge=…` with the challenge's HMAC-SHA256 under that secret, then sends the secret
+  as the cookie `dsh-shell-server`. See [What the secret protects](#what-the-secret-protects).
 - **Calls** are `POST /api/<namespace>/<method>`; **streams** share the socket as JSON frames. A Rust client on
   tokio-tungstenite carries both. dsh pings every two seconds and drops a socket that leaves two unanswered, so one task
   owns the socket and never waits for a reader: a subscription that falls 4096 items behind is closed, and its reader
@@ -79,6 +84,23 @@ Verified 2026-12-23 against dsh 0.3.0-rc.4, by the tests in `server/tests/`:
   reads its history and goes on. What dsh has streamed but not yet written is lost if it is killed.
 - **Signed in to dsh isn't signed in to a DeepSeek account.** `account/getState` tells whether one is; signing in to
   one is not tried yet.
+
+## What the secret protects
+
+Whoever has the secret has all of dsh, as with the launch token. Why it works this way is in
+[0010](../decisions/0010-sign-in-through-the-plugin.md).
+
+| System       | Who can read the file                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux, macOS | The user who runs dsh, and root: the folder is 700, the file 600 (tested on Linux; macOS unverified)                                                                              |
+| Windows      | Whoever can read dsh's folder. In its usual place, the user's profile, that is the user, the system and administrators; a `DSH_HOME` elsewhere may be open to others (unverified) |
+
+- **Kept out**: other users of the computer; web pages, which can't read files and which dsh refuses by origin; other
+  computers, since the plugin offers no sign-in when dsh answers beyond this computer; and another program at the
+  address of a dsh that was killed, which can't give the proof and never sees the secret.
+- **Not kept out**: programs of the same user, the commands dsh's agents run among them. One that reads the file can
+  use dsh as the person does, approvals included. The same holds for `.credentials.yaml`, where dsh keeps its cookie
+  key and the model keys, so the file adds no one who couldn't get in before.
 
 ## Agreed with link
 
@@ -118,10 +140,8 @@ Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a 
 
 ## Open questions
 
-1. **Signing in to a dsh that is already running**, without asking the person for its address. Proposed: our plugin
-   registers an authentication only the server uses, which upstream supports; until it exists, the address in
-   `DSH_SHELL_DSH_URL`. The other way, signing a cookie with the key in dsh's folder, needs no plugin but copies a
-   private format of dsh's.
-2. **A server that is killed** leaves the dsh it started running, and the next start adds a second one on the same
-   folder, which can't write to sessions the first still holds. To settle with the desktop app's background process.
+1. **A running dsh without our plugin**: the server doesn't see it and starts a second one on the same folder, which
+   can't write to sessions the first still holds. To settle with installing the plugin.
+2. **A server that is killed** leaves the dsh it started running. With the plugin installed, the next server connects to
+   it, but then doesn't stop it when it stops itself. To settle with the desktop app's background process.
 3. **Updating the server**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.

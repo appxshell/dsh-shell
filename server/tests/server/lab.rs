@@ -1,10 +1,11 @@
-//! A real dsh in a folder of its own, thinking with upstream's scripted model. Both come from `bun install`; dsh needs
-//! Node.js 24 as well. Nothing here reads or writes the dsh of whoever runs the tests.
+//! A real dsh in a folder of its own, with our plugin in it, thinking with upstream's scripted model. The last two come
+//! from `bun install`; dsh needs Node.js 24 as well. Nothing here reads or writes the dsh of whoever runs the tests.
 
 use std::{
     env, fs,
     path::{Path, PathBuf},
     process::{Command as StdCommand, Stdio},
+    sync::LazyLock,
     time::Duration,
 };
 
@@ -33,6 +34,17 @@ fn modules() -> PathBuf {
     modules
 }
 
+/// Our plugin, built from what is in `plugin/` now.
+static PLUGIN: LazyLock<PathBuf> = LazyLock::new(|| {
+    let plugin = fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin")).unwrap();
+    let build = StdCommand::new("bun")
+        .args(["run", "build"])
+        .current_dir(&plugin)
+        .output();
+    assert!(build.unwrap().status.success(), "the plugin doesn't build");
+    plugin.join("lib/index.js")
+});
+
 /// Node.js itself. `bun run` puts a `node` first in PATH that is Bun, and dsh doesn't run on Bun.
 fn node() -> PathBuf {
     let name = if cfg!(windows) { "node.exe" } else { "node" };
@@ -54,11 +66,11 @@ impl Lab {
         let folder = tempfile::tempdir().unwrap();
         fs::create_dir(folder.path().join("work")).unwrap();
         // dsh asks the model for a title beside the first answer, which would take a turn of the script.
-        fs::write(
-            folder.path().join("test.yml"),
-            "- id: session-title-llm\n  disabled: true\n",
-        )
-        .unwrap();
+        let patch = json!([
+            { "id": "session-title-llm", "disabled": true },
+            { "insert": [{ "id": "dsh-shell", "name": *PLUGIN }] },
+        ]);
+        fs::write(folder.path().join("test.yml"), patch.to_string()).unwrap();
 
         let mut model = Command::new("bun")
             .arg(modules().join("dsh-llm-mock-server/src/bin.ts"))
@@ -90,6 +102,11 @@ impl Lab {
         self.folder.path().join(name)
     }
 
+    /// The folder of this lab's dsh.
+    pub fn dsh_folder(&self) -> PathBuf {
+        self.folder.path().join("dsh")
+    }
+
     /// The command that starts this lab's dsh.
     pub fn dsh(&self) -> StdCommand {
         let mut dsh = StdCommand::new(node());
@@ -97,7 +114,7 @@ impl Lab {
             .arg("--patch")
             .arg(self.folder.path().join("test.yml"))
             .current_dir(self.folder.path())
-            .env("DSH_HOME", self.folder.path().join("dsh"))
+            .env("DSH_HOME", self.dsh_folder())
             .env("HOME", self.folder.path())
             .env("DEEPSEEK_BASE_URL", &self.model_url)
             .env("DEEPSEEK_API_KEY", "a-key-the-model-does-not-check");
@@ -137,6 +154,39 @@ impl Lab {
             .unwrap()
             .trim()
             .into()
+    }
+
+    /// Starts dsh as a person would, and waits until it is up.
+    pub async fn start(&self) -> Child {
+        let mut command: Command = self.dsh().into();
+        let mut dsh = command
+            .args(["--profile", "web", "--no-open", "--port", "0"])
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let mut lines = BufReader::new(dsh.stdout.take().unwrap()).lines();
+        let ready = timeout(PATIENCE, lines.next_line()).await.unwrap().unwrap();
+        assert!(ready.unwrap().starts_with("dsh web: "));
+        tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
+        dsh
+    }
+
+    /// Connects to the dsh that runs. It prints its address a moment before our plugin tells of it.
+    pub async fn connect(&self) -> (Dsh, Events) {
+        let connected = async {
+            loop {
+                match open(DshSource::Connect(self.dsh_folder())).await {
+                    Err(DshError::NotRunning) => {
+                        tokio::time::sleep(Duration::from_millis(20)).await
+                    }
+                    opened => return opened.unwrap(),
+                }
+            }
+        };
+        timeout(PATIENCE, connected)
+            .await
+            .expect("the plugin never told of dsh")
     }
 
     pub async fn hold(&self) -> (Dsh, Events) {
@@ -256,6 +306,14 @@ pub fn texts(events: &[Value], kind: &str) -> Vec<String> {
         .flat_map(|event| event["data"]["message"]["content"].as_array().unwrap())
         .filter_map(|block| Some(block["text"].as_str()?.to_owned()))
         .collect()
+}
+
+/// The files in which our plugin tells where dsh runs, in dsh's folder.
+pub fn told(dsh_folder: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(dsh_folder.join("state/dsh-shell/running")) else {
+        return Vec::new();
+    };
+    entries.map(|entry| entry.unwrap().path()).collect()
 }
 
 /// Waits until a file is there.

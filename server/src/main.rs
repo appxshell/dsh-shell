@@ -1,36 +1,25 @@
 //! The DSH Shell server. It holds or connects to the user's dsh; carrying the apps' calls to our plugin inside it
 //! waits for link.
 
-use std::{
-    env::{self, VarError},
-    ffi::OsString,
-    io,
-    pin::pin,
-    process::ExitCode,
-};
+use std::{ffi::OsString, io, pin::pin, process::ExitCode};
 
 use clap::Parser;
 use dsh_protocol::{A2A_VERSION, DSH_VERSION};
-use dsh_shell_server::dsh::{Dsh, DshEvent, DshSource};
+use dsh_shell_server::dsh::{Dsh, DshError, DshEvent, DshSource, dsh_folder};
 use tokio::process::Command;
-
-/// An environment variable and not an option: every user of the computer can read a program's arguments, and the
-/// address holds the token that opens dsh.
-const DSH_URL: &str = "DSH_SHELL_DSH_URL";
 
 /// npm installs commands as `.cmd` files on Windows.
 const DSH: &str = if cfg!(windows) { "dsh.cmd" } else { "dsh" };
 
 /// The DSH Shell server: runs beside your dsh and connects the DSH Shell apps to it.
 ///
+/// It connects to the dsh that is running when the DSH Shell plugin is installed in it, and starts one otherwise.
+///
 /// Built on DeepSeek Harness; not an official DeepSeek product.
 #[derive(Parser)]
-#[command(version, after_help = format!(
-    "To connect to a dsh that is already running instead, set {DSH_URL} to the address it printed when it started \
-     (http://127.0.0.1:<port>/?token=<token>)."
-))]
+#[command(version)]
 struct Args {
-    /// The dsh to start.
+    /// The dsh to start when none is running.
     #[arg(long, value_name = "PROGRAM", default_value = DSH)]
     dsh: OsString,
 }
@@ -55,32 +44,35 @@ async fn main() -> ExitCode {
 }
 
 async fn run(args: Args) -> Result<(), String> {
-    let source = match env::var(DSH_URL) {
-        Ok(url) => DshSource::Connect(url.parse().map_err(|error| format!("{DSH_URL}: {error}"))?),
-        Err(VarError::NotPresent) => DshSource::Hold(Command::new(&args.dsh)),
-        Err(error) => return Err(format!("{DSH_URL}: {error}")),
+    let folder = dsh_folder().ok_or("can't tell which folder is this user's own")?;
+    let open = async {
+        match Dsh::open(DshSource::Connect(folder)).await {
+            Err(DshError::NotRunning) => {
+                println!("Starting dsh, because none with the DSH Shell plugin is running");
+                Dsh::open(DshSource::Hold(Command::new(&args.dsh))).await
+            }
+            opened => opened,
+        }
     };
 
     let mut stop = pin!(stop_requested());
     let (dsh, mut events) = tokio::select! {
         stop = &mut stop => return stop,
-        opened = Dsh::open(source) => opened.map_err(|error| error.to_string())?,
+        opened = open => opened.map_err(|error| error.to_string())?,
     };
     println!("Connected to dsh");
 
-    let mut lost = None;
     let ended = loop {
         tokio::select! {
             stop = &mut stop => break stop,
             event = events.recv() => match event {
                 Some(DshEvent::Offline(error)) => {
                     eprintln!("dsh is offline: {error}");
-                    lost = Some(error);
                 }
                 Some(DshEvent::Online) => println!("Connected to dsh"),
                 // Nothing to carry them to yet.
                 Some(DshEvent::Announced { .. } | DshEvent::Asked(_) | DshEvent::Withdrawn { .. }) => {}
-                None => break Err(lost.map_or("the connection to dsh ended".into(), |error| error.to_string())),
+                None => break Err("the connection to dsh ended".into()),
             },
         }
     };

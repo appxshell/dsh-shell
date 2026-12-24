@@ -17,14 +17,15 @@ nothing else.
 - `bun run fix`: copies the release version, regenerates the protocol's TypeScript, then fixes lint and formats.
 - `bun run test`: the tests of every part, TypeScript and Rust. The server's run the real dsh and upstream's scripted model,
   both from `node_modules`, in temporary folders; no key is needed.
-- `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which starts the `dsh` in
-  PATH.
+- `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
+  that is running with our plugin in it, or starts the `dsh` in PATH.
+- `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh.
 
 ## Working here
 
-- The server connects to dsh and carries nothing yet; the app and the plugin are shells that build and start. What M0
-  adds, and in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the ones
-  CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the architecture, it
+- The server connects to dsh, signing in through the plugin, and carries nothing yet; the app is a shell that builds
+  and starts. What M0 adds, and in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own
+  kind of document, beside the ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the architecture, it
   is English only, and it marks each statement Decided, Proposed or Unverified.
 - Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails
   on one that isn't listed there.

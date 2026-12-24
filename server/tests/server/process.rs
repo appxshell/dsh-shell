@@ -1,6 +1,9 @@
 //! The server as a process: how it starts, holds dsh and stops.
 
-use std::process::{Command, Stdio};
+use std::{
+    path::Path,
+    process::{Command, Stdio},
+};
 
 use crate::lab::{self, Lab, PATIENCE};
 use tokio::{
@@ -9,15 +12,16 @@ use tokio::{
     time::timeout,
 };
 
-fn server() -> Command {
+/// The server for the dsh of a folder, never for the one of whoever runs the tests.
+fn server(dsh_folder: &Path) -> Command {
     let mut server = Command::new(env!("CARGO_BIN_EXE_dsh-shell-server"));
-    server.env_remove("DSH_SHELL_DSH_URL");
+    server.env("DSH_HOME", dsh_folder);
     server
 }
 
 #[test]
 fn it_tells_its_version() {
-    let output = server().arg("--version").output().unwrap();
+    let output = server(Path::new("none")).arg("--version").output().unwrap();
     assert!(output.status.success());
     let expected = format!("dsh-shell-server {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
@@ -25,20 +29,14 @@ fn it_tells_its_version() {
 
 #[test]
 fn it_says_when_it_cannot_reach_dsh() {
-    let output = server().args(["--dsh", "no-such-dsh"]).output().unwrap();
+    let empty = tempfile::tempdir().unwrap();
+    let output = server(empty.path())
+        .args(["--dsh", "no-such-dsh"])
+        .output()
+        .unwrap();
     assert!(!output.status.success());
     let said = String::from_utf8(output.stderr).unwrap();
     assert!(said.contains("dsh can't be started"), "{said}");
-
-    let address = "http://example.com/?token=s3cret";
-    let output = server().env("DSH_SHELL_DSH_URL", address).output().unwrap();
-    assert!(!output.status.success());
-    let said = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        said.contains("DSH_SHELL_DSH_URL: expected the address"),
-        "{said}"
-    );
-    assert!(!said.contains("s3cret"), "{said}");
 }
 
 struct Running {
@@ -65,6 +63,18 @@ impl Running {
             .unwrap();
         assert!(line.contains(expected), "{line:?} instead of {expected:?}");
     }
+
+    #[cfg(unix)]
+    async fn stop(mut self) {
+        lab::kill(&self.process.id().unwrap().to_string(), "TERM");
+        let mut rest = String::new();
+        timeout(PATIENCE, self.output.read_to_string(&mut rest))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(rest, "DSH Shell server stopped\n");
+        assert!(self.process.wait().await.unwrap().success());
+    }
 }
 
 /// What systemd sends to stop a service, and what the desktop app will send when it quits.
@@ -72,20 +82,53 @@ impl Running {
 #[tokio::test]
 async fn it_stops_with_the_dsh_it_started() {
     let lab = Lab::new(&["--sequence", "success"]).await;
-    let mut command = server();
+    let mut command = server(&lab.dsh_folder());
     command.arg("--dsh").arg(lab.dsh_program());
     let mut server = Running::start(command);
     server.says("started").await;
+    server.says("Starting dsh").await;
     server.says("Connected to dsh").await;
     assert!(lab::runs(&lab.pid()));
 
-    lab::kill(&server.process.id().unwrap().to_string(), "TERM");
-    let mut rest = String::new();
-    timeout(PATIENCE, server.output.read_to_string(&mut rest))
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(rest, "DSH Shell server stopped\n");
-    assert!(server.process.wait().await.unwrap().success());
+    server.stop().await;
     assert!(!lab::runs(&lab.pid()));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn it_connects_to_the_dsh_that_runs_and_leaves_it_running() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let mut dsh = lab.start().await;
+    lab.connect().await.0.stop().await;
+
+    let mut command = server(&lab.dsh_folder());
+    command.args(["--dsh", "no-such-dsh"]);
+    let mut server = Running::start(command);
+    server.says("started").await;
+    server.says("Connected to dsh").await;
+    server.stop().await;
+    assert!(dsh.try_wait().unwrap().is_none());
+}
+
+/// A server that is killed can't stop the dsh it started. The next one takes it over instead of adding a second.
+#[cfg(unix)]
+#[tokio::test]
+async fn it_goes_on_with_the_dsh_of_a_server_that_was_killed() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let mut command = server(&lab.dsh_folder());
+    command.arg("--dsh").arg(lab.dsh_program());
+    let mut first = Running::start(command);
+    first.says("started").await;
+    first.says("Starting dsh").await;
+    first.says("Connected to dsh").await;
+    lab.connect().await.0.stop().await;
+    first.process.kill().await.unwrap();
+
+    let mut command = server(&lab.dsh_folder());
+    command.args(["--dsh", "no-such-dsh"]);
+    let mut second = Running::start(command);
+    second.says("started").await;
+    second.says("Connected to dsh").await;
+    second.stop().await;
+    lab::kill(&lab.pid(), "TERM");
 }

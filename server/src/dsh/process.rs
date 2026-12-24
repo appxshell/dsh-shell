@@ -6,7 +6,7 @@ use tokio::{
     time::timeout,
 };
 
-use super::{DshAddress, DshError};
+use super::{DshError, address::DshAddress};
 
 /// The first start of a dsh also writes its profile, and takes longest.
 const READY_WITHIN: Duration = Duration::from_secs(60);

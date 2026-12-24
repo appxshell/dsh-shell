@@ -113,8 +113,9 @@ session reloads.
 What goes into the design:
 
 - **Server sign-in**: the server reads the launch token from what the dsh it starts prints, on the desktop and on
-  headless Linux alike. A dsh that is already running needs its address given, until our plugin registers an
-  authentication only the server uses; see [server.md](server.md#how-the-server-reaches-dsh).
+  headless Linux alike. For a dsh that is already running, our plugin registers an authentication only the server uses;
+  see [server.md](server.md#how-the-server-reaches-dsh). It registers with the service `connection.authentication`,
+  which 0.4.0-alpha.1 renames to `connection:authentication`.
 - **Message source**: messages the plugin posts into another room can only be marked "user" today. Upstream message
   sources can be extended, so the plugin defines its own, naming the room and the sender, for lead Bots and the app to
   tell them apart.
