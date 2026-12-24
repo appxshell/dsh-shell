@@ -40,3 +40,30 @@ export declare type Versions = Message<"xshell.dsh.v1.Versions"> & {
  */
 export declare const VersionsSchema: GenMessage<Versions>;
 
+/**
+ * What A2A's Task has no field for: Task.metadata["dsh.task"].
+ *
+ * @generated from message xshell.dsh.v1.TaskDetails
+ */
+export declare type TaskDetails = Message<"xshell.dsh.v1.TaskDetails"> & {
+  /**
+   * What the task is, in words the person understands, such as "Visa rules for Tokyo".
+   *
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * The Bot that does it.
+   *
+   * @generated from field: string bot_id = 2;
+   */
+  botId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.TaskDetails.
+ * Use `create(TaskDetailsSchema)` to create a new message.
+ */
+export declare const TaskDetailsSchema: GenMessage<TaskDetails>;
+

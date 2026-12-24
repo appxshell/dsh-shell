@@ -10,3 +10,11 @@ message Versions {
   // The A2A data model, such as "1.0".
   string a2a = 2;
 }
+
+// What A2A's Task has no field for: Task.metadata["dsh.task"].
+message TaskDetails {
+  // What the task is, in words the person understands, such as "Visa rules for Tokyo".
+  string title = 1;
+  // The Bot that does it.
+  string bot_id = 2;
+}

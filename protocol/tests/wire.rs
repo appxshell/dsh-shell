@@ -20,6 +20,17 @@ fn a_task_reads_from_proto_json_and_writes_back_unchanged() {
 }
 
 #[test]
+fn a_task_says_what_it_is_and_who_does_it() {
+    let task: Value = serde_json::from_str(include_str!("../fixtures/task.json")).unwrap();
+    let details: dsh::TaskDetails =
+        serde_json::from_value(task["metadata"]["dsh.task"].clone()).unwrap();
+    assert_eq!(
+        (details.title.as_str(), details.bot_id.as_str()),
+        ("Trip to Kyoto", "researcher")
+    );
+}
+
+#[test]
 fn the_version_constants_are_the_ones_both_sides_exchange() {
     let versions: dsh::Versions =
         serde_json::from_str(include_str!("../fixtures/versions.json")).unwrap();
