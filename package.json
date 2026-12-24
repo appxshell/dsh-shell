@@ -26,7 +26,7 @@
     "@types/bun": "catalog:"
   },
   "engines": {
-    "nsh": "v0.10.1"
+    "nsh": "v0.11.0"
   },
   "packageManager": "bun@1.5.0"
 }
