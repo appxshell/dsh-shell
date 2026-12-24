@@ -148,6 +148,11 @@ _Avoid_: workspace, project directory
 **Device**:
 A phone, computer or browser running DSH Shell and paired with your server.
 
+**Pairing link, pairing page**:
+What your server offers to add a device: a web link that works once and for a few minutes, shown as a QR code to scan
+and as text to paste. The page is what the link opens on a phone where DSH Shell doesn't open.
+_Avoid_: deep link, pairing code
+
 **Server**:
 The DSH program on your computer or Linux machine. It talks to dsh and passes everything on to your devices; it runs
 no agents and stores no data of its own.

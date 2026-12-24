@@ -70,7 +70,9 @@ Tasks, decisions and schedules share one page, so what needs you is in one place
 
 1. **First use (desktop)**: install the app → it looks for dsh and, if missing, shows one install command → enter an
    API key → the server starts in the background → the conversation opens with a greeting and a few one-tap examples
-   → pair the phone through link by scanning a code in settings.
+   → pair the phone: scan the QR code in settings with the phone's own camera, and DSH Shell opens and asks whether to
+   join this server. On a phone without the app, a page says how to install it; a device that can't scan gets the same
+   link to paste.
 2. **Ask for something**: "Look up next week's visa rules for Tokyo and put them on one page" → the SuperAgent says
    how it will go about it and a task card appears → when Researcher finishes, the card turns finished and a
    deliverable card appears → tap to preview.

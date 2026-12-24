@@ -38,9 +38,10 @@ language and duties are decided; the module design below is proposed.
 1. **Start**: read the config, connect to the dsh web that is running or start one, sign in (see [How the server
    reaches dsh](#how-the-server-reaches-dsh)), check the plugin version, start the link host, ready. If the plugin is missing or outdated, wait in "needs install" until a
    device connects to ask you.
-2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and a short
-   code; the device scans it, joins the trusted list, and gets full control by default. In the first release every
-   paired device can add devices and revoke others.
+2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and the
+   pairing link it holds. The device scans the code or pastes the link, DSH Shell asks you whether to join, and the
+   device joins the trusted list with full control by default. In the first release every paired device can add devices
+   and revoke others. See [Pairing a device](link.md#pairing-a-device).
 3. **A device connects**: it opens a control stream and sends the DSH protocol version, the A2A version and the last
    sequence it received; the server opens `Sync`, sends the changes since that sequence from the plugin, then live
    events. If the plugin no longer has changes that old, the device reads everything first.
@@ -117,9 +118,10 @@ Decided with link (2026-12-22):
 
 link's plan (not built yet):
 
-- **Start and stop**: key storage, device list folder, relay address, accepted protocol names; stopping tells devices
-  before disconnecting.
-- **Pairing invitations**: QR code content, a 6-digit short code, an expiry; cancellable.
+- **Start and stop**: key storage, device list folder, relay address, accepted protocol names, the address of
+  DSH's pairing page; stopping tells devices before disconnecting.
+- **Pairing invitations**: the pairing link, which is also the QR code's content, and an expiry; from link's M1 a short
+  code; cancellable.
 - **Devices**: list (identity, name, platform, joined, last online), rename, revoke. Done from a device, these go
   through link's control protocol, which DSH doesn't implement.
 - **Events**: paired, revoked, connected, disconnected, switched between direct and relayed, each with the device's
