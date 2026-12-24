@@ -29,17 +29,17 @@ it.
 
 ## Objects
 
-| Object            | From A2A                                                                                 | Added by DSH                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Agent Card        | `AgentCard`; specialties are its `skills`, with examples                                 | The roster extension: what it covers, accounts it needs, built-in or custom                         |
-| Room              | `context_id`                                                                             | The rooms extension's `Room`: kind, title, lead Bot, members, report level, folders                 |
-| Message           | `Message`; `role` is only `USER` or `AGENT`                                              | `Participant` in `metadata`: you, the SuperAgent or which Bot; who is mentioned                     |
-| Task              | `Task` and `TaskStatus`, all nine states                                                 | `metadata`: room, who handed it out, progress summary                                               |
-| Artifact          | `Artifact`                                                                               | Nothing                                                                                             |
-| Deliverable       | `Artifact`                                                                               | The deliverables extension's `Deliverable`: version, by whom, when, how to preview                  |
-| Decision          | The task enters `INPUT_REQUIRED` or `AUTH_REQUIRED`; the question is in `status.message` | The decisions extension's `Decision`: question, approval or sign-in; options; attached deliverables |
-| Handoff           | A `Message` between Bots                                                                 | Marked as a handoff in `metadata`; the app folds it to one line                                     |
-| Memory, schedules | Nothing                                                                                  | The memory and schedules extensions                                                                 |
+| Object            | From A2A                                                                                 | Added by DSH                                                                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent Card        | `AgentCard`; specialties are its `skills`, with examples                                 | The roster extension: what it covers, accounts it needs, built-in or custom                                                                                                                                                  |
+| Room              | `context_id`                                                                             | The rooms extension's `Room`: kind, title, lead Bot, members, report level, folders                                                                                                                                          |
+| Message           | `Message`; `role` is only `USER` or `AGENT`                                              | `Participant` in `metadata`: you, the SuperAgent or which Bot; who is mentioned                                                                                                                                              |
+| Task              | `Task` and `TaskStatus`, all nine states                                                 | `TaskDetails` in `metadata["dsh.task"]`: what it is, in words people understand, and which Bot does it; to come: who handed it out, a progress summary. Its room is A2A's `context_id` (`conversation` for the conversation) |
+| Artifact          | `Artifact`                                                                               | Nothing                                                                                                                                                                                                                      |
+| Deliverable       | `Artifact`                                                                               | The deliverables extension's `Deliverable`: version, by whom, when, how to preview                                                                                                                                           |
+| Decision          | The task enters `INPUT_REQUIRED` or `AUTH_REQUIRED`; the question is in `status.message` | The decisions extension's `Decision`: question, approval or sign-in; options; attached deliverables                                                                                                                          |
+| Handoff           | A `Message` between Bots                                                                 | Marked as a handoff in `metadata`; the app folds it to one line                                                                                                                                                              |
+| Memory, schedules | Nothing                                                                                  | The memory and schedules extensions                                                                                                                                                                                          |
 
 ## Methods
 
@@ -85,7 +85,7 @@ long, it reads everything once and then follows the stream.
 
 ## Extensions
 
-A first draft of the key extension messages:
+`TaskDetails` is in `protocol/proto/dsh.proto`. A first draft of the other key extension messages:
 
 ```proto
 syntax = "proto3";

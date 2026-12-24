@@ -76,6 +76,11 @@ test("the tests and the plugin's types come from the dsh that the plugin support
   expect(pins(root)).toHaveLength(2);
 
   const types = { "@deepseek-ai/cordis": "4.2.1", "@deepseek-ai/dsh-cmdline": "0.2.0" };
-  write({ "plugin/package.json": JSON.stringify({ engines: { dsh: "0.2.0" }, devDependencies: types }) });
+  const plugin = { engines: { dsh: "0.2.0" }, devDependencies: types };
+  write({ "plugin/package.json": JSON.stringify(plugin) });
   expect(pins(root)).toEqual([]);
+
+  const peers = { "@deepseek-ai/dsh-tools": "0.1.0" };
+  write({ "plugin/package.json": JSON.stringify({ ...plugin, peerDependencies: peers }) });
+  expect(pins(root)).toHaveLength(1);
 });

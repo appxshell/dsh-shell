@@ -118,7 +118,8 @@ What goes into the design:
   which 0.4.0-alpha.1 renames to `connection:authentication`.
 - **Message source**: messages the plugin posts into another room can only be marked "user" today. Upstream message
   sources can be extended, so the plugin defines its own, naming the room and the sender, for lead Bots and the app to
-  tell them apart.
+  tell them apart. Built for a Bot's result (2026-12-24): a source of our own, with the task in it, is kept in the
+  session log and read back after a restart.
 - **Extra folders**: the plugin re-grants on every start and reload of a space's root session and of each member.
 
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,

@@ -1,5 +1,6 @@
-//! The server from outside: its connection to a real dsh, and the server as a process.
+//! The server from outside: its connection to a real dsh, our agents in it, and the server as a process.
 
 mod dsh;
 mod lab;
 mod process;
+mod superagent;
