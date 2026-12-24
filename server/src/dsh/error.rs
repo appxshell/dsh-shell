@@ -2,7 +2,7 @@ use std::{io, process::ExitStatus, time::Duration};
 
 use thiserror::Error;
 
-/// What goes wrong between the server and dsh. No message holds the launch token.
+/// What goes wrong between the server and dsh. No message holds what opens dsh.
 #[derive(Debug, Error)]
 pub enum DshError {
     #[error("dsh can't be started: {0}")]
@@ -11,10 +11,12 @@ pub enum DshError {
     Exited(ExitStatus),
     #[error("dsh wasn't ready within {} seconds", .0.as_secs())]
     StartTimedOut(Duration),
+    /// Also when one runs that our plugin isn't in, since only the plugin tells of it.
+    #[error("no dsh with the DSH Shell plugin is running")]
+    NotRunning,
     #[error("dsh can't be reached: {0}")]
     Unreachable(#[source] Box<dyn std::error::Error + Send + Sync>),
-    /// The launch token belongs to one run of dsh, so a dsh that was restarted refuses the old one.
-    #[error("dsh refused the launch token; it changes every time dsh starts")]
+    #[error("dsh refused the launch token it printed")]
     SignInRefused,
     /// dsh answered a call or a subscription with an error of its own.
     #[error("dsh refused: {message} ({code})")]

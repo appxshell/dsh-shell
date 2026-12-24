@@ -21,8 +21,8 @@ and the app on your phone, the web and other computers connects to it.
 
 ## Status
 
-Early development. The server starts the dsh on your computer, or connects to one that is running, and stays connected
-to it; nothing passes through it yet. The app and the dsh plugin build and start, and do nothing yet.
+Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to
+it; nothing passes through it yet. The dsh plugin lets the server in, and the app only opens.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the server
@@ -42,7 +42,7 @@ bun install                      # dependencies, and the commit hook
 bun run check                    # format, lint, types and the repository's own rules
 bun run test                     # every part's tests
 nsh run app                      # open the app
-cargo run -p dsh-shell-server    # start the server; it starts the dsh you have installed
+cargo run -p dsh-shell-server    # start the server; it finds or starts your dsh
 ```
 
 You need [Bun](https://bun.com) 1.5 or later, [Rust](https://rustup.rs) and the [NSH](https://nsh.dev) CLI; the versions

@@ -1,4 +1,4 @@
-use std::{fmt, str::FromStr};
+use std::{fmt, net::IpAddr, str::FromStr};
 
 use reqwest::{
     Client, StatusCode, Url,
@@ -10,25 +10,31 @@ use super::DshError;
 
 /// Where a dsh web answers and the launch token that opens it: the address dsh prints when it starts.
 ///
-/// The token gives full control of dsh, so `Debug` and `Display` leave it out.
+/// The token gives full control of dsh, so `Debug` leaves it out.
 #[derive(Clone, PartialEq, Eq)]
-pub struct DshAddress {
+pub(super) struct DshAddress {
     origin: Url,
     token: String,
 }
 
-/// Why a text isn't the address of a dsh on this computer.
+/// A text that isn't the address of a dsh on this computer.
 #[derive(Debug, Error, PartialEq, Eq)]
-#[error("expected the address dsh prints when it starts, http://127.0.0.1:<port>/?token=<token>")]
-pub struct InvalidAddress;
+#[error("not the address of a dsh on this computer")]
+pub(super) struct InvalidAddress;
+
+/// Whether an address leads to this computer and nowhere else. What dsh is told and says passes in the clear.
+pub(super) fn is_local(url: &Url) -> bool {
+    let host = url.host_str().unwrap_or_default();
+    let ip = host.trim_start_matches('[').trim_end_matches(']').parse();
+    url.scheme() == "http" && url.path() == "/" && ip.is_ok_and(|ip: IpAddr| ip.is_loopback())
+}
 
 impl FromStr for DshAddress {
     type Err = InvalidAddress;
 
     fn from_str(text: &str) -> Result<Self, InvalidAddress> {
         let mut url = Url::parse(text).map_err(|_| InvalidAddress)?;
-        let local = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
-        if url.scheme() != "http" || !local || url.path() != "/" {
+        if !is_local(&url) {
             return Err(InvalidAddress);
         }
         let token = match url.query_pairs().collect::<Vec<_>>().as_slice() {
@@ -41,15 +47,9 @@ impl FromStr for DshAddress {
     }
 }
 
-impl fmt::Display for DshAddress {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.origin.as_str())
-    }
-}
-
 impl fmt::Debug for DshAddress {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "DshAddress({self})")
+        write!(f, "DshAddress({})", self.origin)
     }
 }
 
@@ -115,6 +115,6 @@ mod tests {
     #[test]
     fn it_never_shows_the_token() {
         let address: DshAddress = "http://127.0.0.1:3080/?token=s3cret".parse().unwrap();
-        assert!(!format!("{address} {address:?}").contains("s3cret"));
+        assert!(!format!("{address:?}").contains("s3cret"));
     }
 }

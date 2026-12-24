@@ -1,17 +1,19 @@
 //! The connection to the user's dsh: the only place in DSH Shell that talks to it.
 //!
 //! [`Dsh`] holds a dsh web (starts it, and starts it again when it dies) or connects to one that is already running,
-//! signs in, and keeps the connection up. Through it the server calls dsh's Remote methods, subscribes to their
-//! streams, and gets what dsh announces and asks as [`DshEvent`]s.
+//! which our plugin inside it makes possible; it signs in, and keeps the connection up. Through it the server calls
+//! dsh's Remote methods, subscribes to their streams, and gets what dsh announces and asks as [`DshEvent`]s.
 //!
 //! What passes through is dsh's own JSON, or our plugin's, untouched: the server carries it and doesn't read it.
 
 mod address;
 mod error;
 mod process;
+mod running;
 mod streams;
 
 use std::{
+    path::PathBuf,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -33,9 +35,9 @@ use tokio::{
     time::{sleep, timeout},
 };
 
-pub use address::{DshAddress, InvalidAddress};
 pub use error::DshError;
 use process::DshProcess;
+pub use running::dsh_folder;
 pub use streams::Subscription;
 use streams::{Refusal, Streams};
 
@@ -50,8 +52,9 @@ const READY_WITHIN: Duration = Duration::from_secs(15);
 pub enum DshSource {
     /// A dsh to start and to stop: the program, with any arguments and environment of its own.
     Hold(Command),
-    /// A dsh web that is already running.
-    Connect(DshAddress),
+    /// The dsh web that is already running on this folder, with our plugin in it. When it is stopped and started again,
+    /// the connection follows.
+    Connect(PathBuf),
 }
 
 /// What dsh tells the server.
@@ -60,7 +63,7 @@ pub enum DshEvent {
     /// The connection is back after [`DshEvent::Offline`]. Subscriptions must be opened again; requests that are still
     /// open are told again; announcements made in between are lost.
     Online,
-    /// The connection was lost, and why. The server keeps trying to get it back, unless this is the last event.
+    /// The connection was lost, or couldn't be got back yet, and why. The server keeps trying.
     Offline(DshError),
     /// Something happened in dsh.
     Announced { name: String, args: Value },
@@ -104,7 +107,7 @@ enum HostEvent {
     },
 }
 
-/// One signed-in connection. The next one has another cookie and another client id.
+/// One signed-in connection. The next one has another client id, and another cookie when dsh is held or was restarted.
 struct Connection {
     http: Client,
     origin: Url,
@@ -238,7 +241,7 @@ impl Connection {
             .await?;
         match response.status() {
             StatusCode::OK => {}
-            // The cookie ended with its socket.
+            // The cookie ended with its socket, or with the dsh that took it.
             StatusCode::UNAUTHORIZED => return Err(DshError::Disconnected),
             status => return Err(DshError::Protocol(format!("{method} answered {status}"))),
         }
@@ -268,17 +271,18 @@ struct Keeper {
 impl Keeper {
     /// Starts dsh when it has to run and doesn't, signs in and opens dsh's event stream.
     async fn connect(&mut self) -> Result<(Connection, Subscription), DshError> {
-        let address = match &mut self.source {
-            DshSource::Connect(address) => address.clone(),
+        let (origin, cookie) = match &mut self.source {
+            DshSource::Connect(folder) => running::find(&self.http, folder).await?,
             DshSource::Hold(command) => {
                 if !self.process.as_mut().is_some_and(DshProcess::is_running) {
                     self.process = Some(DshProcess::start(command).await?);
                 }
-                self.process.as_ref().expect("it runs").address().clone()
+                let address = self.process.as_ref().expect("it runs").address();
+                let cookie = address.sign_in(&self.http).await?;
+                (address.origin().clone(), cookie)
             }
         };
-        let cookie = address.sign_in(&self.http).await?;
-        let streams = Streams::connect(address.origin(), &cookie).await?;
+        let streams = Streams::connect(&origin, &cookie).await?;
 
         let mut events = streams.open(0, "$events", json!({}))?;
         let first = timeout(READY_WITHIN, events.next())
@@ -292,7 +296,7 @@ impl Keeper {
         };
         let connection = Connection {
             http: self.http.clone(),
-            origin: address.origin().clone(),
+            origin,
             cookie,
             streams,
             client,
@@ -300,8 +304,7 @@ impl Keeper {
         Ok((connection, events))
     }
 
-    /// Passes dsh's events on and reconnects whenever the connection is lost. Returns when it can't come back, or when
-    /// nobody reads the events any more.
+    /// Passes dsh's events on and reconnects whenever the connection is lost, until nobody reads the events any more.
     async fn keep(
         &mut self,
         mut host_events: Subscription,
@@ -317,9 +320,7 @@ impl Keeper {
 
             let mut wait = FIRST_RETRY;
             let connection = loop {
-                // A dsh that was started by someone else has a new token now, which only they can give.
-                let over = matches!(reason, DshError::SignInRefused);
-                if events.send(DshEvent::Offline(reason)).await.is_err() || over {
+                if events.send(DshEvent::Offline(reason)).await.is_err() {
                     return;
                 }
                 sleep(wait).await;

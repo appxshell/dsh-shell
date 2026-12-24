@@ -1,15 +1,17 @@
 //! The connection to dsh, against the real dsh this repository pins and upstream's scripted model.
 
-use std::fs;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use crate::lab::{self, Events, Lab, PATIENCE, Session, open, texts};
 use dsh_shell_server::dsh::{DshError, DshEvent, DshSource};
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::{
-    io::{AsyncBufReadExt, BufReader, copy_bidirectional},
+    io::{AsyncReadExt, AsyncWriteExt, copy_bidirectional},
     net::{TcpListener, TcpStream},
-    process::Child,
-    sync::watch,
+    sync::{mpsc, watch},
     time::timeout,
 };
 
@@ -105,7 +107,7 @@ async fn a_question_gets_its_answer() {
     let answer = json!({ "answers": [{ "id": "day", "selected": ["Friday"] }] });
     dsh.answer(&request.id, answer.clone()).await.unwrap();
     let turn = session.turn().await;
-    let told: Vec<serde_json::Value> = texts(&turn, "tool/result")
+    let told: Vec<Value> = texts(&turn, "tool/result")
         .iter()
         .map(|text| serde_json::from_str(text).unwrap())
         .collect();
@@ -113,36 +115,12 @@ async fn a_question_gets_its_answer() {
     dsh.stop().await;
 }
 
-/// A dsh that was started by someone else, and the address it printed.
-async fn started_elsewhere(lab: &Lab) -> (Child, String) {
-    let mut command: tokio::process::Command = lab.dsh().into();
-    let mut dsh = command
-        .args(["--profile", "web", "--no-open", "--port", "0"])
-        .stdout(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
-    let mut lines = BufReader::new(dsh.stdout.take().unwrap()).lines();
-    let line = timeout(PATIENCE, lines.next_line())
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    let address = line.strip_prefix("dsh web: ").unwrap().into();
-    tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
-    (dsh, address)
-}
-
-fn connect(address: &str) -> DshSource {
-    DshSource::Connect(address.parse().unwrap())
-}
-
 #[tokio::test]
-async fn a_running_dsh_is_shared_and_left_running() {
+async fn a_running_dsh_is_found_shared_and_left_running() {
     let lab = Lab::new(&["--sequence", "success", "--success-text", "Hello"]).await;
-    let (mut running, address) = started_elsewhere(&lab).await;
+    let mut running = lab.start().await;
 
-    let (first, _events) = open(connect(&address)).await.unwrap();
+    let (first, _events) = lab.connect().await;
     let mut session = lab.session(&first).await;
     session.say(&first, "Hi").await;
     session.turn().await;
@@ -153,7 +131,7 @@ async fn a_running_dsh_is_shared_and_left_running() {
     );
 
     // A later connection finds the session and goes on with it.
-    let (second, _events) = open(connect(&address)).await.unwrap();
+    let (second, _events) = lab.connect().await;
     let sessions = second
         .call("session/list", json!({ "_request": {} }))
         .await
@@ -169,17 +147,22 @@ async fn a_running_dsh_is_shared_and_left_running() {
     assert_eq!(account["status"], "signed-out", "{account}");
 }
 
-/// Puts a cable between the server and a dsh: returns the address at its near end, and what cuts it. Whoever connects
-/// after the cut gets through again.
-async fn cable(address: &str) -> (String, watch::Sender<()>) {
-    let (dsh, rest) = address
-        .strip_prefix("http://")
-        .unwrap()
-        .split_once('/')
-        .unwrap();
-    let dsh = dsh.to_owned();
+/// Puts a cable between the server and the dsh that runs: returns a folder that leads to the near end, and what cuts
+/// the cable. Whoever connects after the cut gets through again.
+async fn cable(lab: &Lab) -> (PathBuf, watch::Sender<()>) {
+    let mut told: Value =
+        serde_json::from_slice(&fs::read(&lab::told(&lab.dsh_folder())[0]).unwrap()).unwrap();
+    let dsh = told["origin"].as_str().unwrap().replace("http://", "");
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let near = format!("http://{}/{rest}", listener.local_addr().unwrap());
+    told["origin"] = format!("http://{}", listener.local_addr().unwrap()).into();
+    let near = lab.outside("cabled");
+    fs::create_dir_all(near.join("state/dsh-shell/running")).unwrap();
+    fs::write(
+        near.join("state/dsh-shell/running/1.json"),
+        told.to_string(),
+    )
+    .unwrap();
+
     let (cut, watched) = watch::channel(());
     tokio::spawn(async move {
         while let Ok((mut near, _)) = listener.accept().await {
@@ -215,9 +198,10 @@ async fn back_online(events: &mut Events) -> DshError {
 #[tokio::test]
 async fn a_lost_connection_comes_back_with_what_still_waits() {
     let lab = Lab::new(&asks_for_approval()).await;
-    let (_running, address) = started_elsewhere(&lab).await;
-    let (address, cut) = cable(&address).await;
-    let (dsh, mut events) = open(connect(&address)).await.unwrap();
+    let _running = lab.start().await;
+    lab.connect().await.0.stop().await;
+    let (cabled, cut) = cable(&lab).await;
+    let (dsh, mut events) = open(DshSource::Connect(cabled)).await.unwrap();
     let mut session = lab.session(&dsh).await;
     session.say(&dsh, "Write a note").await;
     let request = events.asked().await;
@@ -248,36 +232,85 @@ async fn a_lost_connection_comes_back_with_what_still_waits() {
 }
 
 #[tokio::test]
-async fn a_dsh_restarted_elsewhere_ends_the_connection() {
+async fn a_dsh_restarted_elsewhere_is_found_again() {
     let lab = Lab::new(&["--sequence", "success"]).await;
-    let (mut running, address) = started_elsewhere(&lab).await;
-    let (dsh, mut events) = open(connect(&address)).await.unwrap();
+    let mut running = lab.start().await;
+    let (dsh, mut events) = lab.connect().await;
+
+    // Killed, it leaves its file behind; the new one answers elsewhere and has another secret.
+    running.kill().await.unwrap();
+    let _restarted = lab.start().await;
+    back_online(&mut events).await;
+    lab.session(&dsh).await;
+    assert_eq!(
+        lab::told(&lab.dsh_folder()).len(),
+        1,
+        "the old file is gone"
+    );
+}
+
+#[tokio::test]
+async fn only_the_dsh_that_knows_the_secret_is_trusted() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let mut running = lab.start().await;
+    lab.connect().await.0.stop().await;
+
+    // Another program at the address of a dsh that was killed, and the latest to have started. It takes everything it
+    // is asked for a yes.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let stale = json!({
+        "origin": format!("http://{}", listener.local_addr().unwrap()), "secret": "s3cret", "startedAt": u64::MAX,
+    });
+    let real = lab::told(&lab.dsh_folder()).remove(0);
+    fs::write(real.with_file_name("1.json"), stale.to_string()).unwrap();
+    let (heard, mut requests) = mpsc::unbounded_channel();
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut request = vec![0; 4096];
+            let length = stream.read(&mut request).await.unwrap();
+            heard
+                .send(String::from_utf8_lossy(&request[..length]).into_owned())
+                .unwrap();
+            let answer = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: 64\r\n\r\n{}",
+                "0".repeat(64)
+            );
+            stream.write_all(answer.as_bytes()).await.unwrap();
+        }
+    });
+
+    let (dsh, _events) = lab.connect().await;
+    lab.session(&dsh).await;
+    dsh.stop().await;
+    let request = requests.recv().await.unwrap();
+    assert!(request.starts_with("GET /dsh-shell/proof"), "{request}");
+    assert!(!request.contains("s3cret"), "{request}");
 
     running.kill().await.unwrap();
-    let port = address
-        .rsplit(':')
-        .next()
-        .unwrap()
-        .split('/')
-        .next()
-        .unwrap();
-    let mut command: tokio::process::Command = lab.dsh().into();
-    let _restarted = command
-        .args(["--profile", "web", "--no-open", "--port", port])
-        .stdout(std::process::Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
+    let refused = open(DshSource::Connect(lab.dsh_folder())).await;
+    assert!(matches!(refused, Err(DshError::NotRunning)));
+}
 
-    events
-        .until(|event| matches!(event, DshEvent::Offline(DshError::SignInRefused)).then_some(()))
-        .await;
-    assert!(events.0.recv().await.is_none(), "it stops trying");
-    let refused = dsh.call("session/list", json!({ "_request": {} })).await;
-    assert!(
-        matches!(refused, Err(DshError::Disconnected)),
-        "{refused:?}"
-    );
+/// dsh removes its file when it stops, and nobody else on the computer can read it before.
+#[cfg(unix)]
+#[tokio::test]
+async fn what_opens_dsh_stays_private_and_goes_with_it() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let mut running = lab.start().await;
+    lab.connect().await.0.stop().await;
+    let told = lab::told(&lab.dsh_folder());
+    let [file] = told.as_slice() else {
+        panic!("{told:?}");
+    };
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(file), 0o600);
+    assert_eq!(mode(file.parent().unwrap()), 0o700);
+
+    lab::kill(&running.id().unwrap().to_string(), "TERM");
+    timeout(PATIENCE, running.wait()).await.unwrap().unwrap();
+    assert!(lab::told(&lab.dsh_folder()).is_empty());
 }
 
 #[cfg(unix)]
@@ -369,8 +402,7 @@ async fn a_slow_reader_loses_only_its_own_subscription() {
 #[tokio::test]
 async fn what_dsh_refuses_says_why() {
     let lab = Lab::new(&["--sequence", "success"]).await;
-    let (running, address) = started_elsewhere(&lab).await;
-    let (dsh, _events) = open(connect(&address)).await.unwrap();
+    let (dsh, _events) = lab.hold().await;
 
     let missing = json!({ "request": { "sessionId": "session-none", "title": "New" } });
     let refused = dsh.call("session/rename", missing).await.unwrap_err();
@@ -392,25 +424,7 @@ async fn what_dsh_refuses_says_why() {
     );
     assert!(stream.next().await.is_none());
 
-    let (origin, _) = address.split_once("token=").unwrap();
-    let refused = open(connect(&format!("{origin}token=wrong")))
-        .await
-        .err()
-        .unwrap();
-    assert!(matches!(refused, DshError::SignInRefused), "{refused}");
-
-    drop(running);
-    let (_, token) = address.split_once("token=").unwrap();
-    let unreachable = async {
-        loop {
-            match open(connect(&address)).await {
-                Err(error @ DshError::Unreachable(_)) => return error,
-                _ => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
-            }
-        }
-    };
-    let unreachable = timeout(PATIENCE, unreachable).await.unwrap();
-    assert!(!format!("{unreachable} {unreachable:?}").contains(token));
+    dsh.stop().await;
 }
 
 #[tokio::test]

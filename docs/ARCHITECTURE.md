@@ -5,9 +5,9 @@ each device, link between devices, the server on the user's machine, the user's 
 are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [design/](design/README.md); why the
 hard-to-undo choices were made is in [decisions/](decisions/).
 
-The server connects to dsh so far, and carries nothing yet; the app and the plugin are shells that build and start. The
-folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first code, not
-before.
+The server connects to dsh so far, signing in through the plugin, and carries nothing yet; the app is a shell that
+builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with
+its first code, not before.
 
 ## Parts
 
@@ -61,8 +61,8 @@ flowchart LR
 ```
 
 - `protocol/` imports nothing of ours. `app/`, `plugin/` and `server/` import only `protocol/` from this repository.
-- The app reaches the server only through link; the server reaches the plugin only through dsh web's API. No part
-  imports another part's code across these lines.
+- The app reaches the server only through link; the server reaches the plugin only through dsh web's API, which
+  it finds in the file the plugin writes in dsh's folder. No part imports another part's code across these lines.
 - Only the server talks to dsh. Nothing on a device knows dsh exists.
 - `push-relay/` and `website/` import nothing of ours.
 
@@ -76,10 +76,10 @@ app/                  the DSH Shell app: one NSH app for every target
 server/               the server: one Rust binary, desktop and headless Linux alike
   src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
                       files, push, install, local control, config
-  tests/server/       the server from outside, against a real dsh and upstream's scripted model
+  tests/server/       the server from outside, against a real dsh with our plugin and upstream's scripted model
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
   src/<module>/       protocol entry, roster, rooms, members, tasks, decisions, deliverables, memory, delivery,
-                      schedules, sync, agent tools
+                      schedules, sync, sign-in, agent tools
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
 website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/
@@ -98,8 +98,8 @@ docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
   share is the protocol, and it lives in `protocol/`.
 - The release version lives in `app/nsh.json`; the other manifests take it from there through `fix`.
 - The supported dsh version is pinned once, in `plugin/package.json` (`engines.dsh`), where dsh itself also checks it
-  when the plugin is installed. The dsh and the scripted model that tests run are development dependencies at the root,
-  and `check` fails when their version differs from it. The server will read it from there at build time.
+  when the plugin is installed. The dsh and the scripted model that tests run, and the dsh packages whose types the
+  plugin uses, are development dependencies, and `check` fails when their version differs from it. The server will read it from there at build time.
 - ui.xshell has no release yet, so `app/nsh.json` pins it to a commit. `app/theme.json` is ui.xshell's
   `theme/app-theme.json` at that commit, unedited; the two move together.
 
@@ -107,8 +107,8 @@ docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
 
 **dsh connection** (`server/src/dsh/`): how the server reaches dsh web, and the only code that knows its wire format.
 It carries dsh's JSON and our plugin's without reading it
-_Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it), connect (a
-dsh web that is already running, at the address it printed)
+_Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it), connect (the
+dsh web that is already running, found and signed in to through our plugin)
 
 **Model** (`server/tests/`, `tests/`): what dsh calls for completions in tests
 _Adapters_: DeepSeek, upstream's `dsh-llm-mock-server`, which replies from a script
