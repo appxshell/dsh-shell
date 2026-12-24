@@ -19,5 +19,5 @@
       "parts": [{ "url": "dsh-file:itinerary.md", "filename": "itinerary.md", "mediaType": "text/markdown" }]
     }
   ],
-  "metadata": { "room": "space-1" }
+  "metadata": { "dsh.task": { "title": "Trip to Kyoto", "botId": "researcher" } }
 }

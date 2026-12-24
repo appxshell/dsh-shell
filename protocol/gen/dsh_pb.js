@@ -10,7 +10,7 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file dsh.proto.
  */
 export const file_dsh = /*@__PURE__*/
-  fileDesc("Cglkc2gucHJvdG8SDXhzaGVsbC5kc2gudjEiJAoIVmVyc2lvbnMSCwoDZHNoGAEgASgJEgsKA2EyYRgCIAEoCWIGcHJvdG8z");
+  fileDesc("Cglkc2gucHJvdG8SDXhzaGVsbC5kc2gudjEiJAoIVmVyc2lvbnMSCwoDZHNoGAEgASgJEgsKA2EyYRgCIAEoCSIsCgtUYXNrRGV0YWlscxINCgV0aXRsZRgBIAEoCRIOCgZib3RfaWQYAiABKAliBnByb3RvMw");
 
 /**
  * Describes the message xshell.dsh.v1.Versions.
@@ -18,4 +18,11 @@ export const file_dsh = /*@__PURE__*/
  */
 export const VersionsSchema = /*@__PURE__*/
   messageDesc(file_dsh, 0);
+
+/**
+ * Describes the message xshell.dsh.v1.TaskDetails.
+ * Use `create(TaskDetailsSchema)` to create a new message.
+ */
+export const TaskDetailsSchema = /*@__PURE__*/
+  messageDesc(file_dsh, 1);
 
