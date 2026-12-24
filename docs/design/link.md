@@ -70,7 +70,7 @@ A phone opens DSH Shell from the link only if the link's own site names the app.
 
 | What                       | Where                                                          | Holds                                                                                                                                                 |
 | -------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A pairing page             | DSH's site                                                     | For a phone where the app didn't open: what to install, a button that copies the link to paste in the app, and on Android a button that opens the app |
+| A pairing page             | `https://dsh.xshell.app/pair`                                  | For a phone where the app didn't open: what to install, a button that copies the link to paste in the app, and on Android a button that opens the app |
 | Two verification files     | The same site, under `/.well-known/`                           | `apple-app-site-association` and `assetlinks.json`, naming the app and its signing identities                                                         |
 | The app's claim            | `"links"` in `app/nsh.json`                                    | The site and the page's path                                                                                                                          |
 | The iPhone build's signing | The provisioning profile                                       | Associated Domains, which needs an Apple developer account                                                                                            |
@@ -83,8 +83,5 @@ A phone opens DSH Shell from the link only if the link's own site names the app.
 - **Unverified**: whether Android's camera apps open DSH Shell directly. link measures it; where one doesn't, the page's
   buttons bring the person on into the app.
 
-**The page's address is open.** Proposed: `https://dsh.xshell.app/pair`, on the site DSH has anyway
-([ARCHITECTURE.md](../ARCHITECTURE.md#layout), `website/`), so there is one site to publish and one name for people to
-recognise. The alternative is a site only for pairing, which separates the page from the rest of the website but is one
-more to run. Settle it before the first phone build: released apps and servers carry the address, so changing it later
-breaks scanning between old and new ones.
+**The page is `https://dsh.xshell.app/pair`** (decided 2026-12-24), part of `website/`; why is in
+[0011](../decisions/0011-pairing-page-on-the-website.md).
