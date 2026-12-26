@@ -18,7 +18,7 @@ import { end, json, open, type Work } from "../tasks/index.ts";
 /** Marks the message that ends a task, among those the SuperAgent gets. */
 export const TASK_SOURCE = "dsh-shell-task";
 
-declare module "@deepseek-ai/dsh-llm" {
+declare module "@deepseek-ai/dsh-llm/types" {
   interface MessageSourceMap {
     [TASK_SOURCE]: {
       readonly kind: typeof TASK_SOURCE;
