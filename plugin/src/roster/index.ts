@@ -6,6 +6,7 @@ import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
 import { type Bot, type BotId, BOTS, presetOf } from "./bots.ts";
 import SUPERAGENT from "./superagent.md" with { type: "text" };
+import WORKER from "./worker.md" with { type: "text" };
 
 /** The preset of the conversation's session. */
 export const SUPERAGENT_PRESET = "dsh-shell-superagent";
@@ -39,7 +40,7 @@ function botPreset(id: BotId, bot: Bot): PresetDefinition {
     id: presetOf(id),
     name: bot.name,
     description: bot.covers,
-    plugins: [...basics(bot.instructions), ...bot.plugins],
+    plugins: [...basics(`${bot.instructions}\n${WORKER}`), ...bot.plugins],
   };
 }
 

@@ -74,7 +74,7 @@ export function apply(ctx: Context): void {
       },
       output: {
         schema: { type: "json" },
-        render: ({ bot, title }) => [{ type: "text", text: `${BOTS[bot as BotId].name} has started on "${title}".` }],
+        render: ({ bot, title }) => [{ type: "text", text: `${BOTS[bot].name} has started on "${title}".` }],
         presentationMeta: (_, task) => task,
       },
       isConcurrencySafe: () => true,
