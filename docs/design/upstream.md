@@ -2,8 +2,8 @@
 
 What dsh already provides, what the plugin adds, and what was checked against a running dsh. Compared with
 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) at 0.3.0-rc.4 (master on
-2026-12-17), and again at 0.4.0-alpha.3 (2026-12-26): team, subagent, presets, schedule, approval and sandbox. Most of the domain model sits directly on
-upstream; three places are ours to add.
+2026-12-17), and again at 0.4.0-alpha.3 and at 0.4.0-rc.1, which has the same code (2026-12-26): team, subagent,
+presets, schedule, approval and sandbox. Most of the domain model sits directly on upstream; three places are ours to add.
 
 ## What maps directly
 
@@ -72,6 +72,9 @@ Decided.
   for it.
 - dsh says when an agent starts and stops waiting for an approval or an answer: `agent/paused` and `agent/resumed`
   (0.4, from source).
+- That a member has ended is put to its lead before `subagent/end` is told, so a lead never looks idle in between.
+- dsh reads the names of a Remote method's parameters from its source, and can't from what Bun makes of a method with
+  a decorator. The plugin applies upstream's `Remote` to its methods by hand (`plugin/src/protocol/`).
 - 0.4 rewrites dsh's files on workspaces and schedules at its first start, and 0.3 can't read them afterwards.
 - Upstream has an experimental LiveShare that shares a session with outside people, whose requests run on the owner's
   machine with the granted permissions. Other people joining a space might use it rather than connecting servers; not
@@ -113,11 +116,11 @@ server signs in to dsh, how messages carried between spaces are attributed, and 
 | The plugin switches a space to Team mode                      | Verified                  | `agentTeams.setEnabled`                                                                                                                                                 |
 | The plugin dispatches a member for the lead Bot (you add one) | Verified                  | `subagents.startActivation` with the member's preset and name; it appears in the lead's tree, runs that preset, and the lead is told when it ends                       |
 | Posting into another root session (across spaces)             | Verified                  | `agents.get` or `resume`, then `followup` into its inbox; it starts a turn                                                                                              |
-| Seeing `present` (versioning deliverables)                    | From source               | The `deliverables/presented` session event, with path and description                                                                                                   |
+| Seeing `present` (versioning deliverables)                    | Verified                  | The `deliverables/presented` session event, with an absolute path and the description; nothing is copied                                                                |
 | Adding to the system prompt (the three memories)              | From source; persona seen | `systemPrompt.section`                                                                                                                                                  |
-| The plugin's own storage (roster, memory, deliverable index)  | From docs                 | `ctx.storage`                                                                                                                                                           |
+| The plugin's own storage (roster, memory, deliverable index)  | Verified                  | `ctx.storageDomain`, tables written to disk one record at a time; a domain's name has only small letters, digits and `_`                                                |
 | Reading sessions and following events (relayed to apps)       | Verified                  | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                         |
-| Decisions only from the SuperAgent or a lead Bot              | From docs                 | Questions and approvals accept only root sessions                                                                                                                       |
+| Decisions only from the SuperAgent or a lead Bot              | Verified for a lead       | The events `user-questions/request` and `approval/request`, which wait for the answer; that members are refused is from docs                                            |
 | Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                  |
 | Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`server/tests/server/space.rs`)                                    |
 | Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                     |
@@ -141,7 +144,7 @@ the root session's log (`team/task`); a member that has finished, or failed, is 
 finished takes more work by message, also after dsh has started again.
 
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
-whether a lead Bot can hand over again what a member presented, and how Office previews look. A fake model server can
+whether a lead Bot hands over what a member made, and how Office previews look. A fake model server can
 cover most of this, and M0's automated tests use it too.
 
 ## A2A

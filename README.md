@@ -21,13 +21,15 @@ and the app on your phone, the web and other computers connects to it.
 
 ## Status
 
-Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to it;
-nothing passes through it yet. The dsh plugin lets the server in and holds the SuperAgent, which hands work to a Bot
-(the General Bot, the Researcher or the Writer) and brings back the result, and a first Space, where the General Bot
-leads the other two. Until the app shows them, you reach them in dsh's own web interface. The app only opens.
+Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to it.
+The dsh plugin lets the server in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
+Bot, the Researcher or the Writer) and brings back the result, and a first other Space, where the General Bot leads the
+other two. The server can read from it which Spaces, tasks, decisions and documents there are; nothing carries them to
+the app yet, which only opens. Until then, you reach all of this in dsh's own web interface.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the server
+- [docs/reference/](docs/reference/README.md): the DSH protocol as it is now
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the five parts and the repository layout
 - [docs/GLOSSARY.md](docs/GLOSSARY.md): what each term means
 - [docs/decisions/](docs/decisions/): why the hard-to-undo choices were made

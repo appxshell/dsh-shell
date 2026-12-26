@@ -19,11 +19,13 @@ App 连到它。
 
 ## 进展
 
-早期开发。服务端能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接，还不传递内容。dsh 插件负责让服务端登录，
-SuperAgent 和第一个 Space 也在里面：SuperAgent 把活派给 Bot（General Bot、Researcher 或 Writer），再把结果带回来；Space 由
-General Bot 牵头，带着另外两个。App 目前只能打开，在它能显示这些之前，请在 dsh 自带的网页界面里使用它们。以下文档面向贡献者，只有英文：
+早期开发。服务端能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接。dsh 插件负责让服务端登录，SuperAgent 也在里面：
+它在你的默认 Space 里，把活派给 Bot（General Bot、Researcher 或 Writer），再把结果带回来。插件里还有第一个别的 Space，由
+General Bot 牵头，带着另外两个。服务端已经能从插件读到有哪些 Space、任务、待你决定的事和交付的文件，但还没有传给 App，App
+目前只能打开。在那之前，请在 dsh 自带的网页界面里使用它们。以下文档面向贡献者，只有英文：
 
 - [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和服务端
+- [docs/reference/](docs/reference/README.md)：DSH 协议现在的样子
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：五个部分和仓库目录结构
 - [docs/GLOSSARY.md](docs/GLOSSARY.md)：术语
 - [docs/decisions/](docs/decisions/)：难以撤回的决定和理由

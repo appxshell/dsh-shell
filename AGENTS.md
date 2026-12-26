@@ -19,14 +19,14 @@ nothing else.
   both from `node_modules`, in temporary folders; no key is needed.
 - `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
   that is running with our plugin in it, or starts the `dsh` in PATH.
-- `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. A new
-  session there with the SuperAgent preset is your default Space, and one with the Space preset is another Space, until
-  the app has them.
+- `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
+  default Space is there from then on, in the project DSH Shell; a new session with the Space preset is another Space.
 
 ## Working here
 
-- The plugin holds the SuperAgent, three Bots and one kind of Space, which a Bot leads; the server connects to dsh,
-  signing in through the plugin, and carries nothing yet; the app is a shell that builds and starts. What M0 adds, and
+- The plugin holds the SuperAgent, three Bots and one kind of Space, which a Bot leads, and implements the DSH
+  protocol, which can only read so far; the server connects to dsh, signing in through the plugin, and calls the
+  protocol, but nothing reaches an app yet; the app is a shell that builds and starts. What M0 adds, and
   in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
   ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the
   architecture, it is English only, and it marks each statement Decided, Proposed or Unverified.
@@ -47,13 +47,13 @@ nothing else.
 
 ## Where to read
 
-| Change                                              | Read first                                                                                     |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| What a term means                                   | [docs/GLOSSARY.md](docs/GLOSSARY.md)                                                           |
-| Which part owns what, folders, dependencies, seams  | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                                   |
-| What the product does, screens, flows               | [docs/design/product.md](docs/design/product.md), [interaction.md](docs/design/interaction.md) |
-| Tasks, decisions, deliverables, spaces, Agent Cards | [docs/design/domain.md](docs/design/domain.md)                                                 |
-| The DSH protocol                                    | [docs/design/protocol.md](docs/design/protocol.md)                                             |
-| The dsh plugin, or what upstream dsh provides       | [docs/design/plugin.md](docs/design/plugin.md), [upstream.md](docs/design/upstream.md)         |
-| The server, or anything link touches                | [docs/design/server.md](docs/design/server.md), [link.md](docs/design/link.md)                 |
-| Why a hard-to-undo choice was made                  | [docs/decisions/](docs/decisions/)                                                             |
+| Change                                              | Read first                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| What a term means                                   | [docs/GLOSSARY.md](docs/GLOSSARY.md)                                                                                     |
+| Which part owns what, folders, dependencies, seams  | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                                                             |
+| What the product does, screens, flows               | [docs/design/product.md](docs/design/product.md), [interaction.md](docs/design/interaction.md)                           |
+| Tasks, decisions, deliverables, spaces, Agent Cards | [docs/design/domain.md](docs/design/domain.md)                                                                           |
+| The DSH protocol                                    | [docs/reference/protocol.md](docs/reference/protocol.md); what is to come: [design/protocol.md](docs/design/protocol.md) |
+| The dsh plugin, or what upstream dsh provides       | [docs/design/plugin.md](docs/design/plugin.md), [upstream.md](docs/design/upstream.md)                                   |
+| The server, or anything link touches                | [docs/design/server.md](docs/design/server.md), [link.md](docs/design/link.md)                                           |
+| Why a hard-to-undo choice was made                  | [docs/decisions/](docs/decisions/)                                                                                       |

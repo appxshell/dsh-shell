@@ -42,19 +42,19 @@ Every page marks what it says:
 - **Proposed**: the current best answer, not yet agreed.
 - **Unverified**: rests on upstream documentation or on a test without a model; M0 verifies it.
 
-| Page                             | What it settles                                                              |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| [product.md](product.md)         | Who it is for, what it does and doesn't, how it compares, the six places     |
-| [interaction.md](interaction.md) | Navigation, spaces, tasks, deliverables, Bots, key flows, and every screen   |
-| [domain.md](domain.md)           | The domain objects, how they relate, their lifecycles, Spaces, Agent Cards   |
-| [scenarios.md](scenarios.md)     | Six everyday scenarios walked through the model                              |
-| [upstream.md](upstream.md)       | What dsh already provides, what we add, what was verified, and the A2A map   |
-| [protocol.md](protocol.md)       | The DSH protocol between the apps and the server (draft)                     |
-| [plugin.md](plugin.md)           | The dsh plugin: install, modules, data, flows, agent tools, presets, tiers   |
-| [server.md](server.md)           | The server: duties, modules, processes, flows, and what was agreed with link |
-| [link.md](link.md)               | The boundary with link.xshell                                                |
-| [plan.md](plan.md)               | M0, notifications right after it, and the risks                              |
-| [dsh-bot.md](dsh-bot.md)         | What the earlier prototype taught                                            |
+| Page                             | What it settles                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [product.md](product.md)         | Who it is for, what it does and doesn't, how it compares, the six places                                |
+| [interaction.md](interaction.md) | Navigation, spaces, tasks, deliverables, Bots, key flows, and every screen                              |
+| [domain.md](domain.md)           | The domain objects, how they relate, their lifecycles, Spaces, Agent Cards                              |
+| [scenarios.md](scenarios.md)     | Six everyday scenarios walked through the model                                                         |
+| [upstream.md](upstream.md)       | What dsh already provides, what we add, what was verified, and the A2A map                              |
+| [protocol.md](protocol.md)       | What is still to come in the DSH protocol; what it does now is in [reference](../reference/protocol.md) |
+| [plugin.md](plugin.md)           | The dsh plugin: install, modules, data, flows, agent tools, presets, tiers                              |
+| [server.md](server.md)           | The server: duties, modules, processes, flows, and what was agreed with link                            |
+| [link.md](link.md)               | The boundary with link.xshell                                                                           |
+| [plan.md](plan.md)               | M0, notifications right after it, and the risks                                                         |
+| [dsh-bot.md](dsh-bot.md)         | What the earlier prototype taught                                                                       |
 
 The two lanes, the SuperAgent, Bots, Spaces, decisions, deliverables, A2A alignment, the five parts, the Rust server,
 the plugin implementing the protocol and the repository layout are decided. Detailed designs of the plugin, server,
