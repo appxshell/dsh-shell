@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["bun"]
   },
-  "include": ["plugin", "protocol", "tools"]
+  "include": ["plugin", "protocol", "server/tests", "tools"]
 }

@@ -14,7 +14,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "bun build src/index.ts src/agent-tools/dispatch-bot.ts --root src --outdir lib --target node --external '@deepseek-ai/*'",
+    "build": "bun build src/index.ts src/agent-tools/dispatch-bot.ts src/members/team-mode.ts --root src --outdir lib --target node --external '@deepseek-ai/*'",
     "test": "bun run build && bun test"
   },
   "devDependencies": {
@@ -23,6 +23,7 @@
     "@deepseek-ai/cordis": "4.2.1",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
     "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-agent-team": "0.3.0-rc.5",
     "@deepseek-ai/dsh-app-boot": "0.3.0-rc.5",
     "@deepseek-ai/dsh-client-connection": "0.3.0-rc.5",
     "@deepseek-ai/dsh-cmdline": "0.3.0-rc.5",

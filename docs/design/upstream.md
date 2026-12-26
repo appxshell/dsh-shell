@@ -122,6 +122,12 @@ What goes into the design:
   session log and read back after a restart.
 - **Extra folders**: the plugin re-grants on every start and reload of a space's root session and of each member.
 
+Tried on 2026-12-26 with dsh 0.3.0-rc.5 and a scripted model (`server/tests/server/space.rs`): a root session whose Team
+mode goes on right before its first turn has the task board in that turn; the lead starts the members it may pick, by
+preset and name, gives them entries of the board and marks them done, and all of that can be followed from outside in
+the root session's log (`team/task`); a member that has finished, or failed, is told to the lead, and one that has
+finished takes more work by message, also after dsh has started again.
+
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
 whether a lead Bot can hand over again what a member presented, and how Office previews look. A fake model server can
 cover most of this, and M0's automated tests use it too.
