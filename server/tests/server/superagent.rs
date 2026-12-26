@@ -6,7 +6,7 @@ use dsh_protocol::{
     a2a::{Task, TaskState, part::Content},
     dsh::TaskDetails,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 
 const ASK: &str = "Will it rain in Tokyo on Friday?";
 const WORK: &str = r#"{"bot":"researcher","title":"Weather on Friday","instructions":"Find out whether it rains in Tokyo on Friday"}"#;
@@ -132,5 +132,25 @@ async fn a_bot_that_fails_is_told_as_a_failure() {
         texts(&events, "assistant/message").last().unwrap(),
         "Rain from noon"
     );
+    dsh.stop().await;
+}
+
+#[tokio::test]
+async fn a_conversation_stays_without_a_task_board() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let (dsh, _events) = lab.hold().await;
+    let mut conversation = lab.conversation(&dsh).await;
+    // As a person can in dsh's own interface, by accident or for other sessions.
+    let on = json!({ "agentId": conversation.id, "enabled": true });
+    dsh.call("agentTeams/setEnabled", on).await.unwrap();
+    conversation.say(&dsh, "Hello").await;
+    let modes: Vec<_> = conversation
+        .turn()
+        .await
+        .into_iter()
+        .filter(|event| event["type"] == "team/mode")
+        .map(|event| event["data"]["enabled"].clone())
+        .collect();
+    assert_eq!(modes, [true, false]);
     dsh.stop().await;
 }

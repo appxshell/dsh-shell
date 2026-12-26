@@ -54,16 +54,24 @@ test("dsh fills in double braces, so no instructions have any", async () => {
   for (const preset of (await offered()).values()) expect(config(preset, "persona")["prefix"]).not.toContain("{{");
 });
 
+test("a Space has a task board, and the conversation has none", async () => {
+  const presets = await offered();
+  expect(config(presets.get(SPACE.preset), "team-mode")).toEqual({ enabled: true });
+  expect(config(presets.get(Roster.SUPERAGENT_PRESET), "team-mode")).toEqual({ enabled: false });
+});
+
 test.each([
-  ["a Space that starts a turn", "running", undefined, ["space-1"]],
-  ["a Space at rest", "idle", undefined, []],
-  ["a member", "running", "subagent", []],
-] as const)("%s", async (_, status, origin, enabled) => {
-  const on: string[] = [];
+  ["a Space that starts a turn", "running", undefined, true, [["room-1", true]]],
+  ["a conversation that starts a turn", "running", undefined, false, [["room-1", false]]],
+  ["a room at rest", "idle", undefined, true, []],
+  ["a member", "running", "subagent", true, []],
+] as const)("Team mode is set for %s", async (_, status, origin, enabled, expected) => {
+  const set: [string, boolean][] = [];
   const context = new Context();
-  context.provide("agentTeams", { setEnabled: ({ id }: { id: string }) => (on.push(id), Promise.resolve()) });
-  await context.plugin(TeamMode);
-  const agent = { id: "space-1", session: { header: { origin } } };
+  const setEnabled = ({ id }: { id: string }, on: boolean) => (set.push([id, on]), Promise.resolve());
+  context.provide("agentTeams", { setEnabled });
+  await context.plugin(TeamMode, { enabled });
+  const agent = { id: "room-1", session: { header: { origin } } };
   (context.emit as (event: string, payload: unknown) => void)("agent/status", { agent, status });
-  expect(on).toEqual([...enabled]);
+  expect(set).toEqual(expected.map(([id, on]) => [id, on]));
 });
