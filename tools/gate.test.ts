@@ -43,13 +43,13 @@ test("a part imports only the protocol", () => {
   expect(layers(root)).toEqual([]);
 
   write({
-    "app/bad.ts": 'import type { Room } from "../plugin/src/rooms";\n',
+    "app/bad.ts": 'import type { Space } from "../plugin/src/spaces";\n',
     "plugin/src/bad.ts": 'import { App } from "@appxshell/dsh";\n',
     "protocol/bad.ts": 'export * from "@appxshell/dsh-plugin";\n',
     "server/Cargo.toml": '[dependencies]\ndsh-push-relay = { path = "../push-relay" }\n',
   });
   expect(layers(root).toSorted()).toEqual([
-    'app/bad.ts: may not import "../plugin/src/rooms"',
+    'app/bad.ts: may not import "../plugin/src/spaces"',
     'plugin/src/bad.ts: may not import "@appxshell/dsh"',
     'protocol/bad.ts: may not import "@appxshell/dsh-plugin"',
     'server/Cargo.toml: may not depend on "dsh-push-relay"',

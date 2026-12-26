@@ -55,12 +55,13 @@ fn text(content: Option<&Content>) -> &str {
 async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
     let lab = lab("success").await;
     let (dsh, _events) = lab.hold().await;
-    let mut conversation = lab.conversation(&dsh).await;
-    conversation.say(&dsh, ASK).await;
-    let events = answered(&mut conversation).await;
+    let mut space = lab.default_space(&dsh).await;
+    space.say(&dsh, ASK).await;
+    let events = answered(&mut space).await;
 
     let start = opened(&events).unwrap();
     assert_eq!(start.status.as_ref().unwrap().state(), TaskState::Working);
+    assert_eq!(start.context_id, "default");
     let details = serde_json::to_value(start.metadata.as_ref().unwrap()).unwrap();
     let details: TaskDetails = serde_json::from_value(details["dsh.task"].clone()).unwrap();
     assert_eq!(
@@ -87,7 +88,7 @@ async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
         .find(|event| event["type"] == "subagent/catalog")
         .unwrap();
     let child = child["data"]["childId"].as_str().unwrap();
-    let bot = Session::follow_bot(&dsh, &conversation.id, child).await;
+    let bot = Session::follow_bot(&dsh, &space.id, child).await;
     let preset = bot
         .history
         .iter()
@@ -104,12 +105,12 @@ async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
     assert!(!told.concat().contains(ASK), "{told:?}");
     dsh.stop().await;
 
-    // The conversation keeps the task when dsh starts again, and goes on.
+    // The Space keeps the task when dsh starts again, and goes on.
     let (dsh, _events) = lab.hold().await;
-    let mut conversation = Session::follow(&dsh, &conversation.id).await;
-    assert_eq!(ended(&conversation.history), Some(end));
-    conversation.say(&dsh, "Thanks").await;
-    conversation.turn().await;
+    let mut space = Session::follow(&dsh, &space.id).await;
+    assert_eq!(ended(&space.history), Some(end));
+    space.say(&dsh, "Thanks").await;
+    space.turn().await;
     dsh.stop().await;
 }
 
@@ -118,9 +119,9 @@ async fn a_bot_that_fails_is_told_as_a_failure() {
     // The Bot and the SuperAgent's own next step fail alike; what brings the result still gets an answer.
     let lab = lab("invalid_request,invalid_request,success").await;
     let (dsh, _events) = lab.hold().await;
-    let mut conversation = lab.conversation(&dsh).await;
-    conversation.say(&dsh, ASK).await;
-    let events = answered(&mut conversation).await;
+    let mut space = lab.default_space(&dsh).await;
+    space.say(&dsh, ASK).await;
+    let events = answered(&mut space).await;
 
     let end = ended(&events).unwrap();
     let status = end.status.unwrap();
@@ -136,15 +137,15 @@ async fn a_bot_that_fails_is_told_as_a_failure() {
 }
 
 #[tokio::test]
-async fn a_conversation_stays_without_a_task_board() {
+async fn the_default_space_stays_without_a_task_board() {
     let lab = Lab::new(&["--sequence", "success"]).await;
     let (dsh, _events) = lab.hold().await;
-    let mut conversation = lab.conversation(&dsh).await;
+    let mut space = lab.default_space(&dsh).await;
     // As a person can in dsh's own interface, by accident or for other sessions.
-    let on = json!({ "agentId": conversation.id, "enabled": true });
+    let on = json!({ "agentId": space.id, "enabled": true });
     dsh.call("agentTeams/setEnabled", on).await.unwrap();
-    conversation.say(&dsh, "Hello").await;
-    let modes: Vec<_> = conversation
+    space.say(&dsh, "Hello").await;
+    let modes: Vec<_> = space
         .turn()
         .await
         .into_iter()

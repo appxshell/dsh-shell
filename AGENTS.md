@@ -19,8 +19,8 @@ nothing else.
   both from `node_modules`, in temporary folders; no key is needed.
 - `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
   that is running with our plugin in it, or starts the `dsh` in PATH.
-- `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh.
-  A new session there with the SuperAgent preset is the conversation, and one with the Space preset is a Space, until
+- `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. A new
+  session there with the SuperAgent preset is your default Space, and one with the Space preset is another Space, until
   the app has them.
 
 ## Working here
@@ -47,13 +47,13 @@ nothing else.
 
 ## Where to read
 
-| Change                                                     | Read first                                                                                     |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| What a term means                                          | [docs/GLOSSARY.md](docs/GLOSSARY.md)                                                           |
-| Which part owns what, folders, dependencies, seams         | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                                   |
-| What the product does, screens, flows                      | [docs/design/product.md](docs/design/product.md), [interaction.md](docs/design/interaction.md) |
-| Rooms, tasks, decisions, deliverables, spaces, Agent Cards | [docs/design/domain.md](docs/design/domain.md)                                                 |
-| The DSH protocol                                           | [docs/design/protocol.md](docs/design/protocol.md)                                             |
-| The dsh plugin, or what upstream dsh provides              | [docs/design/plugin.md](docs/design/plugin.md), [upstream.md](docs/design/upstream.md)         |
-| The server, or anything link touches                       | [docs/design/server.md](docs/design/server.md), [link.md](docs/design/link.md)                 |
-| Why a hard-to-undo choice was made                         | [docs/decisions/](docs/decisions/)                                                             |
+| Change                                              | Read first                                                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| What a term means                                   | [docs/GLOSSARY.md](docs/GLOSSARY.md)                                                           |
+| Which part owns what, folders, dependencies, seams  | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                                   |
+| What the product does, screens, flows               | [docs/design/product.md](docs/design/product.md), [interaction.md](docs/design/interaction.md) |
+| Tasks, decisions, deliverables, spaces, Agent Cards | [docs/design/domain.md](docs/design/domain.md)                                                 |
+| The DSH protocol                                    | [docs/design/protocol.md](docs/design/protocol.md)                                             |
+| The dsh plugin, or what upstream dsh provides       | [docs/design/plugin.md](docs/design/plugin.md), [upstream.md](docs/design/upstream.md)         |
+| The server, or anything link touches                | [docs/design/server.md](docs/design/server.md), [link.md](docs/design/link.md)                 |
+| Why a hard-to-undo choice was made                  | [docs/decisions/](docs/decisions/)                                                             |

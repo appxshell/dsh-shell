@@ -18,9 +18,8 @@ import { timestampNow } from "@bufbuild/protobuf/wkt";
 import type { SubagentResult } from "@deepseek-ai/dsh-subagent";
 
 import type { BotId } from "../roster/bots.ts";
+import { DEFAULT_SPACE } from "../spaces/index.ts";
 
-/** The room every task is in so far. A person has one conversation, whichever session it runs on. */
-const CONVERSATION = "conversation";
 /** Where a task's metadata holds its `TaskDetails`. */
 const DETAILS = "dsh.task";
 
@@ -38,13 +37,13 @@ export interface Work {
   instructions: string;
 }
 
-/** The task of a Bot that has just started. */
+/** The task of a Bot that has just started. So far only the SuperAgent hands out tasks, so all are in the default Space. */
 export function open({ bot, title, instructions }: Work): Task {
   const id = randomUUID();
   const details = create(TaskDetailsSchema, { title, botId: bot });
   return create(TaskSchema, {
     id,
-    contextId: CONVERSATION,
+    contextId: DEFAULT_SPACE,
     status: { state: TaskState.WORKING, timestamp: timestampNow() },
     history: [message(id, Role.USER, instructions)],
     metadata: { [DETAILS]: toJson(TaskDetailsSchema, details) },
@@ -68,7 +67,7 @@ export function json(task: Task): JsonObject {
 }
 
 function message(taskId: string, role: Role, text: string) {
-  return { messageId: randomUUID(), contextId: CONVERSATION, taskId, role, parts: [textPart(text)] };
+  return { messageId: randomUUID(), contextId: DEFAULT_SPACE, taskId, role, parts: [textPart(text)] };
 }
 
 function textPart(value: string) {

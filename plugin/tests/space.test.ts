@@ -1,4 +1,4 @@
-// How a Space's lead is put together, and when it gets its task board. What happens in a Space is walked in
+// How a Space's lead is put together, and which Spaces get a task board. What happens in a Space is walked in
 // `server/tests/server/space.rs`.
 
 import { expect, test } from "bun:test";
@@ -7,8 +7,8 @@ import { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
 import * as TeamMode from "../src/members/team-mode.ts";
-import { SPACE } from "../src/rooms/spaces.ts";
 import * as Roster from "../src/roster/index.ts";
+import { SPACE } from "../src/spaces/index.ts";
 
 /** Every preset that a dsh with our plugin offers. */
 async function offered(): Promise<Map<string, PresetDefinition>> {
@@ -54,16 +54,16 @@ test("dsh fills in double braces, so no instructions have any", async () => {
   for (const preset of (await offered()).values()) expect(config(preset, "persona")["prefix"]).not.toContain("{{");
 });
 
-test("a Space has a task board, and the conversation has none", async () => {
+test("a Space that a Bot leads has a task board, and the default Space has none", async () => {
   const presets = await offered();
   expect(config(presets.get(SPACE.preset), "team-mode")).toEqual({ enabled: true });
   expect(config(presets.get(Roster.SUPERAGENT_PRESET), "team-mode")).toEqual({ enabled: false });
 });
 
 test.each([
-  ["a Space that starts a turn", "running", undefined, true, [["room-1", true]]],
-  ["a conversation that starts a turn", "running", undefined, false, [["room-1", false]]],
-  ["a room at rest", "idle", undefined, true, []],
+  ["a Space that starts a turn", "running", undefined, true, [["session-1", true]]],
+  ["a default Space that starts a turn", "running", undefined, false, [["session-1", false]]],
+  ["a Space at rest", "idle", undefined, true, []],
   ["a member", "running", "subagent", true, []],
 ] as const)("Team mode is set for %s", async (_, status, origin, enabled, expected) => {
   const set: [string, boolean][] = [];
@@ -71,7 +71,7 @@ test.each([
   const setEnabled = ({ id }: { id: string }, on: boolean) => (set.push([id, on]), Promise.resolve());
   context.provide("agentTeams", { setEnabled });
   await context.plugin(TeamMode, { enabled });
-  const agent = { id: "room-1", session: { header: { origin } } };
+  const agent = { id: "session-1", session: { header: { origin } } };
   (context.emit as (event: string, payload: unknown) => void)("agent/status", { agent, status });
   expect(set).toEqual(expected.map(([id, on]) => [id, on]));
 });

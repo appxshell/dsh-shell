@@ -17,7 +17,7 @@ async function superAgent(result: Promise<SubagentResult>) {
   const tools: ToolDefinition[] = [];
   const started: SubagentActivationSpec[] = [];
   const heard: UserMessage[] = [];
-  const agent = { id: "conversation-1", steer: (message: UserMessage) => heard.push(message) };
+  const agent = { id: "session-1", steer: (message: UserMessage) => heard.push(message) };
   const live = new Map<string, unknown>([[agent.id, agent]]);
 
   const context = new Context();
@@ -46,6 +46,7 @@ test.each([
   const opened = await dispatch(WORK);
   await Bun.sleep(0);
 
+  expect(opened).toMatchObject({ contextId: "default" });
   expect(heard).toHaveLength(1);
   expect(heard[0]?.source).toMatchObject({
     summary: account,
@@ -68,7 +69,7 @@ test("a SuperAgent that is gone, or has come back as another, hears nothing", as
   const { dispatch, heard, live, warnings } = await superAgent(
     Promise.resolve({ output: [], stopReason: "completed" }),
   );
-  live.set("conversation-1", {});
+  live.set("session-1", {});
   await dispatch(WORK);
   await Bun.sleep(0);
   expect(heard).toEqual([]);
