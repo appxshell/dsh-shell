@@ -73,7 +73,7 @@ function leadPreset({ preset, name: called, about, lead, members }: BotLedSpace)
 }
 
 function teamMode(enabled: boolean): PresetDefinition["plugins"][number] {
-  return { id: "team-mode", name: new URL("members/team-mode.js", import.meta.url).href, config: { enabled } };
+  return { id: "team-mode", name: new URL("spaces/team-mode.js", import.meta.url).href, config: { enabled } };
 }
 
 function introduce(id: BotId): string {

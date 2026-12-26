@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
-import * as TeamMode from "../src/members/team-mode.ts";
+import * as TeamMode from "../src/spaces/team-mode.ts";
 import * as Roster from "../src/roster/index.ts";
 import { SPACE } from "../src/spaces/index.ts";
 
