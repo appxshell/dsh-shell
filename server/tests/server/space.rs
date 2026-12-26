@@ -1,6 +1,8 @@
 //! The other half of what M0 is about: a person asks in a Space, its lead splits the work among the members on the task
 //! board, and what they bring back comes to the person. In a real dsh with our plugin, each agent on a script of its own.
 
+use std::{fs, path::Path};
+
 use crate::lab::{Lab, Session, texts};
 use dsh_shell_server::dsh::Dsh;
 use serde_json::{Value, json};
@@ -124,7 +126,7 @@ async fn a_lead_runs_two_members_and_brings_back_what_they_made() {
     ]))
     .await;
     let (dsh, _events) = lab.hold().await;
-    let mut space = lab.space(&dsh).await;
+    let mut space = lab.space(&dsh, &[]).await;
     space.say(&dsh, ASK).await;
     let events = until(&mut space, "The invitation is ready").await;
 
@@ -191,5 +193,52 @@ async fn a_lead_hears_that_a_member_failed() {
     space.say(&dsh, ASK).await;
     let events = until(&mut space, "The Researcher couldn't find out").await;
     assert_eq!(board(&events), ["Opening hours: pending, nobody"]);
+    dsh.stop().await;
+}
+
+#[tokio::test]
+async fn everyone_in_a_space_works_in_all_its_folders() {
+    let write = |path: &Path| {
+        call(
+            "write",
+            json!({ "file_path": path, "content": "Open from ten" }),
+        )
+    };
+    // Not in the system's folder for temporary files, where dsh lets everyone write.
+    let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let extra = fs::canonicalize(folder.path()).unwrap();
+    let files = ["lead", "member", "lead-later", "member-later"].map(|name| extra.join(name));
+    let [lead, member, lead_later, member_later] = &files;
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You lead a Space", "steps": [
+            { "answer": write(lead) },
+            { "answer": start("writer", "Write the sign") },
+            { "after": "The sign is written", "answer": say("Done") },
+            { "after": "Once more", "answer": write(lead_later) },
+            { "answer": call("send_message", json!({ "agent": "writer", "message": "Another one, please" })) },
+            { "after": "The second sign is written", "answer": say("Done again") },
+        ] },
+        { "who": "You are the Writer", "steps": [
+            { "answer": write(member) },
+            { "answer": say("The sign is written") },
+            { "after": "Another one", "answer": write(member_later) },
+            { "answer": say("The second sign is written") },
+        ] },
+    ]))
+    .await
+    .with_file_tools();
+    let (dsh, _events) = lab.hold().await;
+    let mut space = lab.space(&dsh, std::slice::from_ref(&extra)).await;
+    space.say(&dsh, ASK).await;
+    until(&mut space, "Done").await;
+    assert!(lead.exists() && member.exists());
+    dsh.stop().await;
+
+    // dsh gives the folders again when it has started again, without being asked.
+    let (dsh, _events) = lab.hold().await;
+    let mut space = Session::follow(&dsh, &space.id).await;
+    space.say(&dsh, "Once more").await;
+    until(&mut space, "Done again").await;
+    assert!(lead_later.exists() && member_later.exists());
     dsh.stop().await;
 }
