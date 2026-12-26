@@ -34,6 +34,7 @@ function superAgent(): PresetDefinition {
       ...basics(SUPERAGENT),
       { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
       { id: "dispatch-bot", name: new URL("agent-tools/dispatch-bot.js", import.meta.url).href },
+      teamMode(false),
     ],
   };
 }
@@ -66,9 +67,13 @@ function leadPreset({ preset, name: called, about, lead, members }: Space): Pres
         config: { provider: "spawn", agentPreset: presetOf(first), allowedAgentPresets: members.map(presetOf) },
       },
       { id: "messages", name: "@deepseek-ai/dsh-tool-subagent-control" },
-      { id: "team-mode", name: new URL("members/team-mode.js", import.meta.url).href },
+      teamMode(true),
     ],
   };
+}
+
+function teamMode(enabled: boolean): PresetDefinition["plugins"][number] {
+  return { id: "team-mode", name: new URL("members/team-mode.js", import.meta.url).href, config: { enabled } };
 }
 
 function introduce(id: BotId): string {
