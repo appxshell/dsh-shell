@@ -80,15 +80,26 @@ impl Lab {
         Self::with(model).await
     }
 
+    /// Gives every agent upstream's tools for files. dsh web leaves them to presets, and none of ours has them yet.
+    pub fn with_file_tools(self) -> Self {
+        self.patch(&[json!({ "id": "tool-fs", "disabled": false })]);
+        self
+    }
+
+    /// Writes down what this lab's dsh has beside upstream's web profile.
+    fn patch(&self, more: &[Value]) {
+        // dsh asks the model for a title beside the first answer, which would take a turn of the script.
+        let mut patch = vec![
+            json!({ "id": "session-title-llm", "disabled": true }),
+            json!({ "insert": [{ "id": "dsh-shell", "name": *PLUGIN }] }),
+        ];
+        patch.extend_from_slice(more);
+        fs::write(self.outside("test.yml"), Value::from(patch).to_string()).unwrap();
+    }
+
     async fn with(mut model: Command) -> Self {
         let folder = tempfile::tempdir().unwrap();
         fs::create_dir(folder.path().join("work")).unwrap();
-        // dsh asks the model for a title beside the first answer, which would take a turn of the script.
-        let patch = json!([
-            { "id": "session-title-llm", "disabled": true },
-            { "insert": [{ "id": "dsh-shell", "name": *PLUGIN }] },
-        ]);
-        fs::write(folder.path().join("test.yml"), patch.to_string()).unwrap();
 
         let mut model = model
             .stdin(Stdio::null())
@@ -101,11 +112,13 @@ impl Lab {
         let ready: Value = serde_json::from_str(&ready.expect("the model didn't start")).unwrap();
         tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
 
-        Self {
+        let lab = Self {
             folder,
             model_url: ready["baseURL"].as_str().unwrap().into(),
             _model: model,
-        }
+        };
+        lab.patch(&[]);
+        lab
     }
 
     /// The folder the sessions work in. Its parent is outside what dsh lets a tool write to without asking.
@@ -219,10 +232,29 @@ impl Lab {
         self.create(dsh, request).await
     }
 
-    /// The same for a Space.
-    pub async fn space(&self, dsh: &Dsh) -> Session {
-        let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-space" });
-        self.create(dsh, request).await
+    /// The same for a Space. It has a workspace of dsh for itself, whose folders it works in: the lab's, then `extra`.
+    pub async fn space(&self, dsh: &Dsh, extra: &[PathBuf]) -> Session {
+        let request = json!({ "request": { "path": self.work() } });
+        let created = dsh.call("workspace/create", request).await.unwrap();
+        let workspace = &created["workspace"];
+        let folders: Vec<_> = [self.work()]
+            .iter()
+            .chain(extra)
+            .map(|path| json!({ "kind": "dir", "path": path }))
+            .collect();
+        let request = json!({ "request": {
+            "environmentId": workspace["defaultEnvironmentId"], "resources": folders,
+        } });
+        dsh.call("workspace/updateEnvironment", request)
+            .await
+            .unwrap();
+
+        let id = &workspace["workspaceId"];
+        self.create(
+            dsh,
+            json!({ "workspaceId": id, "agentPreset": "dsh-shell-space" }),
+        )
+        .await
     }
 
     async fn create(&self, dsh: &Dsh, request: Value) -> Session {
