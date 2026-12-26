@@ -26,7 +26,7 @@ async function load(origin: string) {
   const services = {
     appReady: { onReady: (listener: () => void) => (listener(), () => {}) },
     connection,
-    "connection.authentication": connection.authentication,
+    "connection:authentication": connection.authentication,
     profileContext: { home },
     webServer: { getOrigin: () => origin, register: (route: WebResourceRoute) => (routes.push(route), () => {}) },
   };

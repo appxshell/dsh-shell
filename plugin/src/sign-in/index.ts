@@ -33,7 +33,7 @@ export const COOKIE = "dsh-shell-server";
 export const name = "dsh-shell:sign-in";
 
 /** All of them exist only in a dsh that serves over HTTP. In any other, this waits and does nothing. */
-export const inject = ["appReady", "connection", "connection.authentication", "profileContext", "webServer"];
+export const inject = ["appReady", "connection", "connection:authentication", "profileContext", "webServer"];
 
 export function apply(ctx: Context): void {
   const { origin, local } = address(ctx.webServer);

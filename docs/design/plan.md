@@ -36,6 +36,11 @@ work end to end on the desktop. The phone and web parts of the roadmap's stage 0
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 
+## Searching what was said, after M0
+
+Proposed (2026-12-26). dsh 0.4 searches the text of all sessions, Chinese included. Two things can use it: a search in
+the app over the conversation and the spaces, and a tool with which the SuperAgent finds what was said earlier.
+
 ## Pairing a phone, with the first phone build
 
 Scanning a QR code opens DSH Shell only when DSH has a site that names the app
@@ -76,7 +81,7 @@ autonomous work, then upstream's fast-changing interfaces.
 | Upstream primitives                    | Subagents can't ask the person and are auto-rejected for approvals; Team members share one folder and messages stay in one tree; all in developer preview | Decisions only from root sessions; the plugin carries messages between spaces; M0 checks progress and state are readable; ask upstream before writing our own |
 | The SuperAgent judges wrong            | Picks the wrong Bot, or doesn't ask when it should                                                                                                        | Task cards say which Bot is on it; one sentence to the SuperAgent reassigns                                                                                   |
 | Calendar and mail Bots lack connectors | Upstream connectors cover Feishu, DingTalk, WeCom, Notion, Linear, Tencent Docs and others; no Gmail or Google Calendar                                   | Start with what upstream has; other mail and calendars later                                                                                                  |
-| dsh in developer preview               | 0.2.2-rc.5 to 0.3.0-rc.4 in under a month                                                                                                                 | Always follow the latest; pin and check the version; CI runs end to end with a real dsh and upstream's mock model                                             |
+| dsh in developer preview               | 0.2.2-rc.5 to 0.4.0-alpha.3 in under six weeks                                                                                                            | Always follow the latest; pin and check the version; CI runs end to end with a real dsh and upstream's mock model                                             |
 | Undocumented interface behaviour       | dsh web's API is the official interface's own, changes between versions, and needs a Rust client of our own                                               | Write only what is used, pin, add contract tests, keep the SDK as a fallback; ask upstream for what is missing                                                |
 | Trademark                              | Upstream allows the "DSH" name but forbids implying official endorsement                                                                                  | Say everywhere that it is built on DeepSeek Harness and not an official DeepSeek product; use no official assets                                              |
 | Scope creep                            | The earlier prototype changed shape three times in three weeks; mature products tempt doing everything                                                    | Each milestone accepts only its list; new ideas go to open questions first                                                                                    |
