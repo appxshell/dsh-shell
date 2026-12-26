@@ -21,8 +21,8 @@
     "test": "bun test ./tools/ && bun run --workspaces --if-present test && cargo test --workspace --locked"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-llm-mock-server": "0.3.0-rc.4",
+    "@deepseek-ai/dsh": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm-mock-server": "0.3.0-rc.5",
     "@types/bun": "catalog:"
   },
   "engines": {

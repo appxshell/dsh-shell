@@ -59,7 +59,7 @@ language and duties are decided; the module design below is proposed.
 
 ## How the server reaches dsh
 
-Verified 2026-12-24 against dsh 0.3.0-rc.4 on Linux, by the tests in `server/tests/`:
+Verified 2026-12-26 against dsh 0.3.0-rc.5 on Linux, by the tests in `server/tests/`:
 
 - **Which dsh**: the one that is running with our plugin in it, otherwise one the server starts. The server follows a
   running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
