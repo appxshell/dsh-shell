@@ -15,7 +15,8 @@ Decided.
 
 - A SuperAgent is your default contact and representative: it takes a request and answers, hands it to a Bot, or opens
   a space.
-- Spaces are group rooms by topic: each is run by a lead Bot, and you can talk and @-mention Bots in it.
+- You talk with the SuperAgent in your default Space. Every other space is for one topic: a lead Bot runs it, and you
+  can talk and @-mention Bots in it.
 - A set of built-in professional Bots, including the General Bot, which can call each other. Each Bot keeps its own
   memory and grows into its role. The first built-in Bots are Researcher, Writer, Organizer, Calendar, Mail and the
   General Bot.
@@ -48,7 +49,7 @@ here as they appear to their users.
 
 | Area          | Muse                                                             | Claude Duet                                                       | DSH Shell                                                                                                  |
 | ------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Entry         | Messaging it like a person, in its app, WhatsApp and the web     | One main conversation, plus spaces by topic                       | The conversation with the SuperAgent, plus spaces by topic where you can talk directly                     |
+| Entry         | Messaging it like a person, in its app, WhatsApp and the web     | One main conversation, plus spaces by topic                       | The default Space with the SuperAgent, plus spaces by topic where you can talk directly                    |
 | Long work     | Keeps going after the app closes; comes back on change or to ask | Longer work goes into tasks; a tasks page shows progress and asks | Tasks show only progress and results, not the process                                                      |
 | Safety        | A separate agent approves every network action; asks first       | Messages and payments shown as a draft or card first              | Sensitive actions always become decisions; an activity log; no separate guard agent                        |
 | Memory        | Remembers what matters; can be told to forget                    | Remembers preferences and rules; can be viewed and deleted        | Three memories: about you, each Bot's role, each space's notes; all viewable and deletable                 |
@@ -62,15 +63,15 @@ DSH Shell on your own machine, which is both its privacy promise and its limit (
 
 ## The six places
 
-Opening the app shows the conversation with the SuperAgent, not a list of sessions. The app has six places for the six
-things people care about.
+Opening the app shows the default Space, where the SuperAgent is, not a list of sessions. The app has six places for the
+six things people care about.
 
 | Place        | What you see                                                                                                                    | Underneath                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Conversation | Your private chat with the SuperAgent: say something, follow up, change your mind                                               | The SuperAgent's root sessions, joined end to end                                               |
-| Spaces       | Group rooms by topic: the lead Bot runs member Bots; you can talk, @-mention a Bot or another space                             | Team-mode root sessions with a shared task board; the plugin carries messages between spaces    |
+| Chat         | Your default Space, with only you and the SuperAgent: say something, follow up, change your mind                                | The SuperAgent's root sessions, joined end to end                                               |
+| Spaces       | The other spaces, by topic: the lead Bot runs member Bots; you can talk, @-mention a Bot or another space                       | Team-mode root sessions with a shared task board; the plugin carries messages between spaces    |
 | Tasks        | Each card is a Bot at work and the thing it is doing: progress, result, and any decision waiting on you; schedules are here too | Upstream subagent and team state, root-session questions and approvals, schedules; no reasoning |
-| Deliverables | Documents, pages, sheets, decks, images and files made with the agents, by room, with past versions, previewable on the phone   | Files handed over with upstream `present`, versioned by the plugin, fetched over link           |
+| Deliverables | Documents, pages, sheets, decks, images and files made with the agents, by space, with past versions, previewable on the phone  | Files handed over with upstream `present`, versioned by the plugin, fetched over link           |
 | Bots         | The roster: what each Bot covers and is good at; make Bots, add capabilities                                                    | Upstream agent presets, with their memory and capabilities                                      |
 | Settings     | Model key, server and devices, memory, language and appearance                                                                  | dsh settings and credentials, plus device preferences                                           |
 

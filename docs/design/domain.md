@@ -4,13 +4,14 @@
 pieces relate, which part owns each, and which upstream concept carries it. Definitions are in
 [GLOSSARY.md](../GLOSSARY.md).
 
-The product has two levels. The first is the rooms people enter and talk in: the conversation with the SuperAgent and
-each space. The second is the work behind the rooms, where Bots do the work and people see only progress and results.
-The SuperAgent is your default contact and representative; a Bot keeps an agent in one domain the way people think of a
-profession; a space is a group room where you, the SuperAgent and Bots can all post, run by one lead Bot. Business
-data lives in dsh (session logs and our plugin's storage); the server stores none, and the app only caches.
+The product has two levels. The first is the spaces people enter and talk in. The second is the work behind them, where
+Bots do the work and people see only progress and results. You start with one space, the default one, where you talk
+with your SuperAgent, your contact and representative; every other space is for one ongoing matter, where you, the
+SuperAgent and Bots can all post, run by one lead Bot. A Bot keeps an agent in one domain the way people think of a
+profession. Business data lives in dsh (session logs and our plugin's storage); the server stores none, and the app only
+caches.
 
-Everything on this page is decided (2026-12-21 and 2026-12-22) unless marked.
+Everything on this page is decided (2026-12-21 and 2026-12-22; that everything is a space, 2026-12-26) unless marked.
 
 ## Entity relationships
 
@@ -19,16 +20,14 @@ erDiagram
   PERSON ||--|{ DEVICE : "pairs"
   DEVICE ||--o| PUSH_TOKEN : "has"
   PERSON ||--|| SUPERAGENT : "has"
-  SUPERAGENT ||--|| CONVERSATION : "runs"
-  PERSON ||--o{ SPACE : "owns"
-  SPACE }o--|{ BOT : "members, one lead"
+  SUPERAGENT ||--|| SPACE : "leads the default one"
+  PERSON ||--|{ SPACE : "owns"
+  SPACE }o--o{ BOT : "lead and members"
   SUPERAGENT ||--o{ BOT : "hands work to"
-  CONVERSATION ||--|| ROOM : "is a"
-  SPACE ||--|| ROOM : "is a"
-  ROOM ||--o{ MESSAGE : "holds"
-  ROOM ||--o{ TASK : "holds"
-  ROOM ||--o{ DELIVERABLE : "holds"
-  ROOM ||--o{ SCHEDULE : "holds"
+  SPACE ||--o{ MESSAGE : "holds"
+  SPACE ||--o{ TASK : "holds"
+  SPACE ||--o{ DELIVERABLE : "holds"
+  SPACE ||--o{ SCHEDULE : "holds"
   TASK }o--|| BOT : "done by"
   TASK ||--o{ DECISION : "raises"
   TASK ||--o{ ARTIFACT : "produces"
@@ -37,65 +36,65 @@ erDiagram
   DECISION }o--o{ DELIVERABLE : "may attach"
 ```
 
-The conversation and every space are rooms, and messages, tasks, deliverables and schedules all belong to a room. Memory, capabilities, Agent Cards and the task board are attributes of the SuperAgent,
+Messages, tasks, deliverables and schedules all belong to a space. The default Space has no Bots of its own; every other
+one has at least its lead Bot. Memory, capabilities, Agent Cards and the task board are attributes of the SuperAgent,
 Bots and spaces rather than entities of their own.
 
 ## Objects
 
-| Object       | What it is                                                                                                                      | Owned by                                                                                    | Upstream                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Person       | The one person a server serves                                                                                                  | Account and model credentials stay in dsh; DSH adds no account                              | dsh sign-in and API key                                                                                                                            |
-| Device       | A phone, computer or browser running DSH Shell                                                                                  | link (pairing, identity); the server (push token, permissions by device); the app (cache)   | None; dsh doesn't know devices                                                                                                                     |
-| SuperAgent   | One per person: understands, hands out work, sums up, coordinates across spaces, represents you in them, brings you decisions   | The plugin (preset, instructions, dispatch rules)                                           | An agent preset on the conversation's root session; one Agent Card                                                                                 |
-| Conversation | The continuous chat between you and the SuperAgent                                                                              | dsh (session logs); the app only displays it                                                | A chain of root sessions; a new one starts when the topic changes, still one conversation                                                          |
-| Memory       | About you (SuperAgent), a role's experience (each Bot), one matter's notes (each space); viewable, editable, deletable          | The plugin, in dsh's data folder                                                            | None upstream; ours                                                                                                                                |
-| Bot          | A professional role such as Researcher, Writer or Calendar, growing into it with its own memory; the roster has the General Bot | The plugin's Bot roster                                                                     | An agent preset (persona, instructions, tools, skills); in a space, a subagent started from it; one Agent Card                                     |
-| Capabilities | The tools, skills and connectors a Bot may use                                                                                  | Upstream plugins in dsh, installed by the user                                              | plugins, skills, connectors, MCP                                                                                                                   |
-| Space        | A group room around one ongoing matter, where you, the SuperAgent and Bots post, run by a lead Bot                              | The plugin (members, lead, instructions, notes, report level); messages in dsh's logs       | A Team-mode root session in a workspace of its own: the lead Bot is its preset; shared task board; the workspace holds the folders; one Agent Card |
-| Task         | One piece of work handed out by the SuperAgent or a lead Bot; you see progress and results                                      | dsh (subsessions, task board); the plugin summarises                                        | A subagent's session, or a task-board item; long-running work uses a goal                                                                          |
-| Decision     | A question for you or an action for you to approve                                                                              | The request sits in dsh's session; the plugin rewrites it; the server sends the push        | user-questions, user-approval, action cards; root sessions only                                                                                    |
-| Deliverable  | What you and the agents made, handed to you: documents, pages, sheets, decks, images, files, published links                    | Files on the server's machine in the room's deliverables folder; the plugin keeps the index | Files declared with the `present` tool (path and description, no copy); Office previews from upstream rendering                                    |
-| Schedule     | Has a conversation or a space do something at a time or on repeat                                                               | dsh                                                                                         | schedule, targeting the room's root session                                                                                                        |
-| Push token   | What a device receives notifications with                                                                                       | The server, by link device identity; deleted when the device is revoked                     | None                                                                                                                                               |
+| Object       | What it is                                                                                                                                                                     | Owned by                                                                                     | Upstream                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Person       | The one person a server serves                                                                                                                                                 | Account and model credentials stay in dsh; DSH adds no account                               | dsh sign-in and API key                                                                                                                                                                                                                                              |
+| Device       | A phone, computer or browser running DSH Shell                                                                                                                                 | link (pairing, identity); the server (push token, permissions by device); the app (cache)    | None; dsh doesn't know devices                                                                                                                                                                                                                                       |
+| SuperAgent   | One per person: understands, hands out work, sums up, coordinates across spaces, represents you in them, brings you decisions                                                  | The plugin (preset, instructions, dispatch rules)                                            | An agent preset on the default Space's root sessions; one Agent Card                                                                                                                                                                                                 |
+| Memory       | About you (SuperAgent), a role's experience (each Bot), one matter's notes (each space but the default one); viewable, editable, deletable                                     | The plugin, in dsh's data folder                                                             | None upstream; ours                                                                                                                                                                                                                                                  |
+| Bot          | A professional role such as Researcher, Writer or Calendar, growing into it with its own memory; the roster has the General Bot                                                | The plugin's Bot roster                                                                      | An agent preset (persona, instructions, tools, skills); in a space, a subagent started from it; one Agent Card                                                                                                                                                       |
+| Capabilities | The tools, skills and connectors a Bot may use                                                                                                                                 | Upstream plugins in dsh, installed by the user                                               | plugins, skills, connectors, MCP                                                                                                                                                                                                                                     |
+| Space        | Where you talk with your agents and they work, run by a lead. The default one has you and the SuperAgent, who leads it; every other is for one ongoing matter, with a lead Bot | The plugin (lead, members, instructions, notes, report level); messages in dsh's logs        | A workspace of its own. The default one: a chain of root sessions on the SuperAgent's preset, a new one when the topic changes. Every other: a Team-mode root session on the lead Bot's preset, with a shared task board and the workspace's folders; one Agent Card |
+| Task         | One piece of work handed out by a space's lead; you see progress and results                                                                                                   | dsh (subsessions, task board); the plugin summarises                                         | A subagent's session, or a task-board item; long-running work uses a goal                                                                                                                                                                                            |
+| Decision     | A question for you or an action for you to approve                                                                                                                             | The request sits in dsh's session; the plugin rewrites it; the server sends the push         | user-questions, user-approval, action cards; root sessions only                                                                                                                                                                                                      |
+| Deliverable  | What you and the agents made, handed to you: documents, pages, sheets, decks, images, files, published links                                                                   | Files on the server's machine in the space's deliverables folder; the plugin keeps the index | Files declared with the `present` tool (path and description, no copy); Office previews from upstream rendering                                                                                                                                                      |
+| Schedule     | Has a space do something at a time or on repeat                                                                                                                                | dsh                                                                                          | schedule, targeting the space's current root session                                                                                                                                                                                                                 |
+| Push token   | What a device receives notifications with                                                                                                                                      | The server, by link device identity; deleted when the device is revoked                      | None                                                                                                                                                                                                                                                                 |
 
 ## Relationships
 
-- A person has one SuperAgent and one conversation; every device shows the same conversation.
+- A person has one SuperAgent and one default Space, and opens any number of others; every device shows the same ones.
 - The SuperAgent hands out tasks, each done by one Bot. A Bot can split its task further; you see only the top one.
 - Tasks come from two places: the SuperAgent hands one straight to a Bot, or a space's lead Bot splits work onto the
   task board for the space's Bots.
-- A space's participants are you, the SuperAgent and several Bots, one of them leading. A message that mentions no one
-  goes to the lead Bot; a mention goes to whoever is mentioned. Bots heed only messages that mention them and work
-  assigned to them, so they never take orders from you and the SuperAgent at once. A Bot can be in many spaces; a space
-  doesn't change its domain.
-- A decision belongs to a task or to the conversation itself. Only the SuperAgent in the conversation or a lead Bot in
-  a space raises one; it goes to you privately, never into the space; your answer returns to the original request.
-- A deliverable belongs to a room and usually comes from a task. Only the SuperAgent or a lead Bot hands one over;
-  member Bots give their files to the lead Bot. You open it in deliverables and ask for changes in the room; a decision
-  can carry one ("read this draft, then decide whether to send it").
-- Spaces talk by message: posting in another space's room or @-mentioning it in your own. The other lead Bot answers,
-  and both sides see the exchange. Upstream Team messages stay inside one session tree, so the plugin carries messages
+- A space's participants are you, the SuperAgent and several Bots, one of them leading; the default Space's are you and
+  the SuperAgent. A message that mentions no one goes to the lead; a mention goes to whoever is mentioned. Bots heed
+  only messages that mention them and work assigned to them, so they never take orders from you and the SuperAgent at
+  once. A Bot can be in many spaces; a space doesn't change its domain.
+- A decision belongs to a task or to the default Space itself. Only a space's lead raises one; only you see it, not the
+  space's other participants; your answer returns to the original request.
+- A deliverable belongs to a space and usually comes from a task. Only the space's lead hands one over; member Bots give
+  their files to the lead Bot. You open it in deliverables and ask for changes in its space; a decision can carry one
+  ("read this draft, then decide whether to send it").
+- Spaces talk by message: posting in another space or @-mentioning it in your own. The other lead Bot answers, and both
+  sides see the exchange. The default Space can reach every other this way, but none reaches it: the SuperAgent brings
+  there what they have for you. Upstream Team messages stay inside one session tree, so the plugin carries messages
   between spaces.
 
 ## The two lanes
 
-- **Person to agent**: you talk in the conversation and in spaces, and answer decisions. Tasks and Bots are places to
+- **Person to agent**: you talk in spaces, the default one first, and answer decisions. Tasks and Bots are places to
   look and configure. You can step into a space any time but needn't watch them; the SuperAgent reports each space in
-  the conversation at its report level. In data, this lane is the messages you send and your answers.
+  the default one at its report level. In data, this lane is the messages you send and your answers.
 - **Agent to agent**: the SuperAgent hands work to Bots (subagent delegation); in a space the lead Bot splits work and
   assigns members, who work through the task board and messages (Team). You don't watch this lane; it surfaces only as
   task states and results. In data, it is subsessions and task boards.
-- **Where they meet**: you step into a space or @-mention a Bot; when work ends the SuperAgent reports in the
-  conversation and the lead Bot in the space, handing over deliverables; when work needs you, the SuperAgent or the
-  lead Bot raises a decision.
+- **Where they meet**: you step into a space or @-mention a Bot; when work ends its space's lead reports there and hands
+  over deliverables; when work needs you, the lead raises a decision.
 
 ## A task from start to end
 
-1. **Raised**: you say something in a room, or a schedule fires; the SuperAgent or the lead Bot decides to hand it out
-   and names it in words people understand.
+1. **Raised**: you say something in a space, or a schedule fires; the space's lead decides to hand it out and names it
+   in words people understand.
 2. **Working**: a Bot works in a subsession; the tasks page shows progress.
 3. **Needs you**: while a decision is open the task waits here, and returns to working once you answer.
-4. **Ended**, one of four: completed (the result goes back to whoever handed it out and is reported in the room),
+4. **Ended**, one of four: completed (the result goes back to whoever handed it out and is reported in the space),
    failed (with the reason and next step), canceled (you told the SuperAgent or lead Bot to stop), rejected (the Bot
    judged it outside its field and handed it back).
 5. Long-running work (tidy my notes every week) uses an upstream goal and adds a paused state between runs.
@@ -117,20 +116,44 @@ it.
 
 1. **Handed over**: a Bot makes the file; the SuperAgent or lead Bot hands it over with upstream `present`, names it,
    and notes which task it came from.
-2. **Versioned**: the plugin copies the file into the room's deliverables folder as a version; handing it over again
+2. **Versioned**: the plugin copies the file into the space's deliverables folder as a version; handing it over again
    makes a new version. Upstream `present` records only a path, so without the copy a later edit would lose what was
    handed over.
-3. **Notified**: by the room's report level, a "new deliverable" item appears in the room; one that needs your review
-   comes with its decision.
+3. **Notified**: by the space's report level, always in the default Space, a "new deliverable" item appears there; one
+   that needs your review comes with its decision.
 4. **Viewed and changed**: opened on any device over link. Documents, sheets and decks preview through upstream
-   rendering, pages open in the app's sandboxed window, other files download. Changes are asked for in the room and
+   rendering, pages open in the app's sandboxed window, other files download. Changes are asked for in the space and
    come back as a new version; editing in the app comes after M0.
 5. **Put away**: archived or deleted by you. Deliverables already handed over stay when their task is canceled or ends.
 
+## The default Space
+
+The default Space is a space like any other: messages, tasks, decisions, deliverables and schedules work in it the same
+way, and one screen and one protocol message serve both. What differs follows from who it is for: you and your
+SuperAgent, and whatever belongs to no matter of its own.
+
+|                                                                 | Default Space                                                                                                    | Every other space                                |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| How many                                                        | Exactly one, there from the start                                                                                | Any number, opened by you or the SuperAgent      |
+| Leaving it behind                                               | Can't be deleted or archived                                                                                     | Archived when its matter is over                 |
+| Lead                                                            | The SuperAgent, always                                                                                           | The Bot you choose, otherwise the General Bot    |
+| Members                                                         | None. The SuperAgent hands work to any Bot of the roster, each time as a task                                    | Any number of member Bots                        |
+| Task board                                                      | None                                                                                                             | One, shared by the lead and its members          |
+| Instructions, notes, folders, skills and MCP servers of its own | None. The SuperAgent's memory, which is about you, takes the place of notes                                      | As the matter needs                              |
+| Report level                                                    | None: it is where the SuperAgent reports the others                                                              | Everything, results (default), or decisions only |
+| Messages from other spaces                                      | None. The SuperAgent brings what matters, at each space's report level                                           | Posted there or @-mentioned                      |
+| Agent Card                                                      | The SuperAgent's                                                                                                 | Its own, fronted by the lead Bot                 |
+| In dsh                                                          | A chain of root sessions without Team mode; a new one starts when the topic changes, and you still see one space | One root session in Team mode                    |
+| In the app                                                      | Shown as Chat, with a tab of its own on the phone                                                                | In the list of spaces                            |
+
+- Work that needs folders, a repository or Bots that stay on it is a matter: the SuperAgent offers to open a space for
+  it.
+- @-mentioning a Bot in the default Space asks the SuperAgent to hand the work to that Bot; the Bot doesn't join.
+
 ## What a space holds
 
-A space is the workroom for one ongoing matter: instructions set, GitHub repositories connected, schedules, skills and
-MCP servers attached, a lead Bot running its members.
+A space other than the default one is the workplace of one ongoing matter: instructions set, GitHub repositories
+connected, schedules, skills and MCP servers attached, a lead Bot running its members.
 
 | Content                    | What it is                                                                              | Upstream                                                                                                    |
 | -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -142,7 +165,7 @@ MCP servers attached, a lead Bot running its members.
 | Members                    | One lead Bot and any number of member Bots                                              | The Team-mode root session and its subagents                                                                |
 | Task board                 | The work members split among themselves                                                 | Agent Team task board                                                                                       |
 | Space notes                | Background, progress and decisions                                                      | The plugin                                                                                                  |
-| Report level               | What the SuperAgent brings back to your conversation                                    | The plugin                                                                                                  |
+| Report level               | What the SuperAgent brings to your default Space                                        | The plugin                                                                                                  |
 | Deliverables               | What the space handed over, every version kept                                          | `present`, versioned by the plugin                                                                          |
 | Agent Card                 | The space's public profile, fronted by the lead Bot                                     | A2A v1.0                                                                                                    |
 
@@ -170,11 +193,11 @@ can only narrow its reach (which repository, which folder, read only).
 A Bot is an agent with a clear outer boundary, which is what A2A is about, so A2A is the contract for Bots. In A2A the
 outside sees only the card, never how the work is done inside.
 
-| Card            | Fronted by     | What the card says                                                                                            | Inside                                          |
-| --------------- | -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Bot card        | The Bot        | What it covers, its specialties with examples, the formats it accepts and returns, accounts it needs, version | The upstream preset and its memory              |
-| Space card      | The lead Bot   | What the space is for, and the specialties its members cover together                                         | Upstream Team: who the members are stays inside |
-| SuperAgent card | The SuperAgent | Acts for you, can find your Bots and spaces                                                                   | The conversation's root session                 |
+| Card                                            | Fronted by     | What the card says                                                                                            | Inside                                          |
+| ----------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Bot card                                        | The Bot        | What it covers, its specialties with examples, the formats it accepts and returns, accounts it needs, version | The upstream preset and its memory              |
+| Space card, for every space but the default one | The lead Bot   | What the space is for, and the specialties its members cover together                                         | Upstream Team: who the members are stays inside |
+| SuperAgent card, also the default Space's       | The SuperAgent | Acts for you, can find your Bots and spaces                                                                   | The default Space's root session                |
 
 - **Between cards, the A2A model**: the SuperAgent handing work to a Bot, spaces messaging each other, and later
   outside agents reaching us all use tasks, messages, artifacts and task states.
@@ -205,18 +228,18 @@ deliverable gets a new version. Answering a decision is a message to the same ta
 - **The roster follows the card's fields**: what a Bot is good at has a fixed shape.
 - **Work goes by the card**: picking a Bot, or a lead Bot for a new space, matches the card's specialties and
   examples; the General Bot takes what matches nothing.
-- **A room is a context**: the tasks and messages in a room share one context id.
+- **A space is a context**: the tasks and messages in a space share one context id.
 - **Messages and artifacts come in parts**: text, files, links and structured data; artifacts can stream, so apps show
   what is done first.
 - **Artifacts and deliverables are named apart**: every task output in the protocol is an artifact, including what
   Bots pass each other, and stays with its task; the ones handed to you are deliverables, in the deliverables tab,
   versioned.
 - **Two kinds of event**: task status updates and artifact updates.
-- **Extensions for what A2A lacks**: group rooms, people talking in spaces, memory and schedules are DSH's own A2A
-  extensions; A2A itself is unchanged.
+- **Extensions for what A2A lacks**: spaces, people talking in them, memory and schedules are DSH's own A2A extensions;
+  A2A itself is unchanged.
 
-What is not aligned: how people talk in a space, @-mention Bots, and what a group room looks like are interface, which
-A2A doesn't cover.
+What is not aligned: how people talk in a space, @-mention Bots, and what a space looks like are interface, which A2A
+doesn't cover.
 
 ## Settled details
 
@@ -229,20 +252,22 @@ A2A doesn't cover.
    SuperAgent to ask you. The number is set while prototyping.
 6. Custom and built-in Bots share one roster; built-in ones are marked, can be copied and changed, and can't be
    deleted.
-7. The conversation is your private room with the SuperAgent; it and spaces share one model of rooms, participants and
-   messages.
+7. Everything is a space, and there is no other kind of place (2026-12-26,
+   [0012](../decisions/0012-everything-is-a-space.md)). What you and the SuperAgent say to each other is in your default
+   Space; how it differs is under [The default Space](#the-default-space).
 8. A new space's lead Bot is optional, defaulting to the General Bot. The SuperAgent creating a space does the same:
    the Bot whose domain fits, otherwise the General Bot.
 9. Other people joining a space later: the model leaves room (a participant records which person it belongs to; each
    person brings their own SuperAgent); not in the first release.
-10. Schedules belong to the conversation or a space, never to a Bot; in a space the lead Bot runs them, in the
-    conversation the SuperAgent; the result arrives as a message in that room.
-11. A space has its own notes: the matter's background, progress and decisions.
-12. A space has three report levels: everything, results and things for you to see (default), decisions only.
+10. Schedules belong to a space, never to a Bot; the space's lead runs them, and the result arrives as a message in that
+    space.
+11. A space other than the default one has its own notes: the matter's background, progress and decisions.
+12. A space other than the default one has one of three report levels: everything, results and things for you to see
+    (default), decisions only.
 13. Details from sensitive domains such as health and money are not written into the SuperAgent's memory by default;
     they stay with that Bot and space.
 14. Chatting with one Bot alone is a two-person space; no new object.
-15. In a space only the lead Bot raises decisions; member Bots pass questions to it.
+15. Only a space's lead raises decisions; member Bots pass questions to it.
 16. Deliverables stand on a level with decisions, as their own object and their own place in the app.
 17. The plugin copies each deliverable as a version on handover; documents, sheets and decks preview through upstream
     rendering, pages open in a sandboxed window; editing in the app comes after M0.

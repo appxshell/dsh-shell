@@ -51,7 +51,7 @@ language and duties are decided; the module design below is proposed.
    stream; the device checks the checksum. File streams have lower priority than `Sync`, with at most one or two at a
    time per device.
 6. **A notification**: the event bridge sees a task enter Needs you and asks the push relay to notify every device with
-   a token, saying only that something needs you and which room; the device fetches the details over link.
+   a token, saying only that something needs you and which space; the device fetches the details over link.
 7. **dsh drops**: the server tells devices that it is online but dsh isn't; apps become read-only; the server
    reconnects or restarts dsh, then sends what was missed.
 8. **A device is revoked**: `link-core` reports it; the server closes that device's streams and deletes its permissions

@@ -12,18 +12,18 @@ the domain model's settled details. Decided (2026-12-21).
   outside service. Writes such as sending, posting and paying always become decisions.
 - **A space owns which matter**: instructions, members, the lead Bot, the task board, connected GitHub repositories
   (main and extra folders), the space's own skills and MCP servers, schedules, space notes, and the report level.
-- **The conversation owns you**: everyday requests that belong to no matter, and summaries across matters, handled by
+- **The default Space owns you**: everyday requests that belong to no matter, and summaries across matters, handled by
   the SuperAgent.
 
 ## Where schedules go
 
-Schedules belong to rooms (a space or the conversation). In a space the lead Bot runs them, in the conversation the
-SuperAgent. The result arrives as a message in that room. The SuperAgent represents you in every space, sees those
-messages, and brings what matters to your conversation at the space's report level; what needs you, the lead Bot
-raises as a decision. Bots never message the SuperAgent privately.
+Schedules belong to spaces, and each space's lead runs its own: the SuperAgent in the default Space, the lead Bot in
+every other. The result arrives as a message in that space. The SuperAgent represents you in every space, sees those
+messages, and brings what matters to your default Space at the space's report level; what needs you, the lead Bot raises
+as a decision. Bots never message the SuperAgent privately.
 
-A Bot can be in several spaces, so a schedule on a Bot couldn't say where its result goes or whose context it uses; on
-a room, the result has a fixed home and the history is in the room. Upstream schedules can target only root sessions,
+A Bot can be in several spaces, so a schedule on a Bot couldn't say where its result goes or whose context it uses; on a
+space, the result has a fixed home and the history is in the space. Upstream schedules can target only root sessions,
 not subagents, which agrees.
 
 ## 1. Mail
@@ -33,7 +33,7 @@ not subagents, which agrees.
   come first.
 - **Space**: everyday mail needs no space; handling mail isn't one matter. When mail turns into an ongoing matter
   (back and forth over renovation quotes), the SuperAgent opens a renovation space with the Mail Bot as a member.
-- **Schedule**: on the conversation. Every morning at 8 the SuperAgent has the Mail Bot sort mail and gives you a
+- **Schedule**: on the default Space. Every morning at 8 the SuperAgent has the Mail Bot sort mail and gives you a
   summary, with drafts for what needs a reply, as decisions. Or event-triggered: sort when new mail arrives.
 
 ## 2. Several GitHub projects
@@ -56,7 +56,7 @@ not subagents, which agrees.
 - **Schedule**: a reminder to log every evening at 9 and a weekly report on Sunday. Report level: the weekly report
   only.
 - **Privacy**: health details stay with the Health Bot and this space; the SuperAgent's memory doesn't copy them; the
-  conversation only says "This week's health report is ready".
+  default Space only says "This week's health report is ready".
 
 ## 4. A personal social media account
 
@@ -73,7 +73,7 @@ not subagents, which agrees.
 - **Decisions**: booking hotels and flights costs money and is a decision; the Calendar Bot asks through the lead Bot
   before adding the itinerary to your calendar.
 - **Schedule**: daily flight checks in the week before departure; changes are posted in the space and brought to your
-  conversation.
+  default Space.
 
 ## 6. Talking to one Bot (practising English)
 

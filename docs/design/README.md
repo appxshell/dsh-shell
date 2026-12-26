@@ -11,13 +11,16 @@ the reasons for hard-to-undo choices are in [decisions/](../decisions/).
 
 ## Key points
 
-- **Two lanes.** Between people and agents (the conversation, talking in spaces, decisions, deliverables) and between
-  agents (handing out work, task boards) are designed apart.
-- **SuperAgent.** Your default contact and representative; it remembers you and coordinates across spaces.
+- **Two lanes.** Between people and agents (talking in spaces, decisions, deliverables) and between agents (handing out
+  work, task boards) are designed apart.
+- **SuperAgent.** Your default contact and representative, and the lead of your default Space; it remembers you and
+  coordinates across spaces.
 - **Bot.** An upstream agent preset underneath, a Bot in the app. Its preset brings its capabilities; a space can add
   MCP servers and skills and narrow what it reaches. Each Bot keeps its own memory of the role.
-- **Space.** A Team-mode root session run by a lead Bot (the General Bot when none is chosen), with instructions,
-  connected GitHub repositories as folders, schedules, skills and MCP servers. Spaces talk by message or @-mention.
+- **Space.** The only kind of place there is. Your default Space is where you talk with the SuperAgent, which leads it;
+  it is there from the start and can't be deleted. Every other is a Team-mode root session run by a lead Bot (the
+  General Bot when none is chosen), with instructions, connected GitHub repositories as folders, schedules, skills and
+  MCP servers. Spaces talk by message or @-mention.
 - **Decisions.** Raised only by the SuperAgent or a lead Bot; they never expire, are withdrawn when their task ends,
   and notify once.
 - **Deliverables.** On a level with decisions: documents, pages, sheets and images made with the agents, handed over
@@ -42,7 +45,7 @@ Every page marks what it says:
 | Page                             | What it settles                                                              |
 | -------------------------------- | ---------------------------------------------------------------------------- |
 | [product.md](product.md)         | Who it is for, what it does and doesn't, how it compares, the six places     |
-| [interaction.md](interaction.md) | Navigation, rooms, tasks, deliverables, Bots, key flows, and every screen    |
+| [interaction.md](interaction.md) | Navigation, spaces, tasks, deliverables, Bots, key flows, and every screen   |
 | [domain.md](domain.md)           | The domain objects, how they relate, their lifecycles, Spaces, Agent Cards   |
 | [scenarios.md](scenarios.md)     | Six everyday scenarios walked through the model                              |
 | [upstream.md](upstream.md)       | What dsh already provides, what we add, what was verified, and the A2A map   |

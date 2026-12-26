@@ -5,9 +5,10 @@ appxshell/xshell.app.
 
 ## M0
 
-M0 proves two things. Technically, the server, as its own process, runs a conversation through dsh web's API, and
-the same program runs on headless Linux. As a product, person → SuperAgent → Bot and one space led by a lead Bot each
-work end to end on the desktop. The phone and web parts of the roadmap's stage 0 wait for link's first release.
+M0 proves two things. Technically, the server, as its own process, runs a conversation through dsh web's API, and the
+same program runs on headless Linux. As a product, person → SuperAgent → Bot in the default Space and one space led by a
+lead Bot each work end to end on the desktop. The phone and web parts of the roadmap's stage 0 wait for link's first
+release.
 
 1. **Repository skeleton**: the NSH app from ui.xshell's app template; the server as its own Rust program; the dsh
    plugin as its own package; `check` and `test` per the organization's skills; CI with Rust (the server and link's
@@ -24,11 +25,11 @@ work end to end on the desktop. The phone and web parts of the roadmap's stage 0
    is readable, a member's question reaches Needs you through the lead Bot, the plugin carries messages between two
    spaces, extra folders attach, a space adds MCP servers and skills to its members, and files the lead Bot presents
    become deliverable versions.
-6. **The smallest protocol**: the conversation, spaces, tasks, decisions and deliverables, implemented by the plugin and
-   carried by the server over link, with one protocol description generating the Rust and TSX types; tasks, messages,
-   artifacts, task states and the two events follow A2A v1.0; an open A2A interface comes later.
-7. **Interface**: the conversation, spaces, tasks, decisions and deliverables (documents and pages previewable), with
-   ui.xshell components; no reasoning or subagent process.
+6. **The smallest protocol**: spaces, the default one included, tasks, decisions and deliverables, implemented by the
+   plugin and carried by the server over link, with one protocol description generating the Rust and TSX types; tasks,
+   messages, artifacts, task states and the two events follow A2A v1.0; an open A2A interface comes later.
+7. **Interface**: the default Space, other spaces, tasks, decisions and deliverables (documents and pages previewable),
+   with ui.xshell components; no reasoning or subagent process.
 8. **Headless Linux once**: the same server on headless Linux with an API key, reached from the desktop app over SSH
    port forwarding, one conversation; packages, the systemd service and account sign-in in M1.
 9. **Automated tests**: the server with a real dsh web and upstream's mock model, running one dispatch from step 5; the
@@ -39,7 +40,7 @@ Dependencies: steps 1 and 7 wait for ui.xshell's app template and first componen
 ## Searching what was said, after M0
 
 Proposed (2026-12-26). dsh 0.4 searches the text of all sessions, Chinese included. Two things can use it: a search in
-the app over the conversation and the spaces, and a tool with which the SuperAgent finds what was said earlier.
+the app over all spaces, and a tool with which the SuperAgent finds what was said earlier.
 
 ## Pairing a phone, with the first phone build
 

@@ -1,33 +1,35 @@
 # DSH Shell
 
-DSH Shell is a personal agent for everyday people. You talk to your SuperAgent; it answers, hands work to Bots, or
-opens a Space where a lead Bot runs a small team. These are the words the product, the code and these docs use.
-Product names (DSH Shell, SuperAgent, Bot, Space) stay in English in Chinese text too.
+DSH Shell is a personal agent for everyday people. You talk to your SuperAgent in your default Space; it answers, hands
+work to Bots, or opens another Space, where a lead Bot runs a small team. These are the words the product, the code and
+these docs use. Product names (DSH Shell, SuperAgent, Bot, Space) stay in English in Chinese text too.
 
 ## Language
 
-### Rooms
-
-**Room**:
-A place where messages are posted. A conversation and a space are both rooms; they differ only in who is in them.
-_Avoid_: session, thread, chat (except as the phone tab label)
-
-**Conversation**:
-The private room between you and your SuperAgent. You have one, and every device shows the same one.
-_Avoid_: main chat, session
+### Spaces
 
 **Space**:
-A group room for one ongoing matter, where you, your SuperAgent and several Bots can post, and one lead Bot runs the
-work.
-_Avoid_: channel, workspace, project, team
+Where you talk with your agents and they work. Everything you say, and every task, deliverable and schedule, is in one.
+A lead runs it. You start with your default Space and open others, each for one ongoing matter.
+_Avoid_: room, channel, workspace, project, team, session, thread
+
+**Default Space**:
+The Space that is there from the start, with only you and your SuperAgent in it, for whatever belongs to no other Space.
+Your SuperAgent leads it, it can't be deleted, and every device shows the same one. The app calls it Chat.
+_Avoid_: conversation, main chat, private chat
+
+**Lead**:
+Who runs a Space, answers for what comes out of it, and is the only one in it who can raise a decision or hand over a
+deliverable: your SuperAgent in the default Space, a lead Bot in every other.
+_Avoid_: owner, host, manager
 
 **Participant**:
-Anyone who can post in a room: you, your SuperAgent or a Bot.
-_Avoid_: member (when you mean anyone in the room), user
+Anyone who can post in a space: you, your SuperAgent or a Bot.
+_Avoid_: member (when you mean anyone in the space), user
 
 **Report level**:
-How much of a space's activity your SuperAgent brings back to your conversation: everything, results and things for
-you to see (the default), or decisions only.
+How much of a space's activity your SuperAgent brings to your default Space: everything, results and things for you to
+see (the default), or decisions only. The default Space itself has none.
 _Avoid_: notification level, verbosity
 
 **Instructions**:
@@ -41,8 +43,8 @@ _Avoid_: space memory
 ### Agents
 
 **SuperAgent**:
-Your personal agent and the one you talk to by default. It understands what you ask, hands work to Bots, sums up the
-results, represents you in spaces and coordinates across them.
+Your personal agent and the one you talk to by default. It leads your default Space: it understands what you ask, hands
+work to Bots and sums up the results. It also represents you in the other spaces and coordinates across them.
 _Avoid_: main bot, assistant, orchestrator
 
 **Bot**:
@@ -56,8 +58,8 @@ says Bot.
 _Avoid_: template, profile
 
 **Lead Bot**:
-The Bot that runs a space: it splits the work, assigns it to members, answers for the result, and is the only one in
-the space that can raise a decision.
+The Bot that leads a space other than the default one: it splits the work, assigns it to members and answers for the
+result.
 _Avoid_: host Bot, owner Bot, manager
 
 **Member Bot**:
@@ -73,8 +75,8 @@ The list of every built-in and custom Bot. Built-in Bots can be copied but not d
 _Avoid_: agent store, marketplace
 
 **Agent Card**:
-A short public profile of an agent: what it does, its specialties with examples, what it accepts and returns, and
-which accounts it needs. Every Bot, every space and your SuperAgent has one.
+A short public profile of an agent: what it does, its specialties with examples, what it accepts and returns, and which
+accounts it needs. Every Bot, every space and your SuperAgent has one; your SuperAgent's is also the default Space's.
 _Avoid_: profile, manifest
 
 **Specialty**:
@@ -93,8 +95,8 @@ _Avoid_: specialty (above)
 ### Work and results
 
 **Task**:
-One piece of work handed out by your SuperAgent or a lead Bot. You see who is doing it, how far it has got and the
-result, not the reasoning behind it.
+One piece of work handed out by the lead of a space. You see who is doing it, how far it has got and the result, not the
+reasoning behind it.
 _Avoid_: ticket, job, work item
 
 **Task board**:
@@ -103,11 +105,11 @@ It is not shown as tasks.
 _Avoid_: kanban
 
 **Handoff**:
-One Bot passing work or material to another. Shown folded into one line in the room.
+One Bot passing work or material to another. Shown folded into one line in the space.
 
 **Decision**:
-A question for you to answer, or an action for you to approve. Only your SuperAgent or a lead Bot can raise one; it
-stays until you answer or its task ends. Shown in the app as "Needs you".
+A question for you to answer, or an action for you to approve. Only the lead of a space can raise one; it stays until
+you answer or its task ends. Shown in the app as "Needs you".
 _Avoid_: attention, approval (for the whole idea), alert
 
 **Rejected**:
@@ -116,7 +118,7 @@ _Avoid_: declined, refused
 
 **Deliverable**:
 Something made for you to see or use: a document, web page, spreadsheet, slide deck, image, file or published link.
-Handed over by your SuperAgent or a lead Bot, and kept with every version.
+Handed over by the lead of a space, and kept with every version.
 _Avoid_: output, result, artifact (in the app)
 
 **Artifact**:
@@ -129,18 +131,17 @@ A saved copy of a deliverable, made each time it is handed over.
 ### Memory and timing
 
 **Memory**:
-What is kept from one conversation to the next, in three kinds: about you (your SuperAgent's), a role's experience
-(each Bot's), and one matter's space notes (each space's). You can view, edit and delete all of it.
+What agents keep of what they learn, in three kinds: about you (your SuperAgent's), a role's experience (each Bot's),
+and one matter's space notes (each space's but the default one's). You can view, edit and delete all of it.
 _Avoid_: history, context
 
 **Schedule**:
-A rule that has a conversation or a space do something at a set time or on repeat. The result arrives as a message in
-that room.
+A rule that has a space do something at a set time or on repeat. The result arrives as a message in that space.
 _Avoid_: cron, routine, reminder
 
 **Main folder, extra folders**:
-Folders on the server's machine that a space works in: one main folder and any number of extra ones. A connected
-GitHub repository is one of them.
+Folders on the server's machine that a space works in: one main folder and any number of extra ones. The default Space
+has none. A connected GitHub repository is one of them.
 _Avoid_: workspace, project directory
 
 ### System
@@ -163,8 +164,8 @@ DSH Shell on one of your devices.
 _Avoid_: client (in user-facing text), frontend
 
 **dsh plugin**:
-Our plugin inside your dsh. It holds the SuperAgent, the Bot roster, rooms, tasks, decisions, deliverables, memory
-and schedules.
+Our plugin inside your dsh. It holds the SuperAgent, the Bot roster, spaces, tasks, decisions, deliverables, memory and
+schedules.
 _Avoid_: extension, add-on
 
 **DSH protocol**:
@@ -179,23 +180,25 @@ server.
 The code a phone uses to receive notifications. Deleted when the device is unpaired.
 
 **Permission tier**:
-How much a room's agents may do without asking you: read only, ask me (the default), auto review, or full access.
+How much a space's agents may do without asking you: read only, ask me (the default), auto review, or full access.
 _Avoid_: mode, trust level
 
 ## Relationships
 
-- A person has exactly one **SuperAgent** and one **Conversation**, many **Spaces**, and many **Devices**; each device
-  has at most one **Push token**.
-- A **Space** has one **Lead Bot** and any number of **Member Bots**; a **Bot** can be in many spaces. A space never
-  changes a Bot's domain.
-- A **Room** holds many messages, **Tasks**, **Deliverables** and **Schedules**.
-- A **Task** is done by one **Bot**, belongs to one room, and can raise any number of **Decisions**. A decision can
-  also belong to the conversation itself.
-- A **Task** produces **Artifacts**; the one your SuperAgent or a lead Bot hands to you becomes a **Deliverable**, and
-  each handover adds a **Version**.
-- **Decisions** and **Deliverables** come only from your **SuperAgent** (in the conversation) or a **Lead Bot** (in a
-  space). Member Bots pass what they need from you, and what they make, to the lead Bot.
-- **Spaces** talk to each other only by messages: posting in the other space's room or @-mentioning it. The other
-  space's lead Bot answers.
+- A person has exactly one **SuperAgent**, one **Default Space** and any number of other **Spaces**, and many
+  **Devices**; each device has at most one **Push token**.
+- A **Space** has one **Lead** and holds many messages, **Tasks**, **Deliverables** and **Schedules**.
+- The **Default Space** has the **SuperAgent** as its lead and no **Member Bots**: the SuperAgent hands work to any Bot
+  of the **Bot roster**. Every other space has a **Lead Bot** and any number of member Bots.
+- A **Bot** can be in many spaces. A space never changes a Bot's domain.
+- A **Task** is done by one **Bot**, belongs to one space, and can raise any number of **Decisions**. A decision can
+  also belong to the default Space itself.
+- A **Task** produces **Artifacts**; the one a lead hands to you becomes a **Deliverable**, and each handover adds a
+  **Version**.
+- **Decisions** and **Deliverables** come only from a space's **Lead**. Member Bots pass what they need from you, and
+  what they make, to their lead Bot.
+- **Spaces** talk to each other only by messages: posting in the other space or @-mentioning it. The other space's lead
+  Bot answers. The default Space takes no messages from other spaces; the SuperAgent brings there what they have for
+  you.
 - Every **Bot**, every **Space** (fronted by its lead Bot) and the **SuperAgent** has one **Agent Card**. Work between
   cards is a **Task**; work inside a space's card stays on its **Task board**.
