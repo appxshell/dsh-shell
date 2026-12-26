@@ -5,9 +5,10 @@ each device, link between devices, the server on the user's machine, the user's 
 are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [design/](design/README.md); why the
 hard-to-undo choices were made is in [decisions/](decisions/).
 
-So far the plugin holds the SuperAgent and one Bot, which hand work to and fro inside dsh; the server connects to dsh,
-signing in through the plugin, and carries nothing yet; the app is a shell that builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with
-its first code, not before.
+So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
+two, all inside dsh; the server connects to dsh, signing in through the plugin, and carries nothing yet; the app is a
+shell that builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is
+created with its first code, not before.
 
 ## Parts
 

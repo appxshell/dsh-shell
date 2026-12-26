@@ -63,6 +63,24 @@ fn node() -> PathBuf {
 impl Lab {
     /// `script` is the model's: what it answers, one entry per request, the last one for all that follow.
     pub async fn new(script: &[&str]) -> Self {
+        let mut model = Command::new("bun");
+        model
+            .arg(modules().join("dsh-llm-mock-server/src/bin.ts"))
+            .args(["--port", "0", "--repeat-last"])
+            .args(script);
+        Self::with(model).await
+    }
+
+    /// The same where every agent has a script of its own. `model.ts` says what is in one.
+    pub async fn with_scripts(scripts: &Value) -> Self {
+        let mut model = Command::new("bun");
+        model
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/server/model.ts"))
+            .arg(scripts.to_string());
+        Self::with(model).await
+    }
+
+    async fn with(mut model: Command) -> Self {
         let folder = tempfile::tempdir().unwrap();
         fs::create_dir(folder.path().join("work")).unwrap();
         // dsh asks the model for a title beside the first answer, which would take a turn of the script.
@@ -72,10 +90,7 @@ impl Lab {
         ]);
         fs::write(folder.path().join("test.yml"), patch.to_string()).unwrap();
 
-        let mut model = Command::new("bun")
-            .arg(modules().join("dsh-llm-mock-server/src/bin.ts"))
-            .args(["--port", "0", "--repeat-last"])
-            .args(script)
+        let mut model = model
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .kill_on_drop(true)
@@ -201,6 +216,12 @@ impl Lab {
     /// The same for a session that our SuperAgent runs.
     pub async fn conversation(&self, dsh: &Dsh) -> Session {
         let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-superagent" });
+        self.create(dsh, request).await
+    }
+
+    /// The same for a Space.
+    pub async fn space(&self, dsh: &Dsh) -> Session {
+        let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-space" });
         self.create(dsh, request).await
     }
 

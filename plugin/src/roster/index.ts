@@ -1,10 +1,13 @@
-// Who the person meets: their SuperAgent and the built-in Bots. Underneath each is an upstream agent preset, made of
-// upstream's own plugins. dsh forgets registered presets when it stops, so they are registered on every start.
+// Who the person meets: their SuperAgent, the built-in Bots, and the Bot that leads a Space. Underneath each is an
+// upstream agent preset, made of upstream's own plugins. dsh forgets registered presets when it stops, so they are
+// registered on every start.
 
 import type { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
+import { SPACE, type Space } from "../rooms/spaces.ts";
 import { type Bot, type BotId, BOTS, presetOf } from "./bots.ts";
+import LEAD from "./lead.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
 
@@ -18,7 +21,7 @@ export const inject = ["agentPresets"];
 
 export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>> {
   const bots = Object.keys(BOTS) as BotId[];
-  const presets = [superAgent(), ...bots.map((id) => botPreset(id, BOTS[id]))];
+  const presets = [superAgent(), ...bots.map((id) => botPreset(id, BOTS[id])), leadPreset(SPACE)];
   yield* await Promise.all(presets.map((preset) => ctx.agentPresets.register(preset)));
 }
 
@@ -42,6 +45,35 @@ function botPreset(id: BotId, bot: Bot): PresetDefinition {
     description: bot.covers,
     plugins: [...basics(`${bot.instructions}\n${WORKER}`), ...bot.plugins],
   };
+}
+
+/** The Bot that leads a Space: the same Bot, with what it takes to run the members. */
+function leadPreset({ preset, name: called, about, lead, members }: Space): PresetDefinition {
+  const { instructions, plugins } = BOTS[lead];
+  const [first] = members;
+  return {
+    id: preset,
+    name: called,
+    description: about,
+    plugins: [
+      ...basics(`${instructions}\n${LEAD}\nThe members:\n\n${members.map(introduce).join("\n")}\n`),
+      ...plugins,
+      { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+      {
+        id: "members",
+        name: "@deepseek-ai/dsh-tool-subagent",
+        // Without a preset of its own, a member would be another lead.
+        config: { provider: "spawn", agentPreset: presetOf(first), allowedAgentPresets: members.map(presetOf) },
+      },
+      { id: "messages", name: "@deepseek-ai/dsh-tool-subagent-control" },
+      { id: "team-mode", name: new URL("members/team-mode.js", import.meta.url).href },
+    ],
+  };
+}
+
+function introduce(id: BotId): string {
+  const { name: called, covers } = BOTS[id];
+  return `- ${called}: ${covers}. \`agent_preset\`: "${presetOf(id)}", \`name\`: "${id}".`;
 }
 
 /** What every agent of ours has. */

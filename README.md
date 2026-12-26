@@ -21,10 +21,10 @@ and the app on your phone, the web and other computers connects to it.
 
 ## Status
 
-Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to
-it; nothing passes through it yet. The dsh plugin lets the server in and holds the SuperAgent, which hands work to its
-first Bot, the Researcher, and brings back the result; until the app shows it, you reach it in dsh's own web interface.
-The app only opens.
+Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to it;
+nothing passes through it yet. The dsh plugin lets the server in and holds the SuperAgent, which hands work to a Bot
+(the General Bot, the Researcher or the Writer) and brings back the result, and a first Space, where the General Bot
+leads the other two. Until the app shows them, you reach them in dsh's own web interface. The app only opens.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the server
