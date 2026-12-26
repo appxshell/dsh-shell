@@ -6,9 +6,9 @@ import { expect, test } from "bun:test";
 import { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
-import * as TeamMode from "../src/spaces/team-mode.ts";
 import * as Roster from "../src/roster/index.ts";
-import { SPACE } from "../src/spaces/index.ts";
+import { SPACE, SUPERAGENT_PRESET } from "../src/spaces/index.ts";
+import * as TeamMode from "../src/spaces/team-mode.ts";
 
 /** Every preset that a dsh with our plugin offers. */
 async function offered(): Promise<Map<string, PresetDefinition>> {
@@ -57,7 +57,7 @@ test("dsh fills in double braces, so no instructions have any", async () => {
 test("a Space that a Bot leads has a task board, and the default Space has none", async () => {
   const presets = await offered();
   expect(config(presets.get(SPACE.preset), "team-mode")).toEqual({ enabled: true });
-  expect(config(presets.get(Roster.SUPERAGENT_PRESET), "team-mode")).toEqual({ enabled: false });
+  expect(config(presets.get(SUPERAGENT_PRESET), "team-mode")).toEqual({ enabled: false });
 });
 
 test.each([

@@ -21,6 +21,9 @@ export type BotId = "general" | "researcher" | "writer";
 
 const WEB = { id: "web", name: "@deepseek-ai/dsh-tool-web", config: { fetch: true, searchTimeoutMs: 60_000 } };
 
+/** Works in the Space's folders. */
+const FILES = { id: "files", name: "@deepseek-ai/dsh-tool-fs", config: { readImage: false, applyPatch: false } };
+
 /** The built-in Bots. */
 export const BOTS: Readonly<Record<BotId, Bot>> = {
   general: {
@@ -39,10 +42,10 @@ export const BOTS: Readonly<Record<BotId, Bot>> = {
   },
   writer: {
     name: "Writer",
-    covers: "Drafts, rewrites, shortens and translates texts from the facts it is given",
+    covers: "Drafts, rewrites, shortens and translates texts from the facts it is given, as a file when that suits",
     examples: ["Write an invitation to our street party", "Make this mail shorter and kinder"],
     instructions: WRITER,
-    plugins: [],
+    plugins: [FILES],
   },
 };
 

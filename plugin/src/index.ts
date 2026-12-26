@@ -2,8 +2,10 @@ import { DSH_VERSION } from "@appxshell/dsh-protocol";
 import type { Context } from "@deepseek-ai/cordis";
 
 import { version } from "../package.json";
+import * as ProtocolEntry from "./protocol/index.ts";
 import * as Roster from "./roster/index.ts";
 import * as SignIn from "./sign-in/index.ts";
+import * as DefaultSpace from "./spaces/default-space.ts";
 
 /** Our plugin's name in dsh's diagnostics. */
 export const name = "dsh-shell";
@@ -12,6 +14,7 @@ export const name = "dsh-shell";
 export function apply(ctx: Context): void {
   ctx.logger.info(`DSH Shell plugin ${version} loaded (DSH protocol ${DSH_VERSION})`);
   // Plugins of their own, because they wait for services that not every dsh has. Nothing here waits for them.
-  void ctx.plugin(Roster);
-  void ctx.plugin(SignIn);
+  for (const part of [Roster, SignIn, DefaultSpace, ProtocolEntry]) {
+    Promise.resolve(ctx.plugin(part)).catch((error: unknown) => ctx.logger.error(`${part.name} can't start`, error));
+  }
 }

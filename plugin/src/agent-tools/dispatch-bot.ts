@@ -1,8 +1,6 @@
 // `dispatch_bot`: how the SuperAgent hands work to a Bot. The Bot works in a session of its own under the
 // SuperAgent's, which goes on talking with the person; when the Bot stops, the SuperAgent gets the result as a message.
 //
-// Both ends of the task are in the SuperAgent's session log: opened in the call's result, ended in that message.
-//
 // Only the SuperAgent's preset has this plugin, as a file of its own, because dsh loads a preset's plugins by address.
 
 import { type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
@@ -13,29 +11,35 @@ import type { SubagentResult } from "@deepseek-ai/dsh-subagent";
 import { defineTool, ToolContextUnavailableError } from "@deepseek-ai/dsh-tools";
 
 import { type BotId, BOTS, presetOf } from "../roster/bots.ts";
-import { end, json, open, type Work } from "../tasks/index.ts";
-
-/** Marks the message that ends a task, among those the SuperAgent gets. */
-export const TASK_SOURCE = "dsh-shell-task";
-
-declare module "@deepseek-ai/dsh-llm/types" {
-  interface MessageSourceMap {
-    [TASK_SOURCE]: {
-      readonly kind: typeof TASK_SOURCE;
-      /** Upstream's word for an account of something that just happened. */
-      readonly form: "notice";
-      readonly summary: string;
-      /** A2A's `Task` as proto JSON. */
-      readonly task: object;
-    };
-  }
-}
+import { DEFAULT_SPACE } from "../spaces/index.ts";
+import { end, HANDED_WORK, open } from "../tasks/index.ts";
 
 export const name = "dsh-shell:dispatch-bot";
 export const inject = ["agents", "subagents", "tools"];
 
+interface Work {
+  bot: BotId;
+  /** In words the person understands. */
+  title: string;
+  instructions: string;
+}
+
 /** The SuperAgent's instructions tell it what this means. */
 const FROM_US = "From DSH Shell, not from the person:";
+
+/** Marks the message with a result among those the SuperAgent gets. */
+const SOURCE = "dsh-shell-task";
+
+declare module "@deepseek-ai/dsh-llm/types" {
+  interface MessageSourceMap {
+    [SOURCE]: {
+      readonly kind: typeof SOURCE;
+      /** Upstream's word for an account of something that just happened. */
+      readonly form: "notice";
+      readonly summary: string;
+    };
+  }
+}
 
 const OUTCOMES: Partial<Record<TaskState, string>> = {
   [TaskState.COMPLETED]: "finished",
@@ -73,14 +77,14 @@ export function apply(ctx: Context): void {
         },
       },
       output: {
-        schema: { type: "json" },
-        render: ({ bot, title }) => [{ type: "text", text: `${BOTS[bot].name} has started on "${title}".` }],
-        presentationMeta: (_, task) => task,
+        schema: { type: "string" },
+        render: (_, account) => [{ type: "text", text: account }],
       },
       isConcurrencySafe: () => true,
       async execute({ bot, title, instructions }, { agent, signal }) {
         if (agent === undefined) throw new ToolContextUnavailableError("dispatch_bot needs the agent that calls it");
-        return json(await dispatch(ctx, agent, { bot, title, instructions }, signal));
+        await dispatch(ctx, agent, { bot, title, instructions }, signal);
+        return `${BOTS[bot].name} has started on "${title}".`;
       },
     }),
   );
@@ -92,7 +96,7 @@ function introduce(id: BotId): string {
 }
 
 /** Starts the Bot. `signal` can stop that only until it has started: the work outlives the turn that asked for it. */
-async function dispatch(ctx: Context, superAgent: Agent, work: Work, signal: AbortSignal): Promise<Task> {
+async function dispatch(ctx: Context, superAgent: Agent, work: Work, signal: AbortSignal): Promise<void> {
   const { result } = await ctx.subagents.startActivation({
     provider: "spawn",
     agentPreset: presetOf(work.bot),
@@ -103,15 +107,19 @@ async function dispatch(ctx: Context, superAgent: Agent, work: Work, signal: Abo
     // Upstream's own notice would speak of a "background subagent" and carry no task.
     delivery: "caller",
   });
-  const task = open(work);
+  const task = open({ spaceId: DEFAULT_SPACE, ...work });
+  ctx.emit(HANDED_WORK, task);
   void result
     .catch((error: unknown): SubagentResult => {
       ctx.logger.warn(`The result of "${work.title}" is lost`, error);
       return { output: [], stopReason: "error", diagnostic: "Its result was lost." };
     })
-    .then((ended) => bringBack(ctx, superAgent, work, end(task, ended)))
+    .then((outcome) => {
+      const ended = end(task, outcome);
+      ctx.emit(HANDED_WORK, ended);
+      bringBack(ctx, superAgent, work, ended);
+    })
     .catch((error: unknown) => ctx.logger.error(`The SuperAgent didn't get the result of "${work.title}"`, error));
-  return task;
 }
 
 function bringBack(ctx: Context, superAgent: Agent, { bot, title }: Work, task: Task): void {
@@ -127,7 +135,7 @@ function bringBack(ctx: Context, superAgent: Agent, { bot, title }: Work, task: 
   superAgent.steer(
     createUserMessage({
       content: [{ type: "text", text: [`${FROM_US} ${account}`, ...texts].join("\n\n") }],
-      source: { kind: TASK_SOURCE, form: "notice", summary: boundContextSummary(account), task: json(task) },
+      source: { kind: SOURCE, form: "notice", summary: boundContextSummary(account) },
     }),
   );
 }
