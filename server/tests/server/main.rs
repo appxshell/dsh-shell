@@ -3,5 +3,6 @@
 mod dsh;
 mod lab;
 mod process;
+mod protocol;
 mod space;
 mod superagent;

@@ -280,6 +280,7 @@ dependencies = [
  "dsh-protocol",
  "futures-util",
  "hmac",
+ "pbjson-types",
  "rand",
  "reqwest",
  "rustix",

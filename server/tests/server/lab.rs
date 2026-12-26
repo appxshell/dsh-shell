@@ -86,6 +86,18 @@ impl Lab {
         self
     }
 
+    /// Gives every agent upstream's tool for commands.
+    pub fn with_shell(self) -> Self {
+        self.patch(&[json!({ "id": "tool-bash", "disabled": false })]);
+        self
+    }
+
+    /// Takes our plugin out of dsh.
+    pub fn without_plugin(self) -> Self {
+        fs::write(self.outside("test.yml"), "[]").unwrap();
+        self
+    }
+
     /// Writes down what this lab's dsh has beside upstream's web profile.
     fn patch(&self, more: &[Value]) {
         // dsh asks the model for a title beside the first answer, which would take a turn of the script.
@@ -226,10 +238,19 @@ impl Lab {
         self.create(dsh, json!({ "cwd": self.work() })).await
     }
 
-    /// The same for the default Space, whose session our SuperAgent runs.
+    /// Follows the default Space, which our plugin makes and our SuperAgent runs.
     pub async fn default_space(&self, dsh: &Dsh) -> Session {
-        let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-superagent" });
-        self.create(dsh, request).await
+        let made = async {
+            loop {
+                if let [id] = default_sessions(dsh).await.as_slice() {
+                    return Session::follow(dsh, id).await;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(PATIENCE, made)
+            .await
+            .expect("the default Space was never made")
     }
 
     /// The same for a Space that a Bot leads. It has a workspace of dsh for itself, whose folders it works in: the lab's, then `extra`.
@@ -262,6 +283,21 @@ impl Lab {
         let created = dsh.call("session/create", request).await.unwrap();
         Session::follow(dsh, created["sessionId"].as_str().unwrap()).await
     }
+}
+
+/// The sessions that the SuperAgent runs.
+pub async fn default_sessions(dsh: &Dsh) -> Vec<String> {
+    let listed = dsh
+        .call("session/list", json!({ "_request": {} }))
+        .await
+        .unwrap();
+    listed["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["projections"]["values"]["agentPreset"] == "dsh-shell-superagent")
+        .map(|item| item["sessionId"].as_str().unwrap().into())
+        .collect()
 }
 
 pub async fn open(source: DshSource) -> Result<(Dsh, Events), DshError> {

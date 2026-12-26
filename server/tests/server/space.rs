@@ -3,8 +3,12 @@
 
 use std::{fs, path::Path};
 
-use crate::lab::{Lab, Session, texts};
-use dsh_shell_server::dsh::Dsh;
+use crate::{
+    lab::{Lab, Session, texts},
+    protocol::{details, tasks, until as until_task},
+};
+use dsh_protocol::a2a::TaskState;
+use dsh_shell_server::{dsh::Dsh, relay};
 use serde_json::{Value, json};
 
 const ASK: &str = "We open the shop on Saturday. Invite the neighbours, with the opening hours";
@@ -126,6 +130,7 @@ async fn a_lead_runs_two_members_and_brings_back_what_they_made() {
     ]))
     .await;
     let (dsh, _events) = lab.hold().await;
+    let mut frames = relay::sync(&dsh).await.unwrap();
     let mut space = lab.space(&dsh, &[]).await;
     space.say(&dsh, ASK).await;
     let events = until(&mut space, "The invitation is ready").await;
@@ -143,6 +148,12 @@ async fn a_lead_runs_two_members_and_brings_back_what_they_made() {
         progress,
         "anyone who follows the Space sees how far it is"
     );
+
+    // An app sees one task, the lead's, from the first member to the last.
+    let (states, task) = until_task(&mut frames, ASK, TaskState::Completed).await;
+    assert_eq!(states, [TaskState::Working, TaskState::Completed]);
+    assert_eq!(details(&task).bot_id, "general");
+    assert_eq!(tasks(&dsh).await, [task]);
 
     // Each member is the Bot that was picked, and knows what the lead told it and nothing else.
     let team = members(&dsh, &space, &events).await;

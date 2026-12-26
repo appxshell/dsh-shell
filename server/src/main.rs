@@ -1,11 +1,14 @@
-//! The DSH Shell server. It holds or connects to the user's dsh; carrying the apps' calls to our plugin inside it
-//! waits for link.
+//! The DSH Shell server. It holds or connects to the user's dsh; what carries the apps' calls to our plugin inside it is
+//! there, and waits for link to bring them.
 
 use std::{ffi::OsString, io, pin::pin, process::ExitCode};
 
 use clap::Parser;
 use dsh_protocol::{A2A_VERSION, DSH_VERSION};
-use dsh_shell_server::dsh::{Dsh, DshError, DshEvent, DshSource, dsh_folder};
+use dsh_shell_server::{
+    dsh::{Dsh, DshError, DshEvent, DshSource, dsh_folder},
+    relay,
+};
 use tokio::process::Command;
 
 /// npm installs commands as `.cmd` files on Windows.
@@ -60,7 +63,7 @@ async fn run(args: Args) -> Result<(), String> {
         stop = &mut stop => return stop,
         opened = open => opened.map_err(|error| error.to_string())?,
     };
-    println!("Connected to dsh");
+    greet(&dsh).await;
 
     let ended = loop {
         tokio::select! {
@@ -69,7 +72,7 @@ async fn run(args: Args) -> Result<(), String> {
                 Some(DshEvent::Offline(error)) => {
                     eprintln!("dsh is offline: {error}");
                 }
-                Some(DshEvent::Online) => println!("Connected to dsh"),
+                Some(DshEvent::Online) => greet(&dsh).await,
                 // Nothing to carry them to yet.
                 Some(DshEvent::Announced { .. } | DshEvent::Asked(_) | DshEvent::Withdrawn { .. }) => {}
                 None => break Err("the connection to dsh ended".into()),
@@ -78,6 +81,15 @@ async fn run(args: Args) -> Result<(), String> {
     };
     dsh.stop().await;
     ended
+}
+
+/// Says that dsh is there, and whether it can serve the apps.
+async fn greet(dsh: &Dsh) {
+    println!("Connected to dsh");
+    // Nothing to carry the stream to yet.
+    if let Err(error) = relay::sync(dsh).await {
+        eprintln!("The apps can't use this dsh: {error}");
+    }
 }
 
 /// Returns when the person presses Ctrl-C, or when the system or the desktop app asks the process to end.
