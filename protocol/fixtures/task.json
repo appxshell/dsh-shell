@@ -8,15 +8,36 @@
       "contextId": "space-1",
       "taskId": "task-1",
       "role": "ROLE_AGENT",
-      "parts": [{ "text": "Which of the two dates suits you?" }]
+      "parts": [
+        {
+          "text": "Which of the two dates suits you?",
+          "metadata": {
+            "dsh.decision": {
+              "kind": "KIND_QUESTION",
+              "options": [
+                { "label": "Friday", "description": "Cheaper trains" },
+                { "label": "Saturday", "description": "A day longer" }
+              ]
+            }
+          }
+        }
+      ]
     },
     "timestamp": "2026-12-23T02:28:21Z"
   },
   "artifacts": [
     {
       "artifactId": "artifact-1",
-      "name": "Itinerary",
-      "parts": [{ "url": "dsh-file:itinerary.md", "filename": "itinerary.md", "mediaType": "text/markdown" }]
+      "name": "itinerary.md",
+      "parts": [{ "url": "dsh-file:artifact-1/2", "filename": "itinerary.md" }],
+      "metadata": {
+        "dsh.deliverable": {
+          "spaceId": "space-1",
+          "taskId": "task-1",
+          "version": 2,
+          "deliveredAt": "2026-12-23T02:20:00Z"
+        }
+      }
     }
   ],
   "metadata": { "dsh.task": { "title": "Trip to Kyoto", "botId": "researcher" } }

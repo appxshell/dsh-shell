@@ -1,9 +1,13 @@
-// The DSH protocol: what A2A v1.0 (a2a.proto) lacks. The design is in docs/design/protocol.md.
+// The DSH protocol: what A2A v1.0 (a2a.proto) lacks. What each method takes and gives, and how these messages are used, is
+// in docs/reference/protocol.md.
 syntax = "proto3";
 package xshell.dsh.v1;
 
-// The versions one side speaks. An app and a server exchange them before anything else, and the server checks the
-// plugin's on connecting.
+import "a2a.proto";
+import "google/protobuf/timestamp.proto";
+
+// The versions one side speaks. An app and a server exchange them before anything else, and every Sync stream starts with
+// the plugin's.
 message Versions {
   // The DSH protocol, such as "v1".
   string dsh = 1;
@@ -11,10 +15,85 @@ message Versions {
   string a2a = 2;
 }
 
+// Where you talk with your agents and they work.
+message Space {
+  // A2A's context_id. The default Space's is always "default".
+  string id = 1;
+  // What the matter is, in words the person understands. Empty in the default Space, which the app names, and in a Space
+  // that has no title yet.
+  string title = 2;
+  // The Bot that leads it. Empty in the default Space, which the SuperAgent leads.
+  string lead_bot_id = 3;
+  // The Bots that the lead can hand work to. None in the default Space: the SuperAgent hands work to any Bot.
+  repeated string member_bot_ids = 4;
+}
+
 // What A2A's Task has no field for: Task.metadata["dsh.task"].
 message TaskDetails {
   // What the task is, in words the person understands, such as "Visa rules for Tokyo".
   string title = 1;
-  // The Bot that does it.
+  // The Bot that does it. Empty when the SuperAgent does it itself.
   string bot_id = 2;
+}
+
+// A question for the person, or an action for them to approve: Part.metadata["dsh.decision"] on the parts of the status
+// message of a task that waits for them. The part's text is the question, or why the action is needed.
+message Decision {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_QUESTION = 1;
+    KIND_APPROVAL = 2;
+  }
+  Kind kind = 1;
+  // The answers offered for a question. Any other answer is as good.
+  repeated Option options = 2;
+  // Whether more than one of them can be picked.
+  bool multiple = 3;
+  // The tool that an approval would let run, as dsh names it.
+  string tool = 4;
+
+  message Option {
+    string label = 1;
+    string description = 2;
+  }
+}
+
+// One version of something a lead handed to the person: Artifact.metadata["dsh.deliverable"]. Every version has the same
+// artifact_id.
+message Deliverable {
+  string space_id = 1;
+  // The task that this version came from.
+  string task_id = 2;
+  // From 1.
+  int32 version = 3;
+  google.protobuf.Timestamp delivered_at = 4;
+}
+
+message ListSpacesRequest {}
+
+message ListSpacesResponse {
+  // The default Space first, then the newest first.
+  repeated Space spaces = 1;
+}
+
+message ListDeliverablesRequest {
+  // Only this Space's. Every Space's when empty.
+  string space_id = 1;
+}
+
+message ListDeliverablesResponse {
+  // The latest version of each, the last handed over first.
+  repeated lf.a2a.v1.Artifact deliverables = 1;
+}
+
+// One item of the Sync stream.
+message SyncFrame {
+  oneof payload {
+    // The first frame, once every change from here on will be told.
+    Versions versions = 1;
+    // A task that is new or has changed, whole.
+    lf.a2a.v1.StreamResponse a2a = 2;
+    // A Space that is new or has changed, whole.
+    Space space = 3;
+  }
 }
