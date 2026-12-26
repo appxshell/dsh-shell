@@ -9,10 +9,10 @@ upstream; three places are ours to add.
 
 Decided.
 
-- **A space is a Team-mode root session.** Upstream Team is a root session and all its subagents sharing one
-  persistent task board: items with dependencies, claiming, completion and release, versioned so edits don't overwrite
-  each other. The lead Bot is the root session's preset; member Bots are resumable subagents started from their own
-  presets, named after the Bot, messaging each other by name.
+- **A space that a Bot leads is a Team-mode root session.** Upstream Team is a root session and all its subagents
+  sharing one persistent task board: items with dependencies, claiming, completion and release, versioned so edits don't
+  overwrite each other. The lead Bot is the root session's preset; member Bots are resumable subagents started from
+  their own presets, named after the Bot, messaging each other by name.
 - **@-mentioning a Bot is native.** Upstream lets the interface message a subagent directly, and subagents know that
   other user messages come from the person watching.
 - **A space's folders are those of a workspace.** Since 0.4 a dsh workspace owns an ordered list of folders: sessions
@@ -20,7 +20,7 @@ Decided.
   model about them, and does so again whenever a session loads. Each space gets a workspace of its own, and its root
   session is created in it (proposed 2026-12-26; before, the plugin was to grant the folders itself).
 - **Schedules target only non-delegated sessions.** Upstream schedules target root sessions, never subagents, so
-  schedules belong to the conversation or a space, never to a Bot in a space.
+  schedules belong to a space, never to a Bot in it.
 - **Event triggers exist.** A schedule's source lets a plugin post into the schedule's session when something happens
   (new mail), which is how "sort mail as it arrives" works.
 - **A Bot is an upstream agent preset.** A preset declares tools, instructions and skills and can carry a persona; a
@@ -39,12 +39,11 @@ Decided.
 Decided.
 
 1. **Decisions come only from root sessions.** Upstream auto-rejects approvals for subagents and doesn't let them ask
-   the person; they write the question into their result for their parent. So only a lead Bot raises decisions in a
-   space, and the SuperAgent in the conversation; member Bots pass what needs you to the lead Bot.
+   the person; they write the question into their result for their parent. So only a space's lead raises decisions, the
+   SuperAgent in the default one; member Bots pass what needs you to the lead Bot.
 2. **Across spaces, and the SuperAgent in a space, go through the plugin.** Upstream Team messages travel inside one
-   session tree; spaces, and the conversation and a space, are different trees. @-mentioning a space, the SuperAgent
-   representing you in a space and reporting it in the conversation are all the plugin relaying and reading between
-   sessions.
+   session tree, and every space is a tree of its own. @-mentioning a space, the SuperAgent representing you in a space
+   and reporting it in the default one are all the plugin relaying and reading between sessions.
 3. **Narrowing by repository or account isn't built in.** A subagent's permissions are fixed at start and can't grow,
    and folders follow the space; both are native. "Only repository A" or "use the work account" isn't: either derive a
    preset for the instance or split connector configuration by space. M0 narrows only by folder.
@@ -56,10 +55,10 @@ Decided.
 - A member that stops or fails doesn't release what it holds; the lead Bot takes it back.
 - Each session tree has a concurrency limit (8 active subagents, depth 1), so a space shouldn't have many Bots working
   at once.
-- Team mode is switched per root session; the plugin switches it on when it creates a space.
+- Team mode is switched per root session; the plugin switches it on when it creates a space for a lead Bot.
 - Upstream has no long-term memory plugin; all three memories are ours.
-- The Team mode switch in dsh's own interface is also what new sessions start with (0.4), so the presets of our rooms
-  set it themselves: on in a space, off in the conversation.
+- The Team mode switch in dsh's own interface is also what new sessions start with (0.4), so the presets of our spaces
+  set it themselves: off in the default one, on in every other.
 - `workspace/create` gives back the workspace that is there when one already starts in that folder. For a second space
   on one main folder, the plugin creates the workspace on another folder and then sets its list (tried 2026-12-26).
 - Whatever a space's folders are, dsh lets every agent write in the system's folder for temporary files.
@@ -103,7 +102,7 @@ with a probe plugin, and each capability the design relies on was tried. There w
 call was accepted and the session recorded it"; how a model behaves is still to test.
 
 Everything the design relies on is there; nothing needs to be overturned. Three things go into the design: how the
-server signs in to dsh, how messages carried between rooms are attributed, and where a space's extra folders come from.
+server signs in to dsh, how messages carried between spaces are attributed, and where a space's extra folders come from.
 
 | Capability (used for)                                         | Result                    | How                                                                                                                                                                     |
 | ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,7 +118,7 @@ server signs in to dsh, how messages carried between rooms are attributed, and w
 | The plugin's own storage (roster, memory, deliverable index)  | From docs                 | `ctx.storage`                                                                                                                                                           |
 | Reading sessions and following events (relayed to apps)       | Verified                  | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                         |
 | Decisions only from the SuperAgent or a lead Bot              | From docs                 | Questions and approvals accept only root sessions                                                                                                                       |
-| Schedules on rooms                                            | From docs                 | A schedule targets an existing session, never a member                                                                                                                  |
+| Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                  |
 | Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`server/tests/server/space.rs`)                                    |
 | Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                     |
 | Reading deliverable files                                     | From docs                 | workspace-files `read`, `readBytes`                                                                                                                                     |
@@ -129,8 +128,8 @@ What goes into the design:
 - **Server sign-in**: the server reads the launch token from what the dsh it starts prints, on the desktop and on
   headless Linux alike. For a dsh that is already running, our plugin registers an authentication only the server uses;
   see [server.md](server.md#how-the-server-reaches-dsh). It registers with the service `connection:authentication`.
-- **Message source**: messages the plugin posts into another room can only be marked "user" today. Upstream message
-  sources can be extended, so the plugin defines its own, naming the room and the sender, for lead Bots and the app to
+- **Message source**: messages the plugin posts into another space can only be marked "user" today. Upstream message
+  sources can be extended, so the plugin defines its own, naming the space and the sender, for lead Bots and the app to
   tell them apart. Built for a Bot's result (2026-12-24): a source of our own, with the task in it, is kept in the
   session log and read back after a restart.
 - **Extra folders**: a space's workspace holds them, and dsh grants them on every start and reload.
@@ -156,9 +155,9 @@ March 2026. Upstream lists A2A only as a future way to attach subagents; nothing
 | Agent Card       | An agent's introduction: name, description, skills, capabilities, how to connect | Bots (presets) and the roster                      | Each roster entry is written in the card's fields             |
 | Skill            | A kind of work an agent does, with tags and examples                             | A Bot's specialties                                | Shown as Specialty; Skill stays for upstream skills           |
 | Task             | A piece of work with an id, context, state, history and artifacts                | Task                                               | A2A's states, in plain words in the app                       |
-| Message, Part    | A message made of text, file, link and data parts                                | Messages in rooms                                  | DSH protocol messages use the same parts                      |
+| Message, Part    | A message made of text, file, link and data parts                                | Messages in spaces                                 | DSH protocol messages use the same parts                      |
 | Artifact         | What a task produces, updatable in pieces                                        | Artifacts; the ones handed to you are deliverables | Handing over a new version is an artifact update              |
-| contextId        | Groups related tasks and messages                                                | A room                                             | A room's tasks share one context                              |
+| contextId        | Groups related tasks and messages                                                | A space                                            | A space's tasks share one context                             |
 | referenceTaskIds | A new task referring to earlier ones                                             | Follow-ups and messages between spaces             | References use task ids                                       |
 | Streaming        | Task status and artifact updates, one by one                                     | Events from the server over link                   | The protocol's events come in these two kinds                 |
 | Push             | Calling back the client on change                                                | The push relay                                     | The same idea: a notification is a nudge, details are fetched |
@@ -167,9 +166,9 @@ March 2026. Upstream lists A2A only as a future way to attach subagents; nothing
 answering is a message to the same task); completed → Done; failed → Failed; canceled → Canceled; rejected (the
 agent declines) → Handed back, which DSH adds for a Bot returning work outside its field.
 
-**Where it doesn't fit**: A2A is one client to one remote agent. Group rooms, lead Bots, members and report levels
-aren't in it; nor are memory, schedules, room membership or a preset's capabilities. Bots working together inside one
-dsh keep using upstream Team.
+**Where it doesn't fit**: A2A is one client to one remote agent. Spaces with lead Bots, members and report levels aren't
+in it; nor are memory, schedules or a preset's capabilities. Bots working together inside one dsh keep using upstream
+Team.
 
 Decided (2026-12-21):
 

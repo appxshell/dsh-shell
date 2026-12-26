@@ -18,7 +18,7 @@ created with its first code, not before.
 | link       | appxshell/link (`xshell-link`, `link-core`)   | Embedded in the app (client) and server (host) | Pairing, device identity, presence, direct or relayed connections                                             | Reads the DSH protocol; touches dsh                  |
 | Server     | Rust, one binary                              | Desktop (background process), headless Linux   | Holding or connecting to dsh web, signing in, installing the plugin, relaying calls and events, files, pushes | Runs agents; stores business data                    |
 | dsh        | Upstream, installed by the user, never forked | The server's machine                           | Sessions, models, tools, permissions, accounts and keys, upstream plugins                                     | Is reached by anything but the server; talks to link |
-| dsh plugin | TypeScript, to the upstream plugin rules      | Inside the user's dsh                          | SuperAgent and Bot presets, the Bot roster, rooms, tasks, decisions, deliverables, memory, schedules          | Changes dsh itself                                   |
+| dsh plugin | TypeScript, to the upstream plugin rules      | Inside the user's dsh                          | SuperAgent and Bot presets, the Bot roster, spaces, tasks, decisions, deliverables, memory, schedules         | Changes dsh itself                                   |
 | Push relay | Rust service, run by us                       | Our server                                     | Sending content-free notifications through Apple's and Google's push services                                 | Sees message content; shares code with Link Relay    |
 
 ## Stack
@@ -72,7 +72,7 @@ flowchart LR
 ```
 app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
-  <area>/             one folder per area of the app, named as in the glossary: conversation, spaces, tasks,
+  <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
                       deliverables, bots, settings, pairing
 server/               the server: one Rust binary, desktop and headless Linux alike
   src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
@@ -80,7 +80,7 @@ server/               the server: one Rust binary, desktop and headless Linux al
   tests/server/       the server from outside, and our agents through it, against a real dsh with our plugin and
                       upstream's scripted model
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
-  src/<module>/       protocol entry, roster, rooms, members, tasks, decisions, deliverables, memory, delivery,
+  src/<module>/       protocol entry, roster, spaces, members, tasks, decisions, deliverables, memory, delivery,
                       schedules, sync, sign-in, agent tools
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us

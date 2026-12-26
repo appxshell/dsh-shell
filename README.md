@@ -11,10 +11,10 @@ DSH Shell is built on DeepSeek Harness and is not an official DeepSeek product.
 
 ## What it is
 
-You talk to your SuperAgent. It answers, hands the work to a Bot (a professional role such as Researcher or Writer),
-or opens a Space, a group room where a lead Bot runs a small team and you can step in at any time. You see who is
-working, how far they have got and what came of it; you are asked only when a decision is yours. What they make for
-you (documents, pages, sheets) is kept with every version.
+You talk to your SuperAgent in your default Space. It answers, hands the work to a Bot (a professional role such as
+Researcher or Writer), or opens another Space, where a lead Bot runs a small team and you can step in at any time. You
+see who is working, how far they have got and what came of it; you are asked only when a decision is yours. What they
+make for you (documents, pages, sheets) is kept with every version.
 
 Everything runs on your own computer or Linux server: you install DeepSeek Harness and the DSH Shell server there,
 and the app on your phone, the web and other computers connects to it.
