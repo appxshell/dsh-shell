@@ -226,13 +226,13 @@ impl Lab {
         self.create(dsh, json!({ "cwd": self.work() })).await
     }
 
-    /// The same for a session that our SuperAgent runs.
-    pub async fn conversation(&self, dsh: &Dsh) -> Session {
+    /// The same for the default Space, whose session our SuperAgent runs.
+    pub async fn default_space(&self, dsh: &Dsh) -> Session {
         let request = json!({ "cwd": self.work(), "agentPreset": "dsh-shell-superagent" });
         self.create(dsh, request).await
     }
 
-    /// The same for a Space. It has a workspace of dsh for itself, whose folders it works in: the lab's, then `extra`.
+    /// The same for a Space that a Bot leads. It has a workspace of dsh for itself, whose folders it works in: the lab's, then `extra`.
     pub async fn space(&self, dsh: &Dsh, extra: &[PathBuf]) -> Session {
         let request = json!({ "request": { "path": self.work() } });
         let created = dsh.call("workspace/create", request).await.unwrap();

@@ -5,13 +5,13 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
-import { SPACE, type Space } from "../rooms/spaces.ts";
+import { type BotLedSpace, SPACE } from "../spaces/index.ts";
 import { type Bot, type BotId, BOTS, presetOf } from "./bots.ts";
 import LEAD from "./lead.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
 
-/** The preset of the conversation's session. */
+/** The preset of the default Space's sessions. */
 export const SUPERAGENT_PRESET = "dsh-shell-superagent";
 
 export const name = "dsh-shell:roster";
@@ -49,7 +49,7 @@ function botPreset(id: BotId, bot: Bot): PresetDefinition {
 }
 
 /** The Bot that leads a Space: the same Bot, with what it takes to run the members. */
-function leadPreset({ preset, name: called, about, lead, members }: Space): PresetDefinition {
+function leadPreset({ preset, name: called, about, lead, members }: BotLedSpace): PresetDefinition {
   const { instructions, plugins } = BOTS[lead];
   const [first] = members;
   return {
