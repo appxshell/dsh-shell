@@ -1,0 +1,5 @@
+[
+  { "versions": { "dsh": "v1", "a2a": "1.0" } },
+  { "space": { "id": "space-1", "title": "Trip to Kyoto", "leadBotId": "general", "memberBotIds": ["researcher"] } },
+  { "a2a": { "task": { "id": "task-1", "contextId": "space-1", "status": { "state": "TASK_STATE_WORKING" } } } }
+]

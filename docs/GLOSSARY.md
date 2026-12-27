@@ -95,7 +95,8 @@ _Avoid_: specialty (above)
 ### Work and results
 
 **Task**:
-One piece of work handed out by the lead of a space. You see who is doing it, how far it has got and the result, not the
+One piece of work that the lead of a space hands to a Bot, or does itself with its members because what you asked takes
+more than an answer. You see who is doing it, how far it has got and the result, not the
 reasoning behind it.
 _Avoid_: ticket, job, work item
 
@@ -191,8 +192,8 @@ _Avoid_: mode, trust level
 - The **Default Space** has the **SuperAgent** as its lead and no **Member Bots**: the SuperAgent hands work to any Bot
   of the **Bot roster**. Every other space has a **Lead Bot** and any number of member Bots.
 - A **Bot** can be in many spaces. A space never changes a Bot's domain.
-- A **Task** is done by one **Bot**, belongs to one space, and can raise any number of **Decisions**. A decision can
-  also belong to the default Space itself.
+- A **Task** is done by one **Bot** or the **SuperAgent**, belongs to one space, and can raise any number of
+  **Decisions**. A decision always belongs to a task.
 - A **Task** produces **Artifacts**; the one a lead hands to you becomes a **Deliverable**, and each handover adds a
   **Version**.
 - **Decisions** and **Deliverables** come only from a space's **Lead**. Member Bots pass what they need from you, and

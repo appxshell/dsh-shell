@@ -5,14 +5,17 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
-import { type BotLedSpace, SPACE } from "../spaces/index.ts";
+import { type BotLedSpace, SPACE, SUPERAGENT_PRESET } from "../spaces/index.ts";
 import { type Bot, type BotId, BOTS, presetOf } from "./bots.ts";
 import LEAD from "./lead.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
 
-/** The preset of the default Space's sessions. */
-export const SUPERAGENT_PRESET = "dsh-shell-superagent";
+/** What only a lead has: asking the person, and handing files to them. */
+const FOR_THE_PERSON: PresetDefinition["plugins"] = [
+  { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+  { id: "present", name: "@deepseek-ai/dsh-tool-present" },
+];
 
 export const name = "dsh-shell:roster";
 
@@ -32,7 +35,7 @@ function superAgent(): PresetDefinition {
     description: "Your personal agent: answers, and hands work to Bots",
     plugins: [
       ...basics(SUPERAGENT),
-      { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+      ...FOR_THE_PERSON,
       { id: "dispatch-bot", name: new URL("agent-tools/dispatch-bot.js", import.meta.url).href },
       teamMode(false),
     ],
@@ -59,7 +62,7 @@ function leadPreset({ preset, name: called, about, lead, members }: BotLedSpace)
     plugins: [
       ...basics(`${instructions}\n${LEAD}\nThe members:\n\n${members.map(introduce).join("\n")}\n`),
       ...plugins,
-      { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+      ...FOR_THE_PERSON,
       {
         id: "members",
         name: "@deepseek-ai/dsh-tool-subagent",
@@ -73,7 +76,7 @@ function leadPreset({ preset, name: called, about, lead, members }: BotLedSpace)
 }
 
 function teamMode(enabled: boolean): PresetDefinition["plugins"][number] {
-  return { id: "team-mode", name: new URL("members/team-mode.js", import.meta.url).href, config: { enabled } };
+  return { id: "team-mode", name: new URL("spaces/team-mode.js", import.meta.url).href, config: { enabled } };
 }
 
 function introduce(id: BotId): string {

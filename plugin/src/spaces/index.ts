@@ -1,3 +1,6 @@
+import { type Space, SpaceSchema } from "@appxshell/dsh-protocol/dsh";
+import { create } from "@bufbuild/protobuf";
+
 import type { BotId } from "../roster/bots.ts";
 
 /**
@@ -5,6 +8,9 @@ import type { BotId } from "../roster/bots.ts";
  * Space goes on in.
  */
 export const DEFAULT_SPACE = "default";
+
+/** The preset of the default Space's sessions. */
+export const SUPERAGENT_PRESET = "dsh-shell-superagent";
 
 /** A kind of Space for one ongoing matter, where one Bot leads the others. Every Space but the default one is of such. */
 export interface BotLedSpace {
@@ -28,3 +34,11 @@ export const SPACE: BotLedSpace = {
   lead: "general",
   members: ["researcher", "writer"],
 };
+
+export function defaultSpace(): Space {
+  return create(SpaceSchema, { id: DEFAULT_SPACE });
+}
+
+export function botLedSpace(id: string, title: string): Space {
+  return create(SpaceSchema, { id, title, leadBotId: SPACE.lead, memberBotIds: [...SPACE.members] });
+}

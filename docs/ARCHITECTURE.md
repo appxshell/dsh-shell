@@ -6,9 +6,10 @@ are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [
 hard-to-undo choices were made is in [decisions/](decisions/).
 
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
-two, all inside dsh; the server connects to dsh, signing in through the plugin, and carries nothing yet; the app is a
-shell that builds and starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is
-created with its first code, not before.
+two, all inside dsh, and answers what spaces, tasks, decisions and deliverables there are; the server connects to dsh,
+signing in through the plugin, and reads them; nothing carries them to the app yet, which is a shell that builds and
+starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+code, not before.
 
 ## Parts
 
@@ -80,15 +81,15 @@ server/               the server: one Rust binary, desktop and headless Linux al
   tests/server/       the server from outside, and our agents through it, against a real dsh with our plugin and
                       upstream's scripted model
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
-  src/<module>/       protocol entry, roster, spaces, members, tasks, decisions, deliverables, memory, delivery,
-                      schedules, sync, sign-in, agent tools
+  src/<module>/       protocol entry, records, roster, spaces, tasks, decisions, deliverables, agent tools, sign-in,
+                      memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
 website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/; the pairing page at /pair and
                       the files that name the app to iOS and Android
 tests/                walkthroughs that cross parts: a real dsh, a fake model server, the plugin and the server
 tools/                the repository's own checks (the gate) and what `fix` writes (versions)
-docs/                 GLOSSARY, ARCHITECTURE, design/, decisions/, specs/
+docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, specs/
 ```
 
 - The repository is a Bun workspace (`app`, `plugin`, `protocol`, `website`) beside a Cargo workspace (`server`,

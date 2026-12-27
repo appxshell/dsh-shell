@@ -1,9 +1,12 @@
 //! What M0 is about: a person asks the SuperAgent, it hands the work to a Bot, and the result comes back. In a real dsh
 //! with our plugin, thinking with upstream's scripted model.
 
-use crate::lab::{Lab, Session, texts};
+use crate::{
+    lab::{Lab, Session, texts},
+    protocol::tasks,
+};
 use dsh_protocol::{
-    a2a::{Task, TaskState, part::Content},
+    a2a::{TaskState, part::Content},
     dsh::TaskDetails,
 };
 use serde_json::{Value, json};
@@ -23,25 +26,17 @@ async fn lab(then: &str) -> Lab {
 /// Goes on until the SuperAgent has heard how the work ended and has said what it says to that.
 async fn answered(session: &mut Session) -> Vec<Value> {
     let mut events = Vec::new();
-    while ended(&events).is_none() {
+    while !brought_back(&events) {
         events.extend(session.turn().await);
     }
     events
 }
 
-/// The task as the SuperAgent's log has it from the start of the work.
-fn opened(events: &[Value]) -> Option<Task> {
-    let result = events.iter().find(|event| event["type"] == "tool/result")?;
-    Some(serde_json::from_value(result["data"]["meta"].clone()).unwrap())
-}
-
-/// The same from the message that brings the result.
-fn ended(events: &[Value]) -> Option<Task> {
-    let message = events
+/// Whether the message with the result is among them.
+fn brought_back(events: &[Value]) -> bool {
+    events
         .iter()
-        .find(|event| event["data"]["source"]["kind"] == "dsh-shell-task")?;
-    let task = message["data"]["source"]["task"].clone();
-    Some(serde_json::from_value(task).unwrap())
+        .any(|event| event["data"]["source"]["kind"] == "dsh-shell-task")
 }
 
 fn text(content: Option<&Content>) -> &str {
@@ -59,21 +54,21 @@ async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
     space.say(&dsh, ASK).await;
     let events = answered(&mut space).await;
 
-    let start = opened(&events).unwrap();
-    assert_eq!(start.status.as_ref().unwrap().state(), TaskState::Working);
-    assert_eq!(start.context_id, "default");
-    let details = serde_json::to_value(start.metadata.as_ref().unwrap()).unwrap();
+    let ended = tasks(&dsh).await;
+    let [task] = ended.as_slice() else {
+        panic!("{ended:?}");
+    };
+    assert_eq!(task.context_id, "default");
+    let details = serde_json::to_value(task.metadata.as_ref().unwrap()).unwrap();
     let details: TaskDetails = serde_json::from_value(details["dsh.task"].clone()).unwrap();
     assert_eq!(
         (details.title.as_str(), details.bot_id.as_str()),
         ("Weather on Friday", "researcher")
     );
 
-    let end = ended(&events).unwrap();
-    assert_eq!((&end.id, &end.context_id), (&start.id, &start.context_id));
-    assert_eq!(end.status.as_ref().unwrap().state(), TaskState::Completed);
-    let [artifact] = end.artifacts.as_slice() else {
-        panic!("{end:?}");
+    assert_eq!(task.status.as_ref().unwrap().state(), TaskState::Completed);
+    let [artifact] = task.artifacts.as_slice() else {
+        panic!("{task:?}");
     };
     assert_eq!(text(artifact.parts[0].content.as_ref()), "Rain from noon");
     assert_eq!(
@@ -108,7 +103,8 @@ async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
     // The Space keeps the task when dsh starts again, and goes on.
     let (dsh, _events) = lab.hold().await;
     let mut space = Session::follow(&dsh, &space.id).await;
-    assert_eq!(ended(&space.history), Some(end));
+    assert!(brought_back(&space.history));
+    assert_eq!(tasks(&dsh).await, ended);
     space.say(&dsh, "Thanks").await;
     space.turn().await;
     dsh.stop().await;
@@ -123,12 +119,12 @@ async fn a_bot_that_fails_is_told_as_a_failure() {
     space.say(&dsh, ASK).await;
     let events = answered(&mut space).await;
 
-    let end = ended(&events).unwrap();
-    let status = end.status.unwrap();
+    let task = tasks(&dsh).await.remove(0);
+    let status = task.status.unwrap();
     assert_eq!(status.state(), TaskState::Failed);
     let reason = &status.message.unwrap().parts[0];
     assert!(text(reason.content.as_ref()).contains("400"), "{reason:?}");
-    assert!(end.artifacts.is_empty());
+    assert!(task.artifacts.is_empty());
     assert_eq!(
         texts(&events, "assistant/message").last().unwrap(),
         "Rain from noon"

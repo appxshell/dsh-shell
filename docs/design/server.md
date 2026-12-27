@@ -13,7 +13,7 @@ language and duties are decided; the module design below is proposed.
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity                                                                                                                                                             | `link-core`                             |
 | Device session  | One session per device: version handshake, the `Sync` stream, the last frame the device received                                                                                                                                                                           | Ours                                    |
-| Relay           | Passes a device's method calls to the plugin's Remote methods through an allowlist, and the results back                                                                                                                                                                   | HTTP client                             |
+| Relay           | Passes a device's method calls to the plugin's Remote methods through an allowlist, and the results back. Built: `server/src/relay/`, which also checks the plugin's versions when it opens `Sync`                                                                         | HTTP client                             |
 | dsh connection  | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects. Built: `server/src/dsh/`                                                                                                                      | Child process, HTTP                     |
 | Event bridge    | Subscribes to the plugin's event stream and fans it out to each device's `Sync` stream; in memory only                                                                                                                                                                     | WebSocket client                        |
 | Files           | Reads deliverable files in chunks and sends them on a separate stream                                                                                                                                                                                                      | The plugin's or upstream's file reading |
@@ -59,7 +59,7 @@ language and duties are decided; the module design below is proposed.
 
 ## How the server reaches dsh
 
-Verified 2026-12-26 against dsh 0.4.0-alpha.3 on Linux, by the tests in `server/tests/`:
+Verified 2026-12-26 against dsh 0.4.0-rc.1 on Linux, by the tests in `server/tests/`:
 
 - **Which dsh**: the one that is running with our plugin in it, otherwise one the server starts. The server follows a
   running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin

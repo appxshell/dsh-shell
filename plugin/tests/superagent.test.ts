@@ -3,12 +3,14 @@
 
 import { expect, test } from "bun:test";
 
+import { type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
 import { Context } from "@deepseek-ai/cordis";
 import type { UserMessage } from "@deepseek-ai/dsh-llm";
 import type { SubagentActivationSpec, SubagentResult } from "@deepseek-ai/dsh-subagent";
 import type { ToolDefinition, ToolRunContext } from "@deepseek-ai/dsh-tools";
 
 import * as DispatchBot from "../src/agent-tools/dispatch-bot.ts";
+import { HANDED_WORK } from "../src/tasks/index.ts";
 
 const WORK = { bot: "researcher", title: "Weather on Friday", instructions: "Will it rain in Tokyo on Friday?" };
 
@@ -21,6 +23,8 @@ async function superAgent(result: Promise<SubagentResult>) {
   const live = new Map<string, unknown>([[agent.id, agent]]);
 
   const context = new Context();
+  const told: Task[] = [];
+  context.on(HANDED_WORK, (task) => void told.push(task));
   const warnings: unknown[] = [];
   context.logger.exporter({ export: (message) => warnings.push(message.args[0]) });
   context.provide("agents", live);
@@ -32,26 +36,27 @@ async function superAgent(result: Promise<SubagentResult>) {
 
   const exec = { agent, signal: new AbortController().signal } as unknown as ToolRunContext;
   const dispatch = (args: unknown) => tools[0]?.execute(args, exec);
-  return { dispatch, started, heard, live, warnings };
+  return { dispatch, started, told, heard, live, warnings };
 }
 
 test.each([
-  ["completed", "TASK_STATE_COMPLETED", 'Researcher finished "Weather on Friday".'],
-  ["aborted", "TASK_STATE_CANCELED", 'Researcher was stopped before finishing "Weather on Friday".'],
-  ["refusal", "TASK_STATE_REJECTED", 'Researcher turned down "Weather on Friday".'],
-  ["max-tokens", "TASK_STATE_FAILED", `Researcher couldn't finish "Weather on Friday".`],
-] as const)("a Bot that ends as %s ends its task as %s", async (stopReason, state, account) => {
+  ["completed", TaskState.COMPLETED, 'Researcher finished "Weather on Friday".'],
+  ["aborted", TaskState.CANCELED, 'Researcher was stopped before finishing "Weather on Friday".'],
+  ["refusal", TaskState.REJECTED, 'Researcher turned down "Weather on Friday".'],
+  ["max-tokens", TaskState.FAILED, `Researcher couldn't finish "Weather on Friday".`],
+] as const)("a Bot that ends as %s ends its task as %i", async (stopReason, state, account) => {
   const output = [{ type: "text" as const, text: "Rain from noon." }];
-  const { dispatch, heard } = await superAgent(Promise.resolve({ output, stopReason }));
-  const opened = await dispatch(WORK);
+  const { dispatch, told, heard } = await superAgent(Promise.resolve({ output, stopReason }));
+  expect(await dispatch(WORK)).toBe('Researcher has started on "Weather on Friday".');
   await Bun.sleep(0);
 
-  expect(opened).toMatchObject({ contextId: "default" });
+  const parts = [{ content: { case: "text", value: "Rain from noon." } }];
+  expect(told).toMatchObject([
+    { contextId: "default", status: { state: TaskState.WORKING }, artifacts: [] },
+    { id: told[0]?.id, contextId: "default", status: { state }, artifacts: [{ parts }] },
+  ]);
   expect(heard).toHaveLength(1);
-  expect(heard[0]?.source).toMatchObject({
-    summary: account,
-    task: { ...(opened as object), status: { state }, artifacts: [{ parts: [{ text: "Rain from noon." }] }] },
-  });
+  expect(heard[0]?.source).toMatchObject({ summary: account });
   const [said] = heard[0]?.content ?? [];
   const text = said?.type === "text" ? said.text : "";
   expect(text).toStartWith(`From DSH Shell, not from the person: ${account}`);
@@ -59,20 +64,22 @@ test.each([
 });
 
 test("a result that dsh loses is told as a failure", async () => {
-  const { dispatch, heard } = await superAgent(Promise.reject(new Error("no session")));
+  const { dispatch, told, heard } = await superAgent(Promise.reject(new Error("no session")));
   await dispatch(WORK);
   await Bun.sleep(0);
-  expect(heard[0]?.source).toMatchObject({ task: { status: { state: "TASK_STATE_FAILED" } } });
+  expect(told.at(-1)?.status?.state).toBe(TaskState.FAILED);
+  expect(heard).toHaveLength(1);
 });
 
-test("a SuperAgent that is gone, or has come back as another, hears nothing", async () => {
-  const { dispatch, heard, live, warnings } = await superAgent(
+test("a SuperAgent that is gone, or has come back as another, hears nothing, but its task ends", async () => {
+  const { dispatch, told, heard, live, warnings } = await superAgent(
     Promise.resolve({ output: [], stopReason: "completed" }),
   );
   live.set("session-1", {});
   await dispatch(WORK);
   await Bun.sleep(0);
   expect(heard).toEqual([]);
+  expect(told.at(-1)?.status?.state).toBe(TaskState.COMPLETED);
   expect(warnings).toEqual(['The SuperAgent that asked for "Weather on Friday" is gone, and its result with it']);
 });
 
