@@ -1,0 +1,96 @@
+_version: 2
+
+about:
+  en: "Built on DeepSeek Harness. Not an official DeepSeek product."
+  zh-CN: 基于 DeepSeek Harness 构建，并非 DeepSeek 官方产品。
+  zh-TW: 以 DeepSeek Harness 打造，並非 DeepSeek 官方產品。
+
+servers.title:
+  en: "Servers"
+  zh-CN: 服务器
+  zh-TW: 伺服器
+
+servers.how:
+  en: "Start the DSH Shell server on the computer that has dsh. It shows a pairing link."
+  zh-CN: 在装有 dsh 的电脑上启动 DSH Shell 服务器，它会显示配对链接。
+  zh-TW: 在裝有 dsh 的電腦上啟動 DSH Shell 伺服器，它會顯示配對連結。
+
+spaces.title:
+  en: "Spaces"
+  zh-CN: Space
+  zh-TW: Space
+
+spaces.chat:
+  en: "Chat"
+  zh-CN: 聊天
+  zh-TW: 聊天
+
+spaces.untitled:
+  en: "Untitled"
+  zh-CN: 未命名
+  zh-TW: 未命名
+
+tasks.title:
+  en: "Tasks"
+  zh-CN: 任务
+  zh-TW: 任務
+
+tasks.none:
+  en: "No tasks yet"
+  zh-CN: 还没有任务
+  zh-TW: 還沒有任務
+
+tasks.needs_you:
+  en: "Needs you"
+  zh-CN: 需要你
+  zh-TW: 需要你
+
+tasks.working:
+  en: "Working"
+  zh-CN: 进行中
+  zh-TW: 進行中
+
+tasks.completed:
+  en: "Finished"
+  zh-CN: 已完成
+  zh-TW: 已完成
+
+tasks.failed:
+  en: "Failed"
+  zh-CN: 失败
+  zh-TW: 失敗
+
+tasks.canceled:
+  en: "Stopped"
+  zh-CN: 已停止
+  zh-TW: 已停止
+
+tasks.rejected:
+  en: "Handed back"
+  zh-CN: 已退回
+  zh-TW: 已退回
+
+trouble.dsh_offline:
+  en: "The server is there, but it can't reach dsh. Trying again."
+  zh-CN: 服务器在线，但连不上 dsh，正在重试。
+  zh-TW: 伺服器在線，但連不上 dsh，正在重試。
+
+trouble.no_plugin:
+  en: "The server's dsh doesn't have the DSH Shell plugin. Install it there."
+  zh-CN: 服务器上的 dsh 没有安装 DSH Shell 插件，请在那边安装。
+  zh-TW: 伺服器上的 dsh 沒有安裝 DSH Shell 外掛，請在那邊安裝。
+
+trouble.other_version:
+  en: "This app and the server are of different versions. Update both."
+  zh-CN: 这个应用和服务器的版本对不上，请把两边都更新。
+  zh-TW: 這個應用程式和伺服器的版本對不上，請把兩邊都更新。
+
+trouble.not_paired:
+  en: "The server has removed this device. Join it again with a new link."
+  zh-CN: 服务器已移除这台设备，请用新链接重新加入。
+  zh-TW: 伺服器已移除這部裝置，請用新連結重新加入。
+
+trouble.server_offline:
+  en: "The server can't be reached. Check that the computer is on and the server is running. Trying again."
+  zh-CN: 连不上服务器。请确认电脑已开机、服务器正在运行。正在重试。
+  zh-TW: 連不上伺服器。請確認電腦已開機、伺服器正在執行。正在重試。

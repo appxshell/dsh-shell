@@ -1,7 +1,8 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. It can only be read from so far; what is still to come is in
-[design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the server passes it on.
+[design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the server passes it on
+to paired devices over link.
 
 ## Usage
 
@@ -14,13 +15,12 @@ Search terms: A2A, tasks, needs you, approvals, questions, files, versions, live
 
 ## When not to use
 
-| Need                                               | Use instead                                                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Speak in a space, or answer a decision             | dsh's own web interface, until `SendMessage` [is there](../design/protocol.md#methods-still-to-come) |
-| Open a deliverable's file                          | The file itself, on the server's machine, until `OpenFile` is there                                  |
-| Read what was said in a space                      | dsh's own web interface, until `ListSpaceTimeline` is there                                          |
-| Follow what the members of a space do in detail    | Nothing: the protocol tells only of the lead's task, on purpose                                      |
-| Reach the plugin from outside the server's machine | Nothing yet: carrying the protocol over link is [the next step](../design/plan.md#m0)                |
+| Need                                            | Use instead                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Speak in a space, or answer a decision          | dsh's own web interface, until `SendMessage` [is there](../design/protocol.md#methods-still-to-come) |
+| Open a deliverable's file                       | The file itself, on the server's machine, until `OpenFile` is there                                  |
+| Read what was said in a space                   | dsh's own web interface, until `ListSpaceTimeline` is there                                          |
+| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                                      |
 
 ## API
 
@@ -66,6 +66,34 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 | -------------------- | --------------------------------------------------- |
 | `InvalidParamsError` | The request isn't the message that the method takes |
 | `TaskNotFoundError`  | `GetTask` for a task that isn't there               |
+
+Over link, the server adds its own:
+
+| Name                   | When                                                             |
+| ---------------------- | ---------------------------------------------------------------- |
+| `InvalidRequestError`  | What the device sent isn't a method and a request                |
+| `MethodNotFoundError`  | The server passes on no such method                              |
+| `InternalError`        | dsh or the plugin failed at it                                   |
+| `dshOfflineError`      | The server is there, but dsh isn't                               |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                            |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the server |
+
+### Over link
+
+A device opens one bidirectional stream of the link protocol `xshell/dsh/1` for each call, sends one JSON object, and
+finishes its side:
+
+```json
+{ "method": "ListTasks", "request": { "status": "TASK_STATE_INPUT_REQUIRED" } }
+```
+
+The server answers in lines, each a JSON object that ends with a line break: `{"result": …}` with the method's answer, or
+`{"error": {"name": …, "message": …}}`. The name is one of those above; the message is for a log, not for the person.
+
+- Every method but `Sync` gets one line.
+- `Sync` gets one line for each `SyncFrame`, the first with the versions, until the device closes the stream. When the
+  server loses the plugin, the last line is an error. The device then opens `Sync` again and reads the lists again.
+- In the app, `Connection` (`app/connection/`) does this, and `linked(host)` gives one for a joined server.
 
 ### In the server
 

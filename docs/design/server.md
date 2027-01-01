@@ -11,11 +11,11 @@ language and duties are decided; the module design below is proposed.
 
 | Module          | Does                                                                                                                                                                                                                                                                       | Built on                                |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity                                                                                                                                                             | `link-core`                             |
-| Device session  | One session per device: version handshake, the `Sync` stream, the last frame the device received                                                                                                                                                                           | Ours                                    |
+| link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity. Built: `server/src/link/`, with pairing offered in the terminal                                                                                            | `link-core`                             |
+| Device session  | One session per device: its calls and its `Sync` stream. Built: `server/src/session/`; to come: the last frame the device received                                                                                                                                         | Ours                                    |
 | Relay           | Passes a device's method calls to the plugin's Remote methods through an allowlist, and the results back. Built: `server/src/relay/`, which also checks the plugin's versions when it opens `Sync`                                                                         | HTTP client                             |
 | dsh connection  | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects. Built: `server/src/dsh/`                                                                                                                      | Child process, HTTP                     |
-| Event bridge    | Subscribes to the plugin's event stream and fans it out to each device's `Sync` stream; in memory only                                                                                                                                                                     | WebSocket client                        |
+| Event bridge    | Watches the plugin's event stream for what needs a notification. Each device's `Sync` is a subscription of its own to the plugin, so nothing is fanned out here                                                                                                            | WebSocket client                        |
 | Files           | Reads deliverable files in chunks and sends them on a separate stream                                                                                                                                                                                                      | The plugin's or upstream's file reading |
 | Push            | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                                                                                                      | The push relay                          |
 | Install         | Checks the plugin is present and current; with your yes, calls upstream's install                                                                                                                                                                                          | `installBundle`                         |
@@ -41,10 +41,11 @@ language and duties are decided; the module design below is proposed.
 2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and the
    pairing link it holds. The device scans the code or pastes the link, DSH Shell asks you whether to join, and the
    device joins the trusted list with full control by default. In the first release every paired device can add devices
-   and revoke others. See [Pairing a device](link.md#pairing-a-device).
-3. **A device connects**: it opens a control stream and sends the DSH protocol version, the A2A version and the last
-   sequence it received; the server opens `Sync`, sends the changes since that sequence from the plugin, then live
-   events. If the plugin no longer has changes that old, the device reads everything first.
+   and revoke others. Built so far: the server prints a link to paste when no device has paired, and on each Enter; a QR
+   code waits for the pairing page. See [Pairing a device](link.md#pairing-a-device).
+3. **A device connects**: it opens `Sync`, whose first frame has the versions, reads the lists, and follows the changes
+   (built). To come: it sends the last sequence it received and gets the changes since; if the plugin no longer has
+   changes that old, it reads everything first.
 4. **A call**: the device sends a method and arguments on a request stream; the server checks the allowlist, calls the
    plugin's Remote method, and returns the result. link provides the device's identity; there is no separate sign-in.
 5. **A file**: the device calls `OpenFile`; the server reads it in chunks (256 KB to start) and sends them on a separate
@@ -59,7 +60,8 @@ language and duties are decided; the module design below is proposed.
 
 ## How the server reaches dsh
 
-Verified 2026-12-26 against dsh 0.4.0-rc.1 on Linux, by the tests in `server/tests/`:
+Verified by the tests in `server/tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux and 2026-12-31 against
+0.4.1-alpha.1 on macOS:
 
 - **Which dsh**: the one that is running with our plugin in it, otherwise one the server starts. The server follows a
   running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
@@ -116,7 +118,7 @@ Decided with link (2026-12-22):
    the device list. Revocation deletes them; every start reconciles with the list. link knows when each device was last
    online, so the server doesn't store it.
 
-link's plan (not built yet):
+link's plan (what is built is in link's own reference):
 
 - **Start and stop**: key storage, device list folder, relay address, accepted protocol names, the address of
   DSH's pairing page; stopping tells devices before disconnecting.

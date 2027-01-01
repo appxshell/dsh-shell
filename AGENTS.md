@@ -7,8 +7,8 @@ Before changing anything, load the organization's skills: `bunx skills add appxs
 ## Commands
 
 Needs Bun 1.5 or later, Rust through rustup (`rust-toolchain.toml` picks the version) and the NSH CLI pinned by
-`engines.nsh` in `package.json`. The server's tests also need Node.js 24.22.3 or later in the 24 line in PATH: dsh runs on
-nothing else.
+`engines.nsh` in `package.json`. The server's tests also need Node.js in PATH, 24.22.3 or later in the 24 line or 26.13.1
+or later: dsh runs on nothing else.
 
 - `bun install`: installs dependencies and turns on `.githooks/pre-commit`, which fixes lint and formats staged files on
   every commit. In a new clone run `bun run check` once first: it generates the NSH types that lint needs.
@@ -18,16 +18,17 @@ nothing else.
 - `bun run test`: the tests of every part, TypeScript and Rust. The server's run the real dsh and upstream's scripted model,
   both from `node_modules`, in temporary folders; no key is needed.
 - `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
-  that is running with our plugin in it, or starts the `dsh` in PATH.
+  that is running with our plugin in it, or starts the `dsh` in PATH, and prints a pairing link to paste in the app;
+  Enter prints another. It uses our relay unless given `--no-relay`.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
   default Space is there from then on, in the project DSH Shell; a new session with the Space preset is another Space.
 
 ## Working here
 
 - The plugin holds the SuperAgent, three Bots and one kind of Space, which a Bot leads, and implements the DSH
-  protocol, which can only read so far; the server connects to dsh, signing in through the plugin, and calls the
-  protocol, but nothing reaches an app yet; the app is a shell that builds and starts. What M0 adds, and
-  in which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
+  protocol, which can only read so far; the server connects to dsh, signing in through the plugin, and carries the
+  protocol to paired devices over link; the app pairs and shows spaces and tasks as they change. What M0 adds, and in
+  which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
   ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and server designs. Like the
   architecture, it is English only, and it marks each statement Decided, Proposed or Unverified.
 - Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails

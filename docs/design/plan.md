@@ -28,8 +28,8 @@ release.
 6. **The smallest protocol**: spaces, the default one included, tasks, decisions and deliverables, implemented by the
    plugin and carried by the server over link, with one protocol description generating the Rust and TSX types; tasks,
    messages, artifacts, task states and the two events follow A2A v1.0; an open A2A interface comes later. Built: the
-   part that reads and follows changes, up to the server ([reference](../reference/protocol.md)). Left: carrying it over
-   link to the app, answering a decision, speaking in a space, and opening a file.
+   part that reads and follows changes, from the plugin to the app over link ([reference](../reference/protocol.md)).
+   Left: answering a decision, speaking in a space, and opening a file.
 7. **Interface**: the default Space, other spaces, tasks, decisions and deliverables (documents and pages previewable),
    with ui.xshell components; no reasoning or subagent process.
 8. **Headless Linux once**: the same server on headless Linux with an API key, reached from the desktop app over SSH

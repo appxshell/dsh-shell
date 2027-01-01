@@ -2,11 +2,25 @@
   "version": 2,
   "packages": [
     {
+      "name": "xshell-link",
+      "version": "0.0.0",
+      "source": "git+https://github.com/appxshell/link?rev=73115dd6be16beed223b41c7bd0919d5624f3248",
+      "commit": "73115dd6be16beed223b41c7bd0919d5624f3248",
+      "dir": "github.com/appxshell/link/73115dd6be16beed223b41c7bd0919d5624f3248",
+      "module": "xshell-link",
+      "exports": {
+        "xshell-link/ui": "ui/index.ts"
+      },
+      "dependencies": [
+        "xshell-ui"
+      ]
+    },
+    {
       "name": "xshell-ui",
       "version": "0.0.0",
-      "source": "git+https://github.com/appxshell/ui?rev=a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
-      "commit": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
-      "dir": "github.com/appxshell/ui/a00fb6d2e19d",
+      "source": "git+https://github.com/appxshell/ui?rev=2c6a9d47aca647352f277066089f205e0c67be43",
+      "commit": "2c6a9d47aca647352f277066089f205e0c67be43",
+      "dir": "github.com/appxshell/ui/2c6a9d47aca647352f277066089f205e0c67be43",
       "exports": {
         "xshell-ui": "components/index.ts",
         "xshell-ui/theme": "theme/index.ts",

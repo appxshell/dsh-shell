@@ -24,8 +24,8 @@ and the app on your phone, the web and other computers connects to it.
 Early development. The server finds the dsh that is running on your computer, or starts one, and stays connected to it.
 The dsh plugin lets the server in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
 Bot, the Researcher or the Writer) and brings back the result, and a first other Space, where the General Bot leads the
-other two. The server can read from it which Spaces, tasks, decisions and documents there are; nothing carries them to
-the app yet, which only opens. Until then, you reach all of this in dsh's own web interface.
+other two. The app pairs with the server and shows your Spaces, your tasks and what waits for your decision, as they
+change. You can't speak, decide or open a document in it yet: do that in dsh's own web interface.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the server
@@ -46,12 +46,12 @@ bun install                      # dependencies, and the commit hook
 bun run check                    # format, lint, types and the repository's own rules
 bun run test                     # every part's tests
 nsh run app                      # open the app
-cargo run -p dsh-shell-server    # start the server; it finds or starts your dsh
+cargo run -p dsh-shell-server    # start the server; it finds or starts your dsh, and gives a link to paste in the app
 ```
 
 You need [Bun](https://bun.com) 1.5 or later, [Rust](https://rustup.rs) and the [NSH](https://nsh.dev) CLI; the versions
 are in `package.json` and `rust-toolchain.toml`. The server's tests run a real dsh, which `bun install` brings and which
-needs [Node.js](https://nodejs.org) 24.22.3 or later in the 24 line.
+needs [Node.js](https://nodejs.org) 24.22.3 or later in the 24 line, or 26.13.1 or later.
 
 ## License
 

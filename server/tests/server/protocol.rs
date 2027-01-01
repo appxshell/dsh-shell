@@ -19,11 +19,11 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 
-fn call(tool: &str, arguments: Value) -> Value {
+pub fn call(tool: &str, arguments: Value) -> Value {
     json!({ "sequence": ["tool_call_success"], "toolName": tool, "toolArguments": arguments.to_string() })
 }
 
-fn say(text: &str) -> Value {
+pub fn say(text: &str) -> Value {
     json!({ "sequence": ["success"], "successText": text })
 }
 

@@ -6,18 +6,15 @@
       "font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"PingFang SC\", monospace",
       "scrim": "oklch(0 0 0 / 40%)",
       "radius": "8px",
-      "radius-control": "var(--radius)",
-      "radius-container": "12px",
-      "radius-modal": "14px",
+      "radius-container": "calc(var(--radius) + var(--space-popup))",
+      "radius-modal": "var(--radius-container)",
       "stroke-hairline": "1px",
       "stroke-control": "1px",
-      "button-radius": "var(--radius-control)",
-      "input-radius": "var(--radius-control)",
-      "card-radius": "var(--radius-container)",
-      "popover-radius": "var(--radius-container)",
-      "dialog-radius": "var(--radius-modal)",
+      "button-radius": "var(--radius)",
+      "input-radius": "var(--radius)",
+      "textarea-radius": "var(--input-radius)",
       "focus-ring-width": 2,
-      "press-scale": 0.97,
+      "press-scale": 1.04,
       "control-sm": "24px",
       "control-md": "28px",
       "control-lg": "32px",
@@ -25,10 +22,16 @@
       "icon-md": "16px",
       "icon-lg": "20px",
       "hit-min": "0px",
-      "space-control-x": "8px",
+      "space-control-x": "10px",
+      "space-field-x": "var(--space-control-x)",
+      "space-button-x": "12px",
+      "space-button-icon-x": "10px",
+      "space-row-gap": "2px",
+      "space-part-gap": "4px",
       "space-control-gap": "8px",
-      "space-item-inset": "4px",
-      "space-item-x": "8px",
+      "space-item-x": "calc(var(--space-container) - var(--space-popup))",
+      "space-popup": "4px",
+      "space-menu-x": "calc(var(--space-field-x) - var(--space-popup))",
       "space-container": "12px",
       "space-container-gap": "12px",
       "text-caption": "11px",
@@ -59,15 +62,21 @@
       "card-foreground": "var(--foreground)",
       "popover-foreground": "var(--foreground)",
       "primary-ink": "var(--primary)",
+      "destructive-ink": "var(--destructive)",
       "destructive-foreground": "oklch(1 0 0)",
       "info-foreground": "oklch(1 0 0)",
       "success-foreground": "oklch(1 0 0)",
       "warning-foreground": "oklch(1 0 0)",
       "secondary-foreground": "var(--foreground)",
       "accent-foreground": "var(--foreground)",
+      "accent-active": "color-mix(in oklch, var(--accent) 94%, var(--foreground))",
       "selection": "color-mix(in oklch, var(--primary) 12%, transparent)",
       "line": "var(--border)",
+      "line-strong": "var(--input)",
+      "field": "var(--card)",
+      "groove": "oklch(0.9 0 0)",
       "ring": "oklch(0.556 0 0)",
+      "primary-subtle": "var(--selection)",
       "info-subtle": "color-mix(in oklch, var(--info) 12%, transparent)",
       "success-subtle": "color-mix(in oklch, var(--success) 12%, transparent)",
       "warning-subtle": "color-mix(in oklch, var(--warning) 12%, transparent)",
@@ -86,8 +95,9 @@
       "layer-chrome-border": "var(--line)",
       "layer-modal-border": "var(--border)",
       "layer-float-border": "var(--border)",
-      "glass-tint": "color-mix(in oklch, var(--background) 56%, transparent)",
-      "glass-rim": "oklch(1 0 0 / 0.88)",
+      "glass-bg": "color-mix(in oklch, var(--card) 60%, transparent)",
+      "glass-border": "color-mix(in oklch, var(--foreground) 12%, transparent)",
+      "glass-plate": "color-mix(in oklch, var(--foreground) 11%, transparent)",
       "terminal-bg": "var(--background)",
       "terminal-fg": "var(--foreground)",
       "terminal-cursor": "var(--primary-ink)",
@@ -109,61 +119,67 @@
       "info": "oklch(0.546 0.245 262.881)",
       "success": "oklch(0.508 0.118 165.612)",
       "warning": "oklch(0.555 0.163 48.998)",
-      "terminal-black": "oklch(0.145 0 0)",
-      "terminal-red": "oklch(0.577 0.245 27.325)",
-      "terminal-green": "oklch(0.508 0.118 165.612)",
-      "terminal-yellow": "oklch(0.555 0.163 48.998)",
-      "terminal-blue": "oklch(0.546 0.245 262.881)",
       "terminal-magenta": "oklch(0.52 0.22 320)",
       "terminal-cyan": "oklch(0.52 0.1 205)",
-      "terminal-white": "oklch(0.97 0 0)",
+      "terminal-black": "oklch(0.145 0 89.876)",
+      "terminal-bright-black": "oklch(0.065 0 89.876)",
+      "terminal-red": "oklch(0.5833 0.2388 28.494)",
+      "terminal-bright-red": "oklch(0.5033 0.2388 28.494)",
+      "terminal-green": "oklch(0.5127 0.1098 163.622)",
+      "terminal-bright-green": "oklch(0.4327 0.1098 163.622)",
+      "terminal-yellow": "oklch(0.5561 0.1581 45.332)",
+      "terminal-bright-yellow": "oklch(0.4761 0.1581 45.332)",
+      "terminal-blue": "oklch(0.546 0.245 262.881)",
+      "terminal-bright-blue": "oklch(0.466 0.245 262.881)",
+      "terminal-bright-magenta": "oklch(0.125 0 59.876)",
+      "terminal-bright-cyan": "oklch(0.5064 0.1832 253.419)",
+      "terminal-white": "oklch(1 0 89.876)",
+      "terminal-bright-white": "oklch(0.92 0 89.876)",
       "syntax": {
         "comment": {
-          "color": "oklch(0.52 0 0)",
+          "color": "oklch(0.52 0 89.876)",
           "font_style": "italic"
         },
         "keyword": {
-          "color": "oklch(0.5 0.2 300)"
+          "color": "oklch(0.52 0.22 320)"
         },
         "string": {
-          "color": "oklch(0.508 0.118 165.612)"
+          "color": "oklch(0.5127 0.1098 163.622)"
         },
         "number": {
-          "color": "oklch(0.555 0.163 48.998)"
+          "color": "oklch(0.5561 0.1581 45.331)"
         },
         "title": {
           "color": "oklch(0.546 0.245 262.881)"
         },
         "attribute": {
-          "color": "oklch(0.555 0.163 48.998)"
+          "color": "oklch(0.5561 0.1581 45.331)"
         },
         "type": {
-          "color": "oklch(0.52 0.1 205)"
+          "color": "oklch(0.5252 0.0899 206.403)"
         }
-      },
-      "terminal-bright-black": "oklch(0.065 0 89.876)",
-      "terminal-bright-red": "oklch(0.5033 0.2388 28.494)",
-      "terminal-bright-green": "oklch(0.4327 0.1098 163.622)",
-      "terminal-bright-yellow": "oklch(0.4761 0.1581 45.332)",
-      "terminal-bright-blue": "oklch(0.466 0.245 262.881)",
-      "terminal-bright-magenta": "oklch(0.125 0 59.876)",
-      "terminal-bright-cyan": "oklch(0.5064 0.1832 253.419)",
-      "terminal-bright-white": "oklch(0.92 0 89.876)"
+      }
     },
     "dark": {
       "chrome": "oklch(0.18 0 0)",
       "card-foreground": "var(--foreground)",
       "popover-foreground": "var(--foreground)",
       "primary-ink": "var(--primary)",
+      "destructive-ink": "var(--destructive)",
       "destructive-foreground": "oklch(0.155 0 0)",
-      "info-foreground": "oklch(0.155 0 0)",
-      "success-foreground": "oklch(0.155 0 0)",
-      "warning-foreground": "oklch(0.155 0 0)",
+      "info-foreground": "var(--background)",
+      "success-foreground": "var(--background)",
+      "warning-foreground": "var(--background)",
       "secondary-foreground": "var(--foreground)",
       "accent-foreground": "var(--foreground)",
+      "accent-active": "color-mix(in oklch, var(--accent) 94%, var(--foreground))",
       "selection": "color-mix(in oklch, var(--primary) 20%, transparent)",
       "line": "var(--border)",
+      "line-strong": "var(--input)",
+      "field": "var(--card)",
+      "groove": "oklch(0.32 0 0)",
       "ring": "oklch(0.74 0 0)",
+      "primary-subtle": "var(--selection)",
       "info-subtle": "color-mix(in oklch, var(--info) 20%, transparent)",
       "success-subtle": "color-mix(in oklch, var(--success) 20%, transparent)",
       "warning-subtle": "color-mix(in oklch, var(--warning) 20%, transparent)",
@@ -177,13 +193,14 @@
       "layer-content-bg": "var(--card)",
       "layer-chrome-bg": "var(--chrome)",
       "layer-modal-bg": "oklch(0.238 0 0)",
-      "layer-float-bg": "oklch(0.258 0 0)",
+      "layer-float-bg": "var(--popover)",
       "layer-content-border": "var(--border)",
       "layer-chrome-border": "var(--line)",
       "layer-modal-border": "var(--border)",
       "layer-float-border": "var(--border)",
-      "glass-tint": "color-mix(in oklch, var(--background) 64%, transparent)",
-      "glass-rim": "oklch(1 0 0 / 0.24)",
+      "glass-bg": "color-mix(in oklch, var(--card) 60%, transparent)",
+      "glass-border": "color-mix(in oklch, var(--foreground) 12%, transparent)",
+      "glass-plate": "color-mix(in oklch, var(--foreground) 22%, transparent)",
       "terminal-bg": "var(--background)",
       "terminal-fg": "var(--foreground)",
       "terminal-cursor": "var(--primary-ink)",
@@ -205,46 +222,46 @@
       "info": "oklch(0.707 0.165 254.624)",
       "success": "oklch(0.765 0.177 163.223)",
       "warning": "oklch(0.828 0.189 84.429)",
-      "terminal-black": "oklch(0.145 0 0)",
-      "terminal-red": "oklch(0.704 0.191 22.216)",
-      "terminal-green": "oklch(0.765 0.177 163.223)",
-      "terminal-yellow": "oklch(0.828 0.189 84.429)",
-      "terminal-blue": "oklch(0.707 0.165 254.624)",
       "terminal-magenta": "oklch(0.72 0.18 320)",
       "terminal-cyan": "oklch(0.78 0.12 205)",
-      "terminal-white": "oklch(0.985 0 0)",
+      "terminal-black": "oklch(0.155 0 89.876)",
+      "terminal-bright-black": "oklch(0.275 0 89.876)",
+      "terminal-red": "oklch(0.7019 0.1895 22.16)",
+      "terminal-bright-red": "oklch(0.8219 0.1895 22.16)",
+      "terminal-green": "oklch(0.7696 0.1692 161.854)",
+      "terminal-bright-green": "oklch(0.8896 0.1692 161.854)",
+      "terminal-yellow": "oklch(0.8299 0.1713 81.268)",
+      "terminal-bright-yellow": "oklch(0.9499 0.1713 81.268)",
+      "terminal-blue": "oklch(0.704 0.1584 253.493)",
+      "terminal-bright-blue": "oklch(0.824 0.1584 253.493)",
+      "terminal-bright-magenta": "oklch(1 0 59.876)",
+      "terminal-bright-cyan": "oklch(0.835 0.1396 228.122)",
+      "terminal-white": "oklch(0.96 0 89.876)",
+      "terminal-bright-white": "oklch(1 0 89.876)",
       "syntax": {
         "comment": {
-          "color": "oklch(0.708 0 0)",
+          "color": "oklch(0.74 0 89.876)",
           "font_style": "italic"
         },
         "keyword": {
-          "color": "oklch(0.75 0.15 300)"
+          "color": "oklch(0.72 0.18 320)"
         },
         "string": {
-          "color": "oklch(0.765 0.177 163.223)"
+          "color": "oklch(0.7696 0.1692 161.848)"
         },
         "number": {
-          "color": "oklch(0.828 0.189 84.429)"
+          "color": "oklch(0.8299 0.1713 81.274)"
         },
         "title": {
-          "color": "oklch(0.707 0.165 254.624)"
+          "color": "oklch(0.704 0.1584 253.488)"
         },
         "attribute": {
-          "color": "oklch(0.828 0.189 84.429)"
+          "color": "oklch(0.8299 0.1713 81.274)"
         },
         "type": {
           "color": "oklch(0.78 0.12 205)"
         }
-      },
-      "terminal-bright-black": "oklch(0.275 0 89.876)",
-      "terminal-bright-red": "oklch(0.8219 0.1895 22.16)",
-      "terminal-bright-green": "oklch(0.8896 0.1692 161.854)",
-      "terminal-bright-yellow": "oklch(0.9499 0.1713 81.268)",
-      "terminal-bright-blue": "oklch(0.824 0.1584 253.493)",
-      "terminal-bright-magenta": "oklch(1 0 59.876)",
-      "terminal-bright-cyan": "oklch(0.835 0.1396 228.122)",
-      "terminal-bright-white": "oklch(1 0 89.876)"
+      }
     }
   }
 }

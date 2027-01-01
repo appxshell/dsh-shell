@@ -3,7 +3,7 @@
   "id": "app.xshell.dsh",
   "version": "0.0.0",
   "build": 1,
-  "nsh": ">=0.11.0",
+  "nsh": ">=0.12.0",
   "appearance": "system",
   "theme": "theme.json",
   "window": {
@@ -12,6 +12,8 @@
     "minSize": { "width": 720, "height": 480 }
   },
   "dependencies": {
-    "xshell-ui": { "github": "appxshell/ui", "rev": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822" }
-  }
+    "xshell-link": { "github": "appxshell/link", "rev": "73115dd6be16beed223b41c7bd0919d5624f3248" },
+    "xshell-ui": { "github": "appxshell/ui", "rev": "2c6a9d47aca647352f277066089f205e0c67be43" }
+  },
+  "locales": ["zh-CN", "zh-TW"]
 }

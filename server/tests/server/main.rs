@@ -2,6 +2,7 @@
 
 mod dsh;
 mod lab;
+mod link;
 mod process;
 mod protocol;
 mod space;

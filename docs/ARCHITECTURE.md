@@ -7,8 +7,8 @@ hard-to-undo choices were made is in [decisions/](decisions/).
 
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
 two, all inside dsh, and answers what spaces, tasks, decisions and deliverables there are; the server connects to dsh,
-signing in through the plugin, and reads them; nothing carries them to the app yet, which is a shell that builds and
-starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+signing in through the plugin, and carries the answers over link to the devices paired with it; the app pairs, and shows
+the spaces and tasks as they change. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
 code, not before.
 
 ## Parts
@@ -74,9 +74,11 @@ flowchart LR
 app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
-                      deliverables, bots, settings, pairing
+                      deliverables, bots, settings; and `home/`, what a joined server shows first, and
+                      `connection/`, how the app reaches a server
+  locales/            what the app says, in each language
 server/               the server: one Rust binary, desktop and headless Linux alike
-  src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
+  src/<module>/       one module per duty: link host (`link/`), device session (`session/`), relay, dsh connection (`dsh/`), event bridge,
                       files, push, install, local control, config
   tests/server/       the server from outside, and our agents through it, against a real dsh with our plugin and
                       upstream's scripted model
@@ -121,7 +123,7 @@ _Adapters_: DeepSeek, upstream's `dsh-llm-mock-server`, which replies from a scr
 **Push provider** (`push-relay/`): where a notification goes
 _Adapters_: Apple Push Notification service, Firebase Cloud Messaging
 
-**Server connection** (`app/`): how the app reaches a server
+**Server connection** (`app/connection/`): how the app reaches a server
 _Adapters_: link client, an in-process fake for the app's own tests
 
 ## Status

@@ -132,6 +132,7 @@ impl Dsh {
         let http = Client::builder()
             .no_proxy()
             .redirect(Policy::none())
+            .tls_backend_preconfigured(no_tls())
             .build()?;
         let source = match source {
             DshSource::Hold(command) => DshSource::Hold(process::serve_locally(command)),
@@ -211,6 +212,21 @@ impl Dsh {
     fn next_id(&self) -> u64 {
         self.last_id.fetch_add(1, Ordering::Relaxed) + 1
     }
+}
+
+/// dsh answers in plain HTTP on this computer, so no certificate is good. reqwest has to be told, since link's own use of
+/// it turns TLS on for everyone, without the cryptography that it then asks for.
+#[expect(
+    deprecated,
+    reason = "what ring lacks is for connections over TLS, and this makes none"
+)]
+fn no_tls() -> rustls::ClientConfig {
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .expect("ring has the default versions")
+        .with_root_certificates(rustls::RootCertStore::empty())
+        .with_no_client_auth()
 }
 
 impl Connection {
