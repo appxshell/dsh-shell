@@ -3,7 +3,8 @@
 What dsh already provides, what the plugin adds, and what was checked against a running dsh. Compared with
 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) at 0.3.0-rc.4 (master on
 2026-12-17), and again at 0.4.0-alpha.3 and at 0.4.0-rc.1, which has the same code (2026-12-26): team, subagent,
-presets, schedule, approval and sandbox. Most of the domain model sits directly on upstream; three places are ours to add.
+presets, schedule, approval and sandbox. At 0.4.1-alpha.1 (2026-12-31) only what the plugin and the server use was
+checked, by their tests. Most of the domain model sits directly on upstream; three places are ours to add.
 
 ## What maps directly
 
@@ -72,6 +73,9 @@ Decided.
   for it.
 - dsh says when an agent starts and stops waiting for an approval or an answer: `agent/paused` and `agent/resumed`
   (0.4, from source).
+- A new session starts in upstream's Agent Mode (0.4.1): the model has one tool, `run_code`, and calls the others from
+  the program it writes. Our presets bring `dsh-tool-registry-native`, with which the model calls each tool itself, so
+  Spaces and Bots don't change.
 - That a member has ended is put to its lead before `subagent/end` is told, so a lead never looks idle in between.
 - dsh reads the names of a Remote method's parameters from its source, and can't from what Bun makes of a method with
   a decorator. The plugin applies upstream's `Remote` to its methods by hand (`plugin/src/protocol/`).

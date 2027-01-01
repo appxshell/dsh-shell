@@ -136,7 +136,12 @@ async fn a_running_dsh_is_found_shared_and_left_running() {
         .call("session/list", json!({ "_request": {} }))
         .await
         .unwrap();
-    assert_eq!(sessions["items"][0]["sessionId"], session.id);
+    // The plugin makes the default Space's session meanwhile, so ours isn't always the latest.
+    let mut listed = sessions["items"].as_array().unwrap().iter();
+    assert!(
+        listed.any(|listed| listed["sessionId"] == session.id),
+        "{sessions}"
+    );
     let mut session = Session::follow(&second, &session.id).await;
     assert_eq!(texts(&session.history, "assistant/message"), ["Hello"]);
     session.say(&second, "And again").await;

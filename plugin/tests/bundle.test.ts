@@ -19,6 +19,6 @@ test("the built plugin loads in upstream's plugin runtime and says which protoco
   const lines: unknown[] = [];
   context.logger.exporter({ export: (message) => lines.push(message.args) });
 
-  await context.plugin(plugin);
+  await context.use(plugin);
   expect(lines).toEqual([[`DSH Shell plugin ${manifest.version} loaded (DSH protocol v1)`]]);
 });

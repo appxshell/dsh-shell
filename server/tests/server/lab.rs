@@ -1,5 +1,5 @@
 //! A real dsh in a folder of its own, with our plugin in it, thinking with upstream's scripted model. The last two come
-//! from `bun install`; dsh needs Node.js 24 as well. Nothing here reads or writes the dsh of whoever runs the tests.
+//! from `bun install`; dsh needs Node.js as well. Nothing here reads or writes the dsh of whoever runs the tests.
 
 use std::{
     env, fs,
@@ -21,6 +21,10 @@ use tokio::{
 
 /// Longer than anything here takes, so that a wait that never ends fails its test.
 pub const PATIENCE: Duration = Duration::from_secs(60);
+
+/// What a session that isn't a Space runs on. dsh's own default has the model write a program that calls the tools; here,
+/// as in our presets, the model calls them itself.
+const PRESET: &str = "lab";
 
 pub struct Lab {
     folder: TempDir,
@@ -104,6 +108,14 @@ impl Lab {
         let mut patch = vec![
             json!({ "id": "session-title-llm", "disabled": true }),
             json!({ "insert": [{ "id": "dsh-shell", "name": *PLUGIN }] }),
+            json!({ "insert": [{ "id": "preset-lab", "name": "@deepseek-ai/dsh-agent-preset", "config": {
+                "id": PRESET,
+                "plugins": [
+                    { "id": "tools", "name": "@deepseek-ai/dsh-tool-registry-native" },
+                    { "id": "bash", "name": "@deepseek-ai/dsh-tool-bash" },
+                    { "id": "ask", "name": "@deepseek-ai/dsh-tool-ask-user" },
+                ],
+            } }] }),
         ];
         patch.extend_from_slice(more);
         fs::write(self.outside("test.yml"), Value::from(patch).to_string()).unwrap();
@@ -235,7 +247,8 @@ impl Lab {
 
     /// Creates a session in the lab's folder and follows it from the start.
     pub async fn session(&self, dsh: &Dsh) -> Session {
-        self.create(dsh, json!({ "cwd": self.work() })).await
+        self.create(dsh, json!({ "cwd": self.work(), "agentPreset": PRESET }))
+            .await
     }
 
     /// Follows the default Space, which our plugin makes and our SuperAgent runs.
@@ -379,7 +392,7 @@ impl Session {
             "content": [{ "type": "text", "text": text }],
         } });
         let accepted = dsh.call("session/prompt", request).await.unwrap();
-        assert_eq!(accepted, json!({ "accepted": true }));
+        assert_eq!(accepted["accepted"], true);
     }
 
     pub async fn next(&mut self) -> Option<Result<Value, DshError>> {
