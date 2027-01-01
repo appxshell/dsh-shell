@@ -11,7 +11,8 @@ SuperAgent and Bots can all post, run by one lead Bot. A Bot keeps an agent in o
 profession. Business data lives in dsh (session logs and our plugin's storage); the server stores none, and the app only
 caches.
 
-Everything on this page is decided (2026-12-21 and 2026-12-22; that everything is a space, 2026-12-26) unless marked.
+Everything on this page is decided (2026-12-21 and 2026-12-22; that everything is a space, 2026-12-26; that leading is a
+capability, 2027-01-01) unless marked.
 
 ## Entity relationships
 
@@ -177,6 +178,10 @@ can only narrow its reach (which repository, which folder, read only).
 
 - **Names**: preset in code, docs and upstream work; Bot in the app. A Bot is an upstream agent preset (persona,
   instructions, tools, skills) plus our roster entry and its memory.
+- **Leading is a capability of the preset, not another Bot**: a Bot has one preset, and the same one leads one space and is a
+  member of another. It is on in a space's root session, where it brings the instructions and tools for leading, and off
+  in a subagent. The SuperAgent's preset has it too. A space keeps its lead, because upstream fixes a session's preset at
+  its first turn; another lead means another space.
 - **The preset brings its own**: MCP servers, connectors and tools on the preset set what the Bot reaches by default;
   a space can add more.
 - **A Bot in a space is an instance of the preset**: the space gives it resources and scope (which repository,

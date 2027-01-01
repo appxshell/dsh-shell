@@ -106,14 +106,19 @@ presets, but a roster change would need a configuration reload, so the SuperAgen
 
 - Every agent of ours has only its own instructions as its system prompt (upstream's persona, `complete`), because dsh
   otherwise adds what a coding agent needs to know about dsh. It also has the time and upstream's compaction.
-- Our tools are plugin rows in the SuperAgent's and lead Bots' presets, each a file of our package given by its
+- Our tools come with the plugin for leading, a row in every preset and a file of our package given by its
   address.
 - Each Bot is an upstream preset made of upstream plugin rows: persona (what it covers, how it works), tool allowlist,
   skills, connectors.
-- A Bot's instructions say what its field is. Whether it leads or is handed work is a text of its own, put after them:
-  the same Bot can do both.
-- The SuperAgent's and lead Bots' presets also carry our tools; member Bots don't, using only upstream's.
-- A lead's preset lists its members, both in the instructions and as the only presets its subagent tool takes. Upstream's
+- A Bot's instructions say what its field is. How to lead, and how to be handed work, is said apart from that.
+- **Leading is a plugin of ours in every Bot's preset** (decided 2027-01-01, [why](domain.md#presets-bots-and-capabilities)).
+  In a space's root session it gives that one agent the instructions for leading, our tools, Team mode, and upstream's for
+  asking you, for `present` and for starting members; in a subagent it gives only how to work for a lead. Upstream can
+  register tools and instructions for one agent. The SuperAgent, leading the default Space, gets `dispatch_bot` in place of Team
+  mode and members. That it happens before the first turn is unverified. Built so far:
+  the lead of the one kind of space has a preset of its own, `dsh-shell-space`, which goes.
+- Our tools are only for who leads, the SuperAgent included; members use only upstream's.
+- A lead is told its members, both in the instructions and as the only presets its subagent tool takes. Upstream's
   notes on Team and on subagents don't reach our agents, whose instructions are the whole system prompt, so the lead's
   say how to use the task board.
 - A space adds capabilities: the skills, MCP servers and connectors in its settings, its folders (connected GitHub
