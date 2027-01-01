@@ -7,6 +7,7 @@ use std::{
     path::PathBuf,
     pin::pin,
     process::ExitCode,
+    sync::Arc,
     thread,
 };
 
@@ -18,8 +19,8 @@ use dsh_shell_server::{
     relay, session,
 };
 use futures_util::{StreamExt, stream::FuturesUnordered};
-use link_core::{Host, iroh::RelayUrl};
 use tokio::{process::Command, sync::mpsc};
+use xshell_link_rust::{Host, iroh::RelayUrl};
 
 /// npm installs commands as `.cmd` files on Windows.
 const DSH: &str = if cfg!(windows) { "dsh.cmd" } else { "dsh" };
@@ -42,7 +43,7 @@ struct Args {
     #[arg(long)]
     name: Option<String>,
 
-    /// Show a pairing link at start even if a device has already paired.
+    /// Show a pairing code at start even if a device has already paired.
     #[arg(long)]
     pair: bool,
 
@@ -108,13 +109,14 @@ async fn run(args: Args) -> Result<(), String> {
         stop = &mut stop => return stop,
         opened = open => opened.map_err(|error| error.to_string())?,
     };
+    let dsh = Arc::new(dsh);
     greet(&dsh).await;
 
     let ended = match link::start(options).await {
         Ok(host) => {
+            host.serve(session::service(Arc::clone(&dsh)));
             let ended = tokio::select! {
                 stop = stop => stop,
-                () = session::serve(&host, &dsh) => Err("link ended".into()),
                 () = pair(&host, args.pair) => unreachable!("it waits for the next Enter"),
                 () = watch(&dsh, events) => Err("the connection to dsh ended".into()),
             };

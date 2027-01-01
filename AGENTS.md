@@ -18,7 +18,7 @@ or later: dsh runs on nothing else.
 - `bun run test`: the tests of every part, TypeScript and Rust. The server's run the real dsh and upstream's scripted model,
   both from `node_modules`, in temporary folders; no key is needed.
 - `nsh run app`: opens the app. `cargo run -p dsh-shell-server`: starts the server, which connects to the dsh
-  that is running with our plugin in it, or starts the `dsh` in PATH, and prints a pairing link to paste in the app;
+  that is running with our plugin in it, or starts the `dsh` in PATH, and shows a pairing code to scan or paste in the app;
   Enter prints another. It uses our relay unless given `--no-relay`.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
   default Space is there from then on, in the project DSH Shell; a new session with the Space preset is another Space.
@@ -33,7 +33,7 @@ or later: dsh runs on nothing else.
   architecture, it is English only, and it marks each statement Decided, Proposed or Unverified.
 - Code goes where `docs/ARCHITECTURE.md` `## Layout` says. Each folder is created with its first code; the gate fails
   on one that isn't listed there.
-- It depends on appxshell/ui (components) and appxshell/link (`xshell-link` in the app, `link-core` in the server). A
+- It depends on appxshell/ui (components) and appxshell/link (`xshell-link-nsh` in the app, `xshell-link-rust` in the server). A
   need or a boundary question with link is raised with link, not solved here.
 
 ## Constraints

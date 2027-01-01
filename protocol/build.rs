@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=proto");
 
     let mut files = protox::compile(["a2a.proto", "dsh.proto"], ["proto"])?;
-    // Google's API annotations describe A2A's HTTP routes, which DSH doesn't use.
+    // Google's API annotations describe A2A's HTTP routes, which nothing is generated from: the server writes its own.
     files.file.retain(|file| file.package() != "google.api");
 
     // Proto JSON is what goes on the wire: field names in camelCase, enums by name.

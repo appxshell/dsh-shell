@@ -13,21 +13,21 @@ code, not before.
 
 ## Parts
 
-| Part       | Written in                                    | Runs on                                        | Owns                                                                                                          | Never                                                |
-| ---------- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| App        | NSH, TSX; components from ui.xshell           | Phone, web, every computer                     | Every screen; speaks only the DSH protocol                                                                    | Talks to dsh; keeps conversations or model keys      |
-| link       | appxshell/link (`xshell-link`, `link-core`)   | Embedded in the app (client) and server (host) | Pairing, device identity, presence, direct or relayed connections                                             | Reads the DSH protocol; touches dsh                  |
-| Server     | Rust, one binary                              | Desktop (background process), headless Linux   | Holding or connecting to dsh web, signing in, installing the plugin, relaying calls and events, files, pushes | Runs agents; stores business data                    |
-| dsh        | Upstream, installed by the user, never forked | The server's machine                           | Sessions, models, tools, permissions, accounts and keys, upstream plugins                                     | Is reached by anything but the server; talks to link |
-| dsh plugin | TypeScript, to the upstream plugin rules      | Inside the user's dsh                          | SuperAgent and Bot presets, the Bot roster, spaces, tasks, decisions, deliverables, memory, schedules         | Changes dsh itself                                   |
-| Push relay | Rust service, run by us                       | Our server                                     | Sending content-free notifications through Apple's and Google's push services                                 | Sees message content; shares code with Link Relay    |
+| Part       | Written in                                             | Runs on                                        | Owns                                                                                                          | Never                                                |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| App        | NSH, TSX; components from ui.xshell                    | Phone, web, every computer                     | Every screen; speaks only the DSH protocol                                                                    | Talks to dsh; keeps conversations or model keys      |
+| link       | appxshell/link (`xshell-link-nsh`, `xshell-link-rust`) | Embedded in the app (client) and server (host) | Pairing, device identity, presence, direct or relayed connections                                             | Reads the DSH protocol; touches dsh                  |
+| Server     | Rust, one binary                                       | Desktop (background process), headless Linux   | Holding or connecting to dsh web, signing in, installing the plugin, relaying calls and events, files, pushes | Runs agents; stores business data                    |
+| dsh        | Upstream, installed by the user, never forked          | The server's machine                           | Sessions, models, tools, permissions, accounts and keys, upstream plugins                                     | Is reached by anything but the server; talks to link |
+| dsh plugin | TypeScript, to the upstream plugin rules               | Inside the user's dsh                          | SuperAgent and Bot presets, the Bot roster, spaces, tasks, decisions, deliverables, memory, schedules         | Changes dsh itself                                   |
+| Push relay | Rust service, run by us                                | Our server                                     | Sending content-free notifications through Apple's and Google's push services                                 | Sees message content; shares code with Link Relay    |
 
 ## Stack
 
 **App**: one NSH app in TSX for every target; Rust only as nshm crates in `app/ext/` where TSX should not do the work
 _Avoid_: React and DOM APIs, components of our own that belong in ui.xshell, a second app per platform
 
-**Server**: Rust on tokio; `link-core` compiled in as the link host; HTTP and WebSocket clients for dsh web
+**Server**: Rust on tokio; `xshell-link-rust` compiled in as the link host; axum for what it answers; HTTP and WebSocket clients for dsh web
 _Avoid_: Node.js, a headless NSH process, a second program for link
 
 **dsh access**: dsh web's API over the local loopback, through our plugin's Remote methods
@@ -38,8 +38,8 @@ _Avoid_: agent logic or a datastore in the server
 
 **Protocol**: protobuf on the A2A v1.0 data model (`lf.a2a.v1`), with DSH's own extensions; prost and pbjson for Rust,
 generated by `build.rs` on every build; Buf and protobuf-es for TypeScript, generated into `protocol/gen/`; proto JSON
-on the wire; carried on link's streams
-_Avoid_: a protocol that renames A2A's types or states; HTTP or a second transport beside link
+on the wire; HTTP requests that link carries, by A2A's own paths
+_Avoid_: a protocol that renames A2A's types or states; a port of our own or a second transport beside link
 
 **Notifications**: our push relay, content-free; details fetched over link
 _Avoid_: push credentials in the server; content in a notification
@@ -74,8 +74,9 @@ flowchart LR
 app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
-                      deliverables, bots, settings; and `home/`, what a joined server shows first, and
-                      `connection/`, how the app reaches a server
+                      deliverables, bots, settings; and `home/`, what a joined server shows first,
+                      `connection/`, how the app reaches a server, and `computers/`, pairing with a computer and the
+                      list of them
   locales/            what the app says, in each language
 server/               the server: one Rust binary, desktop and headless Linux alike
   src/<module>/       one module per duty: link host (`link/`), device session (`session/`), relay, dsh connection (`dsh/`), event bridge,
@@ -87,8 +88,7 @@ plugin/               the dsh plugin, published as an npm package carrying a dsh
                       memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
-website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/; the pairing page at /pair and
-                      the files that name the app to iOS and Android
+website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/
 tests/                walkthroughs that cross parts: a real dsh, a fake model server, the plugin and the server
 tools/                the repository's own checks (the gate) and what `fix` writes (versions)
 docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, specs/

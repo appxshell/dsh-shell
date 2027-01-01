@@ -1,6 +1,8 @@
 # 0011 The pairing page is dsh.xshell.app/pair
 
-2026-12-24. Accepted.
+2026-12-24. Superseded on 2027-01-01 by link's
+[0023](https://github.com/appxshell/link/blob/main/docs/decisions/0023-one-pairing-code.md): a pairing code is scanned or
+pasted inside the app, so no page and no site that names the app are needed.
 
 ## Context
 

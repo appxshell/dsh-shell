@@ -11,7 +11,7 @@ language and duties are decided; the module design below is proposed.
 
 | Module          | Does                                                                                                                                                                                                                                                                       | Built on                                |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity. Built: `server/src/link/`, with pairing offered in the terminal                                                                                            | `link-core`                             |
+| link host       | Identity key, trusted devices, pairing, accepting connections; every stream carries the peer device's identity. Built: `server/src/link/`, with a pairing code shown in the terminal                                                                                       | `xshell-link-rust`                      |
 | Device session  | One session per device: its calls and its `Sync` stream. Built: `server/src/session/`; to come: the last frame the device received                                                                                                                                         | Ours                                    |
 | Relay           | Passes a device's method calls to the plugin's Remote methods through an allowlist, and the results back. Built: `server/src/relay/`, which also checks the plugin's versions when it opens `Sync`                                                                         | HTTP client                             |
 | dsh connection  | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects. Built: `server/src/dsh/`                                                                                                                      | Child process, HTTP                     |
@@ -30,7 +30,7 @@ language and duties are decided; the module design below is proposed.
 - **Headless Linux**: a systemd user service; otherwise the same. The identity key is stored as link decides (below).
   A future Docker image keeps link's folder on a persistent volume, or every device must pair again after the
   container is rebuilt.
-- **Rust crates**: tokio (iroh, under `link-core`, uses it too); reqwest for dsh web's HTTP API; tokio-tungstenite for
+- **Rust crates**: tokio (iroh, under `xshell-link-rust`, uses it too); axum for the requests that link carries; reqwest for dsh web's HTTP API; tokio-tungstenite for
   the event stream's WebSocket; prost for the protocol types, with its serde companion for proto JSON.
 
 ## Key flows
@@ -38,16 +38,15 @@ language and duties are decided; the module design below is proposed.
 1. **Start**: read the config, connect to the dsh web that is running or start one, sign in (see [How the server
    reaches dsh](#how-the-server-reaches-dsh)), check the plugin version, start the link host, ready. If the plugin is missing or outdated, wait in "needs install" until a
    device connects to ask you.
-2. **Pair**: run the pair command in a Linux terminal or tap Pair in the desktop app; link shows a QR code and the
-   pairing link it holds. The device scans the code or pastes the link, DSH Shell asks you whether to join, and the
-   device joins the trusted list with full control by default. In the first release every paired device can add devices
-   and revoke others. Built so far: the server prints a link to paste when no device has paired, and on each Enter; a QR
-   code waits for the pairing page. See [Pairing a device](link.md#pairing-a-device).
+2. **Pair**: the server shows a pairing code in the terminal, as a QR code and as text, when no device has paired and on
+   each Enter (built); in the desktop app, tap Pair (to come). The device scans or pastes the code in DSH Shell and joins
+   the trusted list with full control by default. In the first release every paired device can add devices and revoke
+   others. See [Pairing a device](link.md#pairing-a-device).
 3. **A device connects**: it opens `Sync`, whose first frame has the versions, reads the lists, and follows the changes
    (built). To come: it sends the last sequence it received and gets the changes since; if the plugin no longer has
    changes that old, it reads everything first.
-4. **A call**: the device sends a method and arguments on a request stream; the server checks the allowlist, calls the
-   plugin's Remote method, and returns the result. link provides the device's identity; there is no separate sign-in.
+4. **A call**: the device sends an HTTP request over link; the server has a path for each method it lets through, calls the
+   plugin's Remote method, and returns the result (built). link provides the device's identity; there is no separate sign-in.
 5. **A file**: the device calls `OpenFile`; the server reads it in chunks (256 KB to start) and sends them on a separate
    stream; the device checks the checksum. File streams have lower priority than `Sync`, with at most one or two at a
    time per device.
@@ -55,7 +54,7 @@ language and duties are decided; the module design below is proposed.
    a token, saying only that something needs you and which space; the device fetches the details over link.
 7. **dsh drops**: the server tells devices that it is online but dsh isn't; apps become read-only; the server
    reconnects or restarts dsh, then sends what was missed.
-8. **A device is revoked**: `link-core` reports it; the server closes that device's streams and deletes its permissions
+8. **A device is revoked**: `xshell-link-rust` reports it; the server closes that device's streams and deletes its permissions
    and push token. On every start the server also checks link's device list and clears devices no longer on it.
 
 ## How the server reaches dsh
@@ -109,21 +108,20 @@ Whoever has the secret has all of dsh, as with the launch token. Why it works th
 
 Decided with link (2026-12-22):
 
-1. **Who manages devices**: in the first release, every paired device can add devices and revoke others. `link-core`
+1. **Who manages devices**: in the first release, every paired device can add devices and revoke others. `xshell-link-rust`
    leaves a callback so the server can refuse by permission later.
 2. **The key on headless Linux**: the system keychain when there is one; otherwise a plaintext file only its user can
    read (folder 700, file 600; the host refuses to start when they are looser); or read from a systemd credential or a
    Docker secret. Encrypted storage comes later. Anyone who can read the file can act as the server.
-3. **Per-device state**: the server stores permissions and push tokens by device identity; `link-core` stores only
+3. **Per-device state**: the server stores permissions and push tokens by device identity; `xshell-link-rust` stores only
    the device list. Revocation deletes them; every start reconciles with the list. link knows when each device was last
    online, so the server doesn't store it.
 
 link's plan (what is built is in link's own reference):
 
-- **Start and stop**: key storage, device list folder, relay address, accepted protocol names, the address of
-  DSH's pairing page; stopping tells devices before disconnecting.
-- **Pairing invitations**: the pairing link, which is also the QR code's content, and an expiry; from link's M1 a short
-  code; cancellable.
+- **Start and stop**: key storage, device list folder, relay address, accepted protocol names; stopping tells devices
+  before disconnecting.
+- **Pairing codes**: the text, which is also the QR code's content, and an expiry; cancellable.
 - **Devices**: list (identity, name, platform, joined, last online), rename, revoke. Done from a device, these go
   through link's control protocol, which DSH doesn't implement.
 - **Events**: paired, revoked, connected, disconnected, switched between direct and relayed, each with the device's

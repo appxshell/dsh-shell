@@ -1,11 +1,11 @@
 // A server in the app's own process, for its tests: `Overview` on a `Connection` that follows a script. The first stream
-// tells of one change and breaks off; from the second on, the server has less and stays.
+// tells of two changes and ends; the second is refused, since dsh is gone; from the third on, the server has less and stays.
 
 import type { JsonValue } from "@bufbuild/protobuf";
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 
-import { type Connection, ServerError } from "../connection/index";
+import { type Connection, type Method, ServerError } from "../connection/index";
 import { Overview } from "./Overview";
 
 const task = (id: string, title: string, state: string, minute: number, contextId = "default"): JsonValue => ({
@@ -17,15 +17,16 @@ const task = (id: string, title: string, state: string, minute: number, contextI
 
 const VERSIONS = { versions: { dsh: "v1", a2a: "1.0" } };
 const DEFAULT = { id: "default" };
+const GONE = new ServerError("dshOfflineError", "the connection to dsh was lost");
 
 let streams = 0;
 
-function answer(method: string, request: JsonValue): JsonValue {
+function answer(method: Method, request: Parameters<Connection["call"]>[1]): JsonValue {
   if (method === "ListSpaces") {
     return { spaces: streams === 1 ? [DEFAULT, { id: "trip", title: "Trip to Kyoto" }] : [DEFAULT] };
   }
   // Two pages, so that the second is asked for.
-  if ((request as { pageToken: string }).pageToken !== "") {
+  if (request.pageToken !== "") {
     return { tasks: [task("asks", "Which date", "TASK_STATE_INPUT_REQUIRED", 0, "trip")] };
   }
   const tasks = [
@@ -39,24 +40,22 @@ const server: Connection = {
   call: (method, request) => Promise.resolve(answer(method, request)),
   sync() {
     streams += 1;
-    const frames: (() => Promise<JsonValue>)[] =
+    if (streams === 2) return { next: () => Promise.reject(GONE), close: () => {} };
+    const frames: (() => Promise<JsonValue | undefined>)[] =
       streams === 1
         ? [
             () => Promise.resolve(VERSIONS),
             () => after(1000, { a2a: { task: task("busy", "Visa rules", "TASK_STATE_COMPLETED", 6) } }),
             () => after(1000, { space: { id: "new", title: "Garden" } }),
-            () =>
-              after(1000, null).then(() => {
-                throw new ServerError("dshOfflineError", "the connection to dsh was lost");
-              }),
+            () => after(1000, undefined),
           ]
         : [() => after(2000, VERSIONS)];
     return { next: () => frames.shift()?.() ?? new Promise(() => {}), close: () => {} };
   },
 };
 
-const after = (ms: number, frame: JsonValue) =>
-  new Promise<JsonValue>((resolve) => setTimeout(() => resolve(frame), ms));
+const after = (ms: number, frame: JsonValue | undefined) =>
+  new Promise<JsonValue | undefined>((resolve) => setTimeout(() => resolve(frame), ms));
 
 mount(() => (
   <Window id="main">

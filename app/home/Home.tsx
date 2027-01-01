@@ -1,11 +1,14 @@
-// The one screen so far: joining a server, and what the server picked has.
+// The one screen so far: pairing with a computer, and what the server on the one picked has.
 
 import { platform, Scroll, signal, View } from "nsh";
 import { t } from "nsh/i18n";
-import { type JoinedHost, Link } from "xshell-link";
-import { HostList, LinkStatus, PairDevice } from "xshell-link/ui";
+import { type JoinedHost, Link } from "xshell-link-nsh";
 import { Text } from "xshell-ui";
 
+import { ComputerList } from "../computers/ComputerList";
+import { failureInWords } from "../computers/failures";
+import { PairComputer } from "../computers/PairComputer";
+import { PresenceBadge } from "../computers/PresenceBadge";
 import { linked } from "../connection/link";
 import { Overview } from "./Overview";
 
@@ -24,12 +27,12 @@ const startFailure = signal("");
 const current = () => joined().find((host) => host.id === picked()) ?? joined()[0];
 const pick = (host: JoinedHost) => picked.set(host.id);
 
-/** Starts this device, so that servers it has joined can be reached. */
+/** Starts this device, so that the computers it is paired with can be reached. */
 export async function start() {
   try {
     await Link.start({ name: `DSH Shell on ${SYSTEMS[platform.os] ?? platform.os}` });
   } catch (error) {
-    startFailure.set(error instanceof Error ? error.message : String(error));
+    startFailure.set(failureInWords(error));
   }
 }
 
@@ -47,7 +50,7 @@ export function Home() {
                 <Text role="title" headingLevel={2}>
                   {host().name}
                 </Text>
-                <LinkStatus testID="status" presence={host().presence} />
+                <PresenceBadge testID="status" presence={host().presence} />
               </View>
               <Overview server={linked(host().id)} />
             </View>
@@ -55,13 +58,15 @@ export function Home() {
         </Each>
         <View class="gap-2">
           <Text role="title" headingLevel={2}>
-            {t("servers.title")}
+            {t("computers.title")}
           </Text>
-          <Text tone="muted">{t("servers.how")}</Text>
+          <Text tone="muted">{t("pair.how")}</Text>
           <If when={startFailure() === ""} else={<Text tone="destructive">{startFailure()}</Text>}>
-            <PairDevice onJoined={pick} />
+            <PairComputer onPaired={pick} />
           </If>
-          <HostList hosts={joined()} selected={current()?.id} onSelect={pick} />
+          <If when={joined().length > 0}>
+            <ComputerList computers={joined()} selected={current()?.id} onSelect={pick} />
+          </If>
         </View>
         <Text role="caption" tone="muted">
           {t("about")}

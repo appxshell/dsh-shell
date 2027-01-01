@@ -31,5 +31,3 @@ mod generated {
 pub const DSH_VERSION: &str = "v1";
 /// The A2A version whose data model the DSH protocol follows.
 pub const A2A_VERSION: &str = "1.0";
-/// The name of the DSH protocol among those that link carries.
-pub const LINK_PROTOCOL: &str = "xshell/dsh/1";

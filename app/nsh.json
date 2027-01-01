@@ -11,8 +11,12 @@
     "defaultSize": { "width": 1100, "height": 720 },
     "minSize": { "width": 720, "height": 480 }
   },
+  "ios": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
+  "macos": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
   "dependencies": {
-    "xshell-link": { "github": "appxshell/link", "rev": "73115dd6be16beed223b41c7bd0919d5624f3248" },
+    "nsh-camera": "0.6",
+    "nsh-qr-code": "0.7",
+    "xshell-link-nsh": { "github": "appxshell/link", "rev": "41c24da31a70c1365d1ac39f1b9eee682c39ee15" },
     "xshell-ui": { "github": "appxshell/ui", "rev": "2c6a9d47aca647352f277066089f205e0c67be43" }
   },
   "locales": ["zh-CN", "zh-TW"]

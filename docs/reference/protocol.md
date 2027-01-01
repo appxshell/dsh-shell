@@ -62,37 +62,42 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 
 ### Errors
 
-| Name                 | When                                                |
-| -------------------- | --------------------------------------------------- |
-| `InvalidParamsError` | The request isn't the message that the method takes |
-| `TaskNotFoundError`  | `GetTask` for a task that isn't there               |
+| Name                 | When                                                | Over link |
+| -------------------- | --------------------------------------------------- | --------- |
+| `InvalidParamsError` | The request isn't the message that the method takes | 400       |
+| `TaskNotFoundError`  | `GetTask` for a task that isn't there               | 404       |
 
 Over link, the server adds its own:
 
-| Name                   | When                                                             |
-| ---------------------- | ---------------------------------------------------------------- |
-| `InvalidRequestError`  | What the device sent isn't a method and a request                |
-| `MethodNotFoundError`  | The server passes on no such method                              |
-| `InternalError`        | dsh or the plugin failed at it                                   |
-| `dshOfflineError`      | The server is there, but dsh isn't                               |
-| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                            |
-| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the server |
+| Name                   | When                                                             | Over link |
+| ---------------------- | ---------------------------------------------------------------- | --------- |
+| `MethodNotFoundError`  | The server has nothing at that path, or only takes a `GET` there | 404       |
+| `InternalError`        | dsh or the plugin failed at it                                   | 500       |
+| `dshOfflineError`      | The server is there, but dsh isn't                               | 503       |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                            | 503       |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the server | 503       |
 
 ### Over link
 
-A device opens one bidirectional stream of the link protocol `xshell/dsh/1` for each call, sends one JSON object, and
-finishes its side:
+HTTP requests, which link carries to the server; the server opens no port for them. The paths are those that A2A gives
+its own methods in `a2a.proto`, and ours follow them:
 
-```json
-{ "method": "ListTasks", "request": { "status": "TASK_STATE_INPUT_REQUIRED" } }
-```
+| Request                       | Method             |
+| ----------------------------- | ------------------ |
+| `GET /spaces`                 | `ListSpaces`       |
+| `GET /tasks`                  | `ListTasks`        |
+| `GET /tasks/{id}`             | `GetTask`          |
+| `GET /deliverables?spaceId=…` | `ListDeliverables` |
+| `GET /sync`                   | `Sync`             |
 
-The server answers in lines, each a JSON object that ends with a line break: `{"result": …}` with the method's answer, or
-`{"error": {"name": …, "message": …}}`. The name is one of those above; the message is for a log, not for the person.
-
-- Every method but `Sync` gets one line.
-- `Sync` gets one line for each `SyncFrame`, the first with the versions, until the device closes the stream. When the
-  server loses the plugin, the last line is an error. The device then opens `Sync` again and reads the lists again.
+- **The request's other fields** are the query, by their names in proto JSON:
+  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`.
+- **The answer** is the method's, as JSON, with status 200. An error has the status above and the body
+  `{"error": {"name": …, "message": …}}`. Go by the name; the message is for a log, not for the person.
+- **`Sync`** answers with a line for each `SyncFrame` (`application/x-ndjson`), the first with the versions, for as long as
+  the device reads. The answer ends when the server loses the plugin. The device then asks for `/sync` again, which says
+  why while it can't be had, and reads the lists again.
+- **Before the server is ready** link itself answers 503, without a body.
 - In the app, `Connection` (`app/connection/`) does this, and `linked(host)` gives one for a joined server.
 
 ### In the server
@@ -104,10 +109,10 @@ The server answers in lines, each a JSON object that ends with a line break: `{"
 
 ## Examples
 
-What waits for the person, in every space. The request:
+What waits for the person, in every space. The request over link:
 
-```json
-{ "status": "TASK_STATE_INPUT_REQUIRED" }
+```http
+GET /tasks?status=TASK_STATE_INPUT_REQUIRED
 ```
 
 A task among the answers:

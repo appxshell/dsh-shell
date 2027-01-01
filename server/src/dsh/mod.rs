@@ -15,7 +15,7 @@ mod streams;
 use std::{
     path::PathBuf,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
     time::Duration,
@@ -121,8 +121,8 @@ struct Connection {
 pub struct Dsh {
     connection: watch::Receiver<Option<Arc<Connection>>>,
     last_id: AtomicU64,
-    stop: oneshot::Sender<()>,
-    keeper: JoinHandle<()>,
+    /// The task that keeps the connection, and what ends it. `None` once it was stopped.
+    keeper: Mutex<Option<(oneshot::Sender<()>, JoinHandle<()>)>>,
 }
 
 impl Dsh {
@@ -162,8 +162,7 @@ impl Dsh {
         let dsh = Self {
             connection: watched,
             last_id: AtomicU64::new(0),
-            stop,
-            keeper,
+            keeper: Mutex::new(Some((stop, keeper))),
         };
         Ok((dsh, received))
     }
@@ -195,9 +194,13 @@ impl Dsh {
     }
 
     /// Closes the connection, and stops dsh if this server started it.
-    pub async fn stop(self) {
-        let _ = self.stop.send(());
-        if let Err(error) = self.keeper.await {
+    pub async fn stop(&self) {
+        let keeper = self.keeper.lock().expect("nothing panics with it").take();
+        let Some((stop, keeper)) = keeper else {
+            return;
+        };
+        let _ = stop.send(());
+        if let Err(error) = keeper.await {
             std::panic::resume_unwind(error.into_panic());
         }
     }

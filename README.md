@@ -46,7 +46,7 @@ bun install                      # dependencies, and the commit hook
 bun run check                    # format, lint, types and the repository's own rules
 bun run test                     # every part's tests
 nsh run app                      # open the app
-cargo run -p dsh-shell-server    # start the server; it finds or starts your dsh, and gives a link to paste in the app
+cargo run -p dsh-shell-server    # start the server; it finds or starts your dsh, and shows a code to scan or paste in the app
 ```
 
 You need [Bun](https://bun.com) 1.5 or later, [Rust](https://rustup.rs) and the [NSH](https://nsh.dev) CLI; the versions

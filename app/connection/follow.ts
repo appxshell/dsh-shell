@@ -2,8 +2,8 @@
 
 import { DSH_VERSION } from "@appxshell/dsh-protocol";
 import { ListTasksResponseSchema, type Task } from "@appxshell/dsh-protocol/a2a";
-import { ListSpacesResponseSchema, type Space, SyncFrameSchema } from "@appxshell/dsh-protocol/dsh";
-import { fromJson } from "@bufbuild/protobuf";
+import { ListSpacesResponseSchema, type Space, type SyncFrame, SyncFrameSchema } from "@appxshell/dsh-protocol/dsh";
+import { fromJson, type JsonValue } from "@bufbuild/protobuf";
 import { signal } from "nsh";
 
 import { type Changes, type Connection, ServerError } from "./index";
@@ -40,8 +40,8 @@ export function follow(server: Connection): Followed {
     const current = server.sync();
     changes = current;
     try {
-      const { payload: first } = fromJson(SyncFrameSchema, await current.next(), LENIENT);
-      if (first.case !== "versions" || first.value.dsh !== DSH_VERSION) {
+      const first = frame(await current.next());
+      if (first?.case !== "versions" || first.value.dsh !== DSH_VERSION) {
         throw new ServerError("dshOtherVersionError", "The server speaks another version of the DSH protocol");
       }
       // After the stream is open, so that no change falls in between.
@@ -51,10 +51,11 @@ export function follow(server: Connection): Followed {
       tasks.set(readTasks);
       trouble.set(undefined);
       wait = FIRST_RETRY;
-      // Until it breaks off, which `stop` makes it do.
+      // Until it ends or breaks off, which `stop` makes it do.
       for (;;) {
         // eslint-disable-next-line no-await-in-loop -- changes come one after the other
-        const { payload } = fromJson(SyncFrameSchema, await current.next(), LENIENT);
+        const payload = frame(await current.next());
+        if (payload === undefined) break;
         if (payload.case === "space") spaces.set(withSpace(spaces() ?? [], payload.value));
         else if (payload.case === "a2a" && payload.value.payload.case === "task") {
           const task = payload.value.payload.value;
@@ -62,12 +63,12 @@ export function follow(server: Connection): Followed {
         }
       }
     } catch (error) {
-      current.close();
-      if (stopped) return;
-      trouble.set(error);
-      timer = setTimeout(() => void run(), wait);
-      wait = Math.min(wait * 2, LONGEST_RETRY);
+      if (!stopped) trouble.set(error);
     }
+    current.close();
+    if (stopped) return;
+    timer = setTimeout(() => void run(), wait);
+    wait = Math.min(wait * 2, LONGEST_RETRY);
   };
   void run();
 
@@ -81,6 +82,11 @@ export function follow(server: Connection): Followed {
       changes?.close();
     },
   };
+}
+
+/** What a frame tells, or `undefined` after the last. */
+function frame(json: JsonValue | undefined): SyncFrame["payload"] | undefined {
+  return json === undefined ? undefined : fromJson(SyncFrameSchema, json, LENIENT).payload;
 }
 
 /** Changed in its place, or new: after the default Space, which is always first. */

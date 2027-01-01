@@ -1,4 +1,4 @@
-// What the person reads when a server can't be used. link's components say themselves why pairing failed.
+// What the person reads when a server can't be used. Why pairing failed is said in `computers/`.
 
 import { t } from "nsh/i18n";
 

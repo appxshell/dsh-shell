@@ -1,28 +1,53 @@
 import { expect, open, test } from "nsh/test";
 
+type Stand = { start?: () => unknown; pair?: (code: string) => unknown };
+
 /** The app with link played by the test, which has no data folder for the real one. */
-const opened = (options: Parameters<typeof open>[1] = {}, start: () => unknown = () => null) =>
-  open("./App.tsx", { ...options, modules: { "xshell-link": { "Link.start": start } } });
+const opened = (options: Parameters<typeof open>[1] = {}, { start = () => null, pair }: Stand = {}) =>
+  open("./App.tsx", {
+    ...options,
+    modules: { "xshell-link-nsh/native": { "Link.start": start, ...(pair && { "Link.pair": pair }) } },
+  });
 
 for (const platform of ["macos", "windows", "linux", "ios", "android"] as const) {
-  test(`the app opens on ${platform} and offers to join a server`, async () => {
+  test(`the app opens on ${platform} and offers to pair with a computer`, async () => {
     const app = await opened({ platform });
     await app.waitFor("DSH Shell");
-    await app.waitFor("Pairing link");
+    await app.waitFor("role:button[Scan the pairing code]");
+    await app.waitFor("role:button[Paste the pairing code]");
     await app.waitFor("Built on DeepSeek Harness. Not an official DeepSeek product.");
   });
 }
 
+test("a pasted code that didn't work stays, says why, and can be tried again", async () => {
+  const codes: string[] = [];
+  const pair = (code: string) => {
+    codes.push(code);
+    if (codes.length === 1) throw new Error("The first went wrong");
+    return { id: "home", name: "Home computer", joined: 0, presence: { state: "connecting" } };
+  };
+  const app = await opened({}, { pair });
+  await app.press("role:button[Paste the pairing code]");
+  await app.type("label:Pairing code", " link1code ");
+  await app.press("role:button[Pair]");
+  await app.waitFor("The first went wrong");
+  await app.press("role:button[Pair]");
+  await app.waitFor("label:Pairing code", { state: "gone" });
+  expect(codes).toEqual(["link1code", "link1code"]);
+});
+
 test("it speaks the person's language", async () => {
   const app = await opened({ locale: "zh-CN" });
-  await app.waitFor("服务器");
-  await app.waitFor("配对链接");
+  await app.waitFor("我的电脑");
+  await app.waitFor("role:button[扫描配对码]");
 });
 
 test("an app that can't start says so and offers nothing", async () => {
-  const app = await opened({}, () => {
+  const start = () => {
     throw new Error("Another host or client is running on this state folder");
-  });
+  };
+  const app = await opened({}, { start });
   await app.waitFor("Another host or client is running on this state folder");
-  expect(app.shows("role:button[Join]")).toBe(false);
+  expect(app.shows("role:button[Scan the pairing code]")).toBe(false);
+  expect(app.shows("role:button[Paste the pairing code]")).toBe(false);
 });

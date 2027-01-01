@@ -14,7 +14,7 @@ release.
    plugin as its own package; `check` and `test` per the organization's skills; CI with Rust (the server and link's
    client both need it).
 2. **Latest upstream**: pinned to the latest dsh at the time; `check` verifies every copy of the pin agrees.
-3. **Server skeleton**: a Rust process holding dsh web and link (`link-core` compiled in), starting the user's dsh web
+3. **Server skeleton**: a Rust process holding dsh web and link (`xshell-link-rust` compiled in), starting the user's dsh web
    (`--no-open`, loopback only) or connecting to a running one, and through its API creating a session, sending
    messages, receiving events, and handling approvals and questions; checking account sign-in and session reuse on the
    way, and the SDK for whatever the web API lacks.
@@ -46,17 +46,8 @@ the app over all spaces, and a tool with which the SuperAgent finds what was sai
 
 ## Pairing a phone, with the first phone build
 
-Scanning a QR code opens DSH Shell only when DSH has a site that names the app
-([link.md](link.md#pairing-a-device)). What it takes, beside link's own release:
-
-1. An Apple developer account and the Android signing key, whose identities the site's verification files name.
-2. The pairing page, `https://dsh.xshell.app/pair`, and the two verification files in `website/`, published.
-3. The site in `app/nsh.json`'s `"links"`, Associated Domains in the iPhone build's provisioning profile, and the page's
-   address in the server.
-4. By hand, on an iPhone and on Android phones of several makers: scan, agree, and see the server; scan without the app
-   installed; open a link and decline.
-
-The short code waits for link's M1.
+Built: the app scans or pastes the [pairing code](link.md#pairing-a-device). Left, by hand, on an iPhone and on Android
+phones of several makers: allow the camera, scan, and see the server; refuse the camera, and paste instead.
 
 ## Notifications, right after M0
 

@@ -41,7 +41,7 @@ bun install                      # 安装依赖，并启用提交钩子
 bun run check                    # 检查格式、lint、类型和仓库自己的规则
 bun run test                     # 跑各部分的测试
 nsh run app                      # 打开 App
-cargo run -p dsh-shell-server    # 启动服务端，它会找到或启动你的 dsh
+cargo run -p dsh-shell-server    # 启动服务端，它会找到或启动你的 dsh，并显示配对码，供 app 扫描或粘贴
 ```
 
 需要 [Bun](https://bun.com) 1.5 或更高版本、[Rust](https://rustup.rs) 和 [NSH](https://nsh.dev) CLI，版本写在 `package.json` 和

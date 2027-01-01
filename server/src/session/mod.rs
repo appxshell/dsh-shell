@@ -1,129 +1,125 @@
-//! What a paired device can do once it is connected: call the DSH protocol's methods and follow `Sync`, each on a link
-//! stream of its own. `docs/reference/protocol.md` says what goes over one. Which device it is, link has settled before.
+//! What a paired device can ask: the DSH protocol's methods, as HTTP that link carries. `docs/reference/protocol.md` has
+//! the paths. Which device it is, link has settled before.
 
-use std::pin::pin;
+use std::{convert::Infallible, future::ready, sync::Arc};
 
-use dsh_protocol::{A2A_VERSION, DSH_VERSION};
-use futures_util::{StreamExt, stream::FuturesUnordered};
-use link_core::{
-    Host,
-    iroh::endpoint::{Connection, RecvStream, SendStream, WriteError},
+use axum::{
+    Json, Router,
+    body::Body,
+    extract::{Path, Query, State},
+    http::{StatusCode, Uri, header::CONTENT_TYPE},
+    response::{IntoResponse, Response},
+    routing::get,
 };
-use serde::Deserialize;
-use serde_json::{Value, json};
+use dsh_protocol::{A2A_VERSION, DSH_VERSION};
+use futures_util::{StreamExt, stream};
+use serde_json::{Map, Value, json};
 
 use crate::{
     dsh::{Dsh, DshError},
     relay::{self, RelayError},
 };
 
-/// The longest call it reads, in bytes.
-const LONGEST_CALL: usize = 1024 * 1024;
-/// Before answers, which have 0: a change is small, and a person waits to see it.
-const SYNC_PRIORITY: i32 = 1;
+type Answer = Result<Json<Value>, Refusal>;
+/// A request's fields, as the query has them.
+type Fields = Query<Map<String, Value>>;
 
-#[derive(Deserialize)]
-struct Call {
-    method: String,
-    #[serde(default)]
-    request: Value,
+/// Answers the devices, each request from this dsh.
+pub fn service(dsh: Arc<Dsh>) -> Router {
+    Router::new()
+        .route("/spaces", get(list_spaces))
+        .route("/tasks", get(list_tasks))
+        .route("/tasks/{id}", get(get_task))
+        .route("/deliverables", get(list_deliverables))
+        .route("/sync", get(sync))
+        .fallback(unknown)
+        .method_not_allowed_fallback(unknown)
+        .with_state(dsh)
 }
 
-/// Serves every device that connects, until the host stops. Dropping this ends what it was doing for them.
-pub async fn serve(host: &Host, dsh: &Dsh) {
-    let mut devices = FuturesUnordered::new();
-    loop {
-        tokio::select! {
-            arrival = host.accept() => match arrival {
-                Some(arrival) => devices.push(attend(arrival.connection, dsh)),
-                None => return,
-            },
-            Some(()) = devices.next() => {}
-        }
+async fn list_spaces(State(dsh): State<Arc<Dsh>>, Query(fields): Fields) -> Answer {
+    call(&dsh, "ListSpaces", fields).await
+}
+
+async fn list_tasks(State(dsh): State<Arc<Dsh>>, Query(mut fields): Fields) -> Answer {
+    // All of a query is text. Proto JSON takes numbers, times and names as text too, but not this.
+    if let Some(include) = fields.get_mut("includeArtifacts")
+        && let Some(Ok(yes)) = include.as_str().map(str::parse::<bool>)
+    {
+        *include = yes.into();
     }
+    call(&dsh, "ListTasks", fields).await
 }
 
-/// Answers a device's streams, all at once, until its connection ends.
-async fn attend(connection: Connection, dsh: &Dsh) {
-    let mut streams = FuturesUnordered::new();
-    loop {
-        tokio::select! {
-            opened = connection.accept_bi() => match opened {
-                Ok((send, receive)) => streams.push(answer(send, receive, dsh)),
-                Err(_) => return,
-            },
-            Some(()) = streams.next() => {}
-        }
-    }
+async fn get_task(
+    State(dsh): State<Arc<Dsh>>,
+    Path(id): Path<String>,
+    Query(mut fields): Fields,
+) -> Answer {
+    fields.insert("id".into(), id.into());
+    call(&dsh, "GetTask", fields).await
 }
 
-async fn answer(mut send: SendStream, mut receive: RecvStream, dsh: &Dsh) {
-    // It broke off, or said too much.
-    let Ok(call) = receive.read_to_end(LONGEST_CALL).await else {
-        return;
-    };
-    let failed = match serde_json::from_slice(&call) {
-        Ok(Call { method, .. }) if method == "Sync" => sync(&mut send, dsh).await,
-        Ok(Call { method, request }) => match relay::call(dsh, &method, request).await {
-            Ok(result) => say(&mut send, &json!({ "result": result })).await,
-            Err(error) => say(&mut send, &failure(&error)).await,
-        },
-        Err(error) => {
-            let error = json!({ "name": "InvalidRequestError", "message": error.to_string() });
-            say(&mut send, &json!({ "error": error })).await
-        }
-    };
-    if failed.is_ok() {
-        // Fails only when the device has already left.
-        let _ = send.finish();
-    }
+async fn list_deliverables(State(dsh): State<Arc<Dsh>>, Query(fields): Fields) -> Answer {
+    call(&dsh, "ListDeliverables", fields).await
 }
 
-/// Passes on every change until the device has had enough, or the stream from dsh ends, and then says why.
-async fn sync(send: &mut SendStream, dsh: &Dsh) -> Result<(), WriteError> {
-    let _ = send.set_priority(SYNC_PRIORITY);
-    let mut frames = match relay::sync(dsh).await {
-        Ok(frames) => frames,
-        Err(error) => return say(send, &failure(&error)).await,
-    };
+async fn call(dsh: &Dsh, method: &str, fields: Map<String, Value>) -> Answer {
+    Ok(Json(relay::call(dsh, method, fields.into()).await?))
+}
+
+/// Passes on every change, a line each, until the device has had enough or the stream from dsh ends. Why it ended, the
+/// device hears when it asks again.
+async fn sync(State(dsh): State<Arc<Dsh>>) -> Result<Response, Refusal> {
+    let frames = relay::sync(&dsh).await?;
     // The plugin's, which are this server's too.
     let versions = json!({ "versions": { "dsh": DSH_VERSION, "a2a": A2A_VERSION } });
-    say(send, &json!({ "result": versions })).await?;
+    let changes = stream::unfold(frames, |mut frames| async {
+        let frame = frames.next().await?.ok()?;
+        Some((frame, frames))
+    });
+    let lines = stream::once(ready(versions))
+        .chain(changes)
+        .map(|frame| Ok::<_, Infallible>(format!("{frame}\n")));
+    let kind = [(CONTENT_TYPE, "application/x-ndjson")];
+    Ok((kind, Body::from_stream(lines)).into_response())
+}
 
-    let mut left = pin!(send.stopped());
-    loop {
-        let frame = tokio::select! {
-            _ = &mut left => return Ok(()),
-            frame = frames.next() => frame.unwrap_or(Err(DshError::Disconnected)),
-        };
-        match frame {
-            Ok(frame) => say(send, &json!({ "result": frame })).await?,
-            Err(error) => return say(send, &failure(&error.into())).await,
-        }
+async fn unknown(uri: Uri) -> Refusal {
+    Refusal(RelayError::UnknownMethod(uri.path().into()))
+}
+
+/// An error as the device gets it: a status, a name to act on, and words for a log.
+struct Refusal(RelayError);
+
+impl From<RelayError> for Refusal {
+    fn from(error: RelayError) -> Self {
+        Self(error)
     }
 }
 
-/// Writes one answer: JSON on a line of its own.
-async fn say(send: &mut SendStream, answer: &Value) -> Result<(), WriteError> {
-    send.write_all(format!("{answer}\n").as_bytes()).await
-}
-
-/// An error as the device gets it: a name to act on, and words for a log.
-fn failure(error: &RelayError) -> Value {
-    let (name, message) = match error {
-        RelayError::UnknownMethod(_) => ("MethodNotFoundError", error.to_string()),
-        RelayError::NoPlugin => ("dshNoPluginError", error.to_string()),
-        RelayError::OtherVersion(_) => ("dshOtherVersionError", error.to_string()),
-        // The plugin's own, under A2A's names.
-        RelayError::Dsh(DshError::Refused { code, message })
-            if matches!(code.as_str(), "InvalidParamsError" | "TaskNotFoundError") =>
-        {
-            (code.as_str(), message.clone())
-        }
-        RelayError::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => {
-            ("InternalError", error.to_string())
-        }
-        RelayError::Dsh(_) => ("dshOfflineError", error.to_string()),
-    };
-    json!({ "error": { "name": name, "message": message } })
+impl IntoResponse for Refusal {
+    fn into_response(self) -> Response {
+        let Self(error) = self;
+        let (status, name) = match &error {
+            RelayError::UnknownMethod(_) => (StatusCode::NOT_FOUND, "MethodNotFoundError"),
+            RelayError::NoPlugin => (StatusCode::SERVICE_UNAVAILABLE, "dshNoPluginError"),
+            RelayError::OtherVersion(_) => {
+                (StatusCode::SERVICE_UNAVAILABLE, "dshOtherVersionError")
+            }
+            // The plugin's own, under A2A's names.
+            RelayError::Dsh(DshError::Refused { code, .. }) if code == "InvalidParamsError" => {
+                (StatusCode::BAD_REQUEST, "InvalidParamsError")
+            }
+            RelayError::Dsh(DshError::Refused { code, .. }) if code == "TaskNotFoundError" => {
+                (StatusCode::NOT_FOUND, "TaskNotFoundError")
+            }
+            RelayError::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "InternalError")
+            }
+            RelayError::Dsh(_) => (StatusCode::SERVICE_UNAVAILABLE, "dshOfflineError"),
+        };
+        let error = json!({ "name": name, "message": error.to_string() });
+        (status, Json(json!({ "error": error }))).into_response()
+    }
 }

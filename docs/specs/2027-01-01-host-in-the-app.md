@@ -105,7 +105,8 @@ HTTP, by the paths A2A gives its own methods in `a2a.proto`, and the same style 
 | `GET /sync`                     | Sync: one JSON frame on each line, for as long as it is read |
 
 The host is an axum router given to link's `Host::serve`. An error is an HTTP status with the name and message that the
-protocol has now. The stream handling in `server/src/session` and `app/connection/lines.ts` is then no longer ours.
+protocol has now. The stream handling in `server/src/session` is then no longer ours. In the app `lines.ts`
+stays: an answer's bytes come in pieces of any size, and cutting them into lines is still to do.
 
 In the app, `Connection` stays the one seam, with an adapter for this computer and one for a computer over link. Nothing
 above it knows which it has.

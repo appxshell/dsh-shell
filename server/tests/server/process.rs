@@ -9,7 +9,6 @@ use crate::{
     lab::{self, Lab, PATIENCE},
     link::Phone,
 };
-use serde_json::json;
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, BufReader},
     process::{Child, ChildStdout},
@@ -67,12 +66,18 @@ impl Running {
         assert!(line.contains(expected), "{line:?} instead of {expected:?}");
     }
 
-    /// The pairing link it shows as long as no device has paired.
+    /// The pairing code it shows as long as no device has paired, as text below the picture of it.
     async fn offers(&mut self) -> String {
         self.says("To pair a device").await;
-        let link = self.line().await;
+        let code = loop {
+            let line = self.line().await;
+            if line.starts_with("link1") {
+                break line;
+            }
+        };
+        self.line().await;
         self.says("No relay").await;
-        link.trim().into()
+        code.trim().into()
     }
 
     async fn line(&mut self) -> String {
@@ -157,10 +162,10 @@ async fn it_goes_on_with_the_dsh_of_a_server_that_was_killed() {
     lab::kill(&lab.pid(), "TERM");
 }
 
-/// The whole way: a device pastes the link that the terminal shows, and the next server on the same folder still knows it.
+/// The whole way: a device pastes the code that the terminal shows, and the next server on the same folder still knows it.
 #[cfg(unix)]
 #[tokio::test]
-async fn a_device_pairs_with_the_link_it_shows_and_stays_paired() {
+async fn a_device_pairs_with_the_code_it_shows_and_stays_paired() {
     let lab = Lab::new(&["--sequence", "success"]).await;
     let start = || {
         let mut command = server(&lab.dsh_folder());
@@ -173,16 +178,16 @@ async fn a_device_pairs_with_the_link_it_shows_and_stays_paired() {
     first.says("Connected to dsh").await;
     let phone = Phone::pair(&first.offers().await).await;
     first.says("Aning's phone has paired").await;
-    let listed = phone.call("ListSpaces", json!({})).await;
-    assert_eq!(listed["result"]["spaces"][0]["id"], "default", "{listed}");
+    let listed = phone.get("/spaces").await;
+    assert_eq!(listed["spaces"][0]["id"], "default", "{listed}");
     first.stop().await;
 
     let mut second = start();
     second.says("started").await;
     second.says("Starting dsh").await;
     second.says("Connected to dsh").await;
-    let listed = phone.call("ListSpaces", json!({})).await;
-    assert_eq!(listed["result"]["spaces"][0]["id"], "default", "{listed}");
-    // With a device paired it shows no link: nothing is left to say.
+    let listed = phone.get("/spaces").await;
+    assert_eq!(listed["spaces"][0]["id"], "default", "{listed}");
+    // With a device paired it shows no code: nothing is left to say.
     second.stop().await;
 }

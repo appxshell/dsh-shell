@@ -15,7 +15,8 @@ rest is proposed.
 - **One description, both sides**: written in proto beside `a2a.proto`; the server's Rust types are generated with
   prost, the app's TypeScript with Buf's generator. The wire carries proto JSON with enum names
   (`TASK_STATE_WORKING`), as A2A does.
-- **Only link**: file contents also go over link in chunks; there is no HTTP address.
+- **Only link**: file contents also go over link in chunks; the server opens no port. What link carries is HTTP
+  requests.
 
 ## Addressing
 
