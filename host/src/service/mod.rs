@@ -14,7 +14,7 @@ use thiserror::Error;
 use tokio::{
     sync::{mpsc, oneshot, watch},
     task::JoinHandle,
-    time::sleep,
+    time::{Instant, sleep},
 };
 
 use crate::{
@@ -75,6 +75,9 @@ const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LONGEST_RETRY: Duration = Duration::from_secs(30);
 /// How often to look whether the person has installed what is missing, or given dsh what it lacks.
 const LOOK_AGAIN: Duration = Duration::from_secs(5);
+/// How long a dsh may take to start our plugin once it is ready itself, before the plugin counts as missing.
+const PLUGIN_READY_WITHIN: Duration = Duration::from_secs(2);
+const PLUGIN_ASK_AGAIN: Duration = Duration::from_millis(50);
 /// How long a dsh of the person's may take to load a plugin that was added. It took half of that (dsh 0.4.1-alpha.2).
 const TAKEN_UP_WITHIN: Duration = Duration::from_secs(5);
 
@@ -146,7 +149,19 @@ pub async fn call(dsh: &Dsh, method: &str, request: Value) -> Result<Value, Call
 
 /// Opens the protocol's `Sync` stream, once the plugin has said that it speaks the same versions. Every item is a
 /// `SyncFrame` as proto JSON. Whoever opens it reads the lists after that, and has missed nothing.
+///
+/// dsh says where it is as soon as it is ready itself, which can be a moment before our plugin is.
 pub async fn sync(dsh: &Dsh) -> Result<Subscription, CallError> {
+    let giving_up = Instant::now() + PLUGIN_READY_WITHIN;
+    loop {
+        match open_sync(dsh).await {
+            Err(CallError::NoPlugin) if Instant::now() < giving_up => sleep(PLUGIN_ASK_AGAIN).await,
+            opened => return opened,
+        }
+    }
+}
+
+async fn open_sync(dsh: &Dsh) -> Result<Subscription, CallError> {
     let mut frames = dsh.subscribe(&format!("{PLUGIN}/Sync"), json!({}))?;
     let mut first = frames.next().await.ok_or(DshError::Disconnected)??;
     let versions: Versions = serde_json::from_value(first["versions"].take())
