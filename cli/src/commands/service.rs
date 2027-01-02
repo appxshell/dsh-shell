@@ -9,7 +9,7 @@ use std::{
 
 use tokio::process::Command;
 
-use crate::run::Options;
+use super::run::Options;
 
 const NAME: &str = "dsh-shell.service";
 

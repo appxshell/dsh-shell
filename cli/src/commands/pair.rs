@@ -2,7 +2,7 @@ use std::error::Error;
 
 use dsh_host::control::Control;
 
-use crate::qr_code;
+use super::qr_code;
 
 /// Shows a pairing code, as a QR code to scan and as text to paste, and waits for what becomes of it.
 pub async fn pair(control: &Control) -> Result<(), Box<dyn Error>> {
