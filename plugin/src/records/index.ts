@@ -10,7 +10,7 @@ import type { Domain, DomainFacility, DomainSpec } from "@deepseek-ai/dsh-storag
 import * as z from "zod";
 
 import { DEFAULT_SPACE, defaultSpace } from "../spaces/index.ts";
-import { hasEnded, interrupted } from "../tasks/index.ts";
+import { hasEnded, restarted } from "../tasks/index.ts";
 
 const RECORDS = {
   name: "dsh_shell",
@@ -52,8 +52,9 @@ export class Records {
     }
     for (const [, value] of records.#domain.table("tasks").entries()) {
       const task = fromJson(TaskSchema, value, FROM_ANY_VERSION);
-      if (hasEnded(task)) records.#tasks.set(task.id, task);
-      else records.saveTask(interrupted(task));
+      const now = hasEnded(task) ? task : restarted(task);
+      if (now === task) records.#tasks.set(task.id, task);
+      else records.saveTask(now);
     }
     return records;
   }

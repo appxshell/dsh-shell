@@ -49,7 +49,8 @@ function botPreset(id: BotId): PresetDefinition {
 function forLeading(bots: BotId[]): PresetDefinition["plugins"] {
   const allowedAgentPresets = bots.map(presetOf);
   return [
-    { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+    // The lead goes on without the answer after that, and gets it whenever it comes.
+    { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user", config: { mode: "timed", timeout: 120 } },
     { id: "present", name: "@deepseek-ai/dsh-tool-present" },
     {
       id: "members",

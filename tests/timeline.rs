@@ -279,10 +279,7 @@ async fn only_what_a_person_can_say_goes_in() {
             message(json!({ "parts": elsewhere })),
             "ContentTypeNotSupportedError",
         ),
-        (
-            message(json!({ "taskId": "task-1" })),
-            "UnsupportedOperationError",
-        ),
+        (message(json!({ "taskId": "task-1" })), "TaskNotFoundError"),
     ] {
         let refused: CallError = service::call(&dsh, "SendMessage", request)
             .await

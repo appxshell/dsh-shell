@@ -15,13 +15,14 @@ import {
   TaskState,
   TaskStatusSchema,
 } from "@appxshell/dsh-protocol/a2a";
-import { TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
+import { Decision_Kind, TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, toJson } from "@bufbuild/protobuf";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 import type { SubagentRunEndInfo } from "@deepseek-ai/dsh-subagent";
 
+import { decisionIn, waitingIn } from "../decisions/parts.ts";
 import type { BotId } from "../roster/bots.ts";
 
 /** Where a task's metadata holds its `TaskDetails`. */
@@ -63,8 +64,8 @@ export function told(task: Task, text: string, earlier: string[] = []): Task {
 }
 
 /** The same task while it waits for the person, and what for. */
-export function waiting(task: Task, questions: Part[]): Task {
-  const status = { state: TaskState.INPUT_REQUIRED, message: message(task, Role.AGENT, questions) };
+export function waiting(task: Task, decisions: Part[]): Task {
+  const status = { state: TaskState.INPUT_REQUIRED, message: message(task, Role.AGENT, decisions) };
   return { ...task, status: create(TaskStatusSchema, { ...status, timestamp: timestampNow() }) };
 }
 
@@ -98,7 +99,18 @@ export function stop(task: Task, reason: string, detail = reason): Task {
   return { ...task, status };
 }
 
-/** The same task when dsh stopped in the middle of it. Nobody goes on with it after that. */
+/**
+ * The same task once dsh has started again. Nobody goes on with what was under way, but a question can still be
+ * answered, and that gets its lead back to work.
+ */
+export function restarted(task: Task): Task {
+  const decisions = waitingIn(task);
+  const left = decisions.filter((part) => decisionIn(part).kind === Decision_Kind.QUESTION);
+  if (left.length === 0) return interrupted(task);
+  return left.length < decisions.length ? waiting(task, left) : task;
+}
+
+/** The same task when dsh stopped in the middle of it. */
 export function interrupted(task: Task): Task {
   return stop(task, "interrupted", "dsh stopped before it was finished");
 }

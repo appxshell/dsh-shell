@@ -9,7 +9,7 @@ Decided (2027-01-02), after comparing the plugin with dsh 0.4.1-alpha.2:
 
 - The SuperAgent and lead Bots hand out work with the same tool, upstream's `subagent` ([why](#agent-tools)). Built.
 - A question waits two minutes for you. Then the agent goes on with what doesn't depend on it, and your answer still
-  counts whenever it comes ([flow 7](#key-flows)). An approval waits for as long as it takes. Still to come.
+  counts whenever it comes ([flow 7](#key-flows)). An approval waits for as long as it takes. Built.
 - Our presets stay on the native tool registry and don't use upstream's Agent Mode, until the two are compared with a real
   model.
 
@@ -29,14 +29,14 @@ whether it leads, and, later, carries messages between spaces and keeps the memo
 
 | Module         | Does                                                                                                                                       | Built so far, in `plugin/src/`                                                                             | Upstream it uses                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: reading, speaking, and `Sync` without numbers                                                 | The plugin's Remote methods                                                   |
+| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: reading, speaking, answering, and `Sync` without numbers                                      | The plugin's Remote methods                                                   |
 | Timeline       | Reads what was said in a space, tells it as it is said, with what the lead is doing, and puts what you say to the lead                     | `timeline/`: words; no cards or handoffs yet                                                               | `sessionController.prompt`, `sessionQuery`, `agent/assistant-stream`          |
 | Records        | What the methods answer from, in memory and in dsh's storage; tells every change; drops a space whose session was deleted                  | `records/`: spaces and tasks                                                                               | `storageDomain`, `workspace/session-deleted`                                  |
 | Roster         | The SuperAgent, and built-in and custom Bots; registers each as one upstream preset, with the row for leading in it; builds its Agent Card | `roster/`: the SuperAgent and three Bots, without cards                                                    | `agentPresets.register`                                                       |
 | Leading        | Tells each agent, when it is created, whether it leads: instructions, tools, Team mode, what the space adds                                | `leading/`: all but what the space adds                                                                    | `agent/created`, `systemPrompt`, `tools.restrict`, `agentTeams`               |
 | Spaces         | The default Space and all others: workspaces, root sessions, members the person adds, a new session when the default Space's topic changes | `spaces/`: makes the default Space; any other is there once a session on a Bot's preset has its first turn | `workspaceRegistry`, `sessionController`, `subagents.startActivation`         |
 | Tasks          | Records work between cards as A2A tasks and moves them with upstream events                                                                | `tasks/`: work handed to a Bot, and the work of each lead                                                  | `agent/status`, `subagent/start` and `subagent/end`; the session's own events |
-| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back, whichever interface you answer in                              | `decisions/`: shows them; the answer still goes through dsh's own interface                                | `user-questions/request`, `approval/request`, `userQuestions.answer`          |
+| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back, whichever interface you answer in                              | `decisions/`                                                                                               | `user-questions/request`, `approval/request`, `userQuestions.answer`          |
 | Deliverables   | Copies a version on every `present` and builds the `Deliverable`                                                                           | `deliverables/`                                                                                            | The `deliverables/presented` session event                                    |
 | Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                    | `sign-in/`                                                                                                 | `connection:authentication`, `webServer`                                      |
 | Memory         | The three memories: into each agent's context; tools to remember and forget                                                                |                                                                                                            | `systemPrompt.context`, `tools.register`                                      |
@@ -99,9 +99,9 @@ All business data stays in dsh; the host keeps none.
    back upstream and the task returns to working. Upstream auto-rejects members' approvals, so members can only pass
    questions to the lead Bot. Whoever answers first, the app or dsh's own interface, answers for both. A question is asked
    with upstream's timed mode: after two minutes without an answer the agent goes on, the task stays in Needs you, and the
-   answer, when it comes, reaches the agent as a message, also after dsh has started again. Built, but for the
-   notification, the timed mode and answering through the protocol: whoever answers in dsh's own interface moves the task
-   on.
+   answer, when it comes, reaches the agent as a message, also after dsh has started again. An agent that can't do anything
+   without the answer can choose to wait for as long as it takes, which upstream's tool offers it. Built, but for the
+   notification.
 8. **Deliverables**: the plugin heeds `present` only in the spaces' root sessions; what members make, the lead Bot hands
    over again. It copies the file as a new version, builds the `Deliverable`, and posts "new deliverable" in the space
    by its report level, always in the default Space. Built, but for the post in the space. The same path handed over
@@ -180,8 +180,8 @@ runs, because the plugin already opens tasks by itself.
 
 ## Permission tiers
 
-The tiered approvals from [interaction.md](interaction.md#tasks) map onto upstream permission presets, each a pairing
-of sandbox mode and approval policy:
+How often a space asks you for leave ([interaction.md](interaction.md#tasks)) maps onto upstream permission presets,
+each a pairing of sandbox mode and approval policy:
 
 | Tier        | Upstream pairing                         | Meaning                                                                              |
 | ----------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |

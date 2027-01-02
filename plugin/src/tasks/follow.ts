@@ -12,10 +12,8 @@ import type { Session } from "@deepseek-ai/dsh-session";
 import type { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
 import type { SubagentRunEndInfo, SubagentRunInfo } from "@deepseek-ai/dsh-subagent";
 import type { PresentedFile } from "@deepseek-ai/dsh-tool-present/types";
-import type { ApprovalRequestEvent } from "@deepseek-ai/dsh-user-approval/types";
-import type { AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-questions/types";
 
-import { approval, questions } from "../decisions/index.ts";
+import { askedIn } from "../decisions/parts.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
 import { botOn } from "../roster/bots.ts";
@@ -28,7 +26,8 @@ import { LeadWork } from "./lead-work.ts";
 /** The services of dsh that `follow` uses. */
 export const inject = ["agentPresets", "agents", "profileContext", "sessionProjections"];
 
-export function follow(ctx: Context, records: Records): void {
+/** Returns what gives the work of the lead whose session it is, when it is a lead's. */
+export function follow(ctx: Context, records: Records): (session: Session) => LeadWork | undefined {
   const { home }: ProfileContext = ctx.profileContext;
   const presets: AgentPresetRegistry = ctx.agentPresets;
   const projections: SessionProjectionRegistry = ctx.sessionProjections;
@@ -43,7 +42,10 @@ export function follow(ctx: Context, records: Records): void {
     if (space === undefined) return undefined;
     const known = leads.get(session);
     if (known !== undefined) return known;
-    const lead = new LeadWork(records, space.id, space.lead, () => ctx.agents.get(session.id)?.status !== "running");
+    const isIdle = () => ctx.agents.get(session.id)?.status !== "running";
+    // One that has waited for the person since before dsh, or the session, was last started.
+    const waiting = [...records.tasks()].find((task) => askedIn(task) === session.id);
+    const lead = new LeadWork(records, space, isIdle, waiting?.id);
     leads.set(session, lead);
     return lead;
   }
@@ -111,32 +113,7 @@ export function follow(ctx: Context, records: Records): void {
   ctx.on("agent/status", ({ agent }: { agent: Agent }) => leads.get(agent.session)?.settle());
   ctx.on("subagent/start", begin);
   ctx.on("subagent/end", finish);
-
-  /** Shows that the person has something to decide for as long as dsh waits for the answer, whoever gives it. */
-  async function whileAsked<Answer>(
-    agent: Agent | undefined,
-    parts: Parameters<LeadWork["ask"]>[0],
-    answer: () => Promise<Answer>,
-  ) {
-    const done = agent === undefined ? undefined : leadOf(agent.session)?.ask(parts);
-    try {
-      return await answer();
-    } finally {
-      done?.();
-    }
-  }
-  // First in line: whoever answers doesn't pass the question on.
-  const first = { prepend: true };
-  ctx.on(
-    "user-questions/request",
-    (request: AskUserQuestionRequestEvent, next) => whileAsked(request.agent, questions(request.questions), next),
-    first,
-  );
-  ctx.on(
-    "approval/request",
-    (request: ApprovalRequestEvent, next) => whileAsked(request.agent, [approval(request)], next),
-    first,
-  );
+  return leadOf;
 }
 
 /** What the person or a lead says in a message. Nothing when it is one of dsh's own. */

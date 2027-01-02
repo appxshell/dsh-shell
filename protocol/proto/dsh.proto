@@ -66,11 +66,33 @@ message Decision {
   bool multiple = 3;
   // The tool that an approval would let run, as dsh names it.
   string tool = 4;
+  // What an answer names it by.
+  string id = 5;
+  // The same for all that were asked at once, which are answered at once too.
+  string request_id = 6;
+  // What that tool would do it with: its arguments, as JSON. Empty when dsh doesn't say.
+  string tool_input = 7;
 
   message Option {
     string label = 1;
     string description = 2;
   }
+}
+
+// The person's answer to a decision: Part.metadata["dsh.answer"], on each part of a message to the task that waits for it.
+// The part's text is what they say to a question in words of their own.
+message Answer {
+  enum Verdict {
+    VERDICT_UNSPECIFIED = 0;
+    // The action may be done this once.
+    VERDICT_ALLOWED = 1;
+    VERDICT_REFUSED = 2;
+  }
+  string decision_id = 1;
+  // The labels of the options picked for a question.
+  repeated string selected = 2;
+  // To an approval.
+  Verdict verdict = 3;
 }
 
 // One version of something a lead handed to the person: Artifact.metadata["dsh.deliverable"]. Every version has the same

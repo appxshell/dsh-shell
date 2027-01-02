@@ -118,6 +118,7 @@ impl IntoResponse for Refusal {
             "ContentTypeNotSupportedError" | "InvalidParamsError" | "UnsupportedOperationError" => {
                 StatusCode::BAD_REQUEST
             }
+            "dshNotWaitingError" => StatusCode::CONFLICT,
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,
         };

@@ -206,6 +206,27 @@ export declare type Decision = Message<"xshell.dsh.v1.Decision"> & {
    * @generated from field: string tool = 4;
    */
   tool: string;
+
+  /**
+   * What an answer names it by.
+   *
+   * @generated from field: string id = 5;
+   */
+  id: string;
+
+  /**
+   * The same for all that were asked at once, which are answered at once too.
+   *
+   * @generated from field: string request_id = 6;
+   */
+  requestId: string;
+
+  /**
+   * What that tool would do it with: its arguments, as JSON. Empty when dsh doesn't say.
+   *
+   * @generated from field: string tool_input = 7;
+   */
+  toolInput: string;
 };
 
 /**
@@ -259,6 +280,66 @@ export enum Decision_Kind {
  * Describes the enum xshell.dsh.v1.Decision.Kind.
  */
 export declare const Decision_KindSchema: GenEnum<Decision_Kind>;
+
+/**
+ * The person's answer to a decision: Part.metadata["dsh.answer"], on each part of a message to the task that waits for it.
+ * The part's text is what they say to a question in words of their own.
+ *
+ * @generated from message xshell.dsh.v1.Answer
+ */
+export declare type Answer = Message<"xshell.dsh.v1.Answer"> & {
+  /**
+   * @generated from field: string decision_id = 1;
+   */
+  decisionId: string;
+
+  /**
+   * The labels of the options picked for a question.
+   *
+   * @generated from field: repeated string selected = 2;
+   */
+  selected: string[];
+
+  /**
+   * To an approval.
+   *
+   * @generated from field: xshell.dsh.v1.Answer.Verdict verdict = 3;
+   */
+  verdict: Answer_Verdict;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Answer.
+ * Use `create(AnswerSchema)` to create a new message.
+ */
+export declare const AnswerSchema: GenMessage<Answer>;
+
+/**
+ * @generated from enum xshell.dsh.v1.Answer.Verdict
+ */
+export enum Answer_Verdict {
+  /**
+   * @generated from enum value: VERDICT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The action may be done this once.
+   *
+   * @generated from enum value: VERDICT_ALLOWED = 1;
+   */
+  ALLOWED = 1,
+
+  /**
+   * @generated from enum value: VERDICT_REFUSED = 2;
+   */
+  REFUSED = 2,
+}
+
+/**
+ * Describes the enum xshell.dsh.v1.Answer.Verdict.
+ */
+export declare const Answer_VerdictSchema: GenEnum<Answer_Verdict>;
 
 /**
  * One version of something a lead handed to the person: Artifact.metadata["dsh.deliverable"]. Every version has the same

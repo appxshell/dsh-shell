@@ -36,12 +36,13 @@ const METHODS: [&str; 6] = [
     "ListTasks",
     "SendMessage",
 ];
-/// The plugin's own refusals, by A2A's names for them. Any other is one of dsh's, which apps don't know.
-const REFUSALS: [&str; 4] = [
+/// The plugin's own refusals, by A2A's names for them or ours. Any other is one of dsh's, which apps don't know.
+const REFUSALS: [&str; 5] = [
     "ContentTypeNotSupportedError",
     "InvalidParamsError",
     "TaskNotFoundError",
     "UnsupportedOperationError",
+    "dshNotWaitingError",
 ];
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
