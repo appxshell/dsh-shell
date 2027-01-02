@@ -7,6 +7,7 @@ import {
   HandoffSchema,
   Participant_Kind,
   ParticipantSchema,
+  ScheduledSchema,
   type Space,
 } from "@appxshell/dsh-protocol/dsh";
 import { create, type MessageInitShape, toJson } from "@bufbuild/protobuf";
@@ -18,6 +19,7 @@ import { versions } from "../deliverables/index.ts";
 import { SOURCE as FROM_A_SPACE, textFrom } from "../delivery/messages.ts";
 import { sentIn } from "../delivery/sent.ts";
 import { botCalled, type BotId, botName, botOn, BOTS } from "../roster/bots.ts";
+import { dueIn } from "../schedules/due.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { END_STATES, textOf, textPart } from "../tasks/index.ts";
 
@@ -27,6 +29,8 @@ const PARTICIPANT = "dsh.participant";
 const BETWEEN = "dsh.between";
 /** And its `Handoff`. */
 const HANDOFF = "dsh.handoff";
+/** And its `Scheduled`. */
+const SCHEDULED = "dsh.scheduled";
 /** And when it was said, as a timestamp in proto JSON. */
 const TIME = "dsh.time";
 
@@ -49,6 +53,11 @@ export function inWordsOf(space: Pick<Space, "id" | "leadBotId">, event: Session
       const between = { fromSpaceId: source.from, toSpaceId: space.id };
       const init = { messageId: id, contextId: space.id, role: Role.AGENT, time };
       return inWords(init, textFrom(event.data), leadOf({ leadBotId: source.bot }), { between });
+    }
+    const due = dueIn(event.data);
+    if (due !== undefined) {
+      const init = { messageId: id, contextId: space.id, role: Role.USER, time };
+      return message(init, [textPart(due.text)], HUMAN, { scheduled: { scheduleIds: due.ids } });
     }
     if (source.kind !== "user") return undefined;
     // Whoever sent it to dsh gave it an id of their own, and knows it by that.
@@ -163,6 +172,7 @@ type Who = MessageInitShape<typeof ParticipantSchema>;
 interface Added {
   between?: MessageInitShape<typeof BetweenSpacesSchema>;
   handoff?: MessageInitShape<typeof HandoffSchema>;
+  scheduled?: MessageInitShape<typeof ScheduledSchema>;
 }
 type Init = MessageInitShape<typeof MessageSchema> & { time: number };
 
@@ -181,12 +191,18 @@ function inWords(init: Init, content: readonly ContentBlock[], who: Who, added?:
   return text.trim() === "" ? undefined : message(init, [textPart(text)], who, added);
 }
 
-function message({ time, ...init }: Init, parts: Part[], who: Who, { between, handoff }: Added = {}): Message {
+function message(
+  { time, ...init }: Init,
+  parts: Part[],
+  who: Who,
+  { between, handoff, scheduled }: Added = {},
+): Message {
   const metadata = {
     [PARTICIPANT]: toJson(ParticipantSchema, create(ParticipantSchema, who)),
     [TIME]: toJson(TimestampSchema, timestampFromMs(time)),
     ...(between && { [BETWEEN]: toJson(BetweenSpacesSchema, create(BetweenSpacesSchema, between)) }),
     ...(handoff && { [HANDOFF]: toJson(HandoffSchema, create(HandoffSchema, handoff)) }),
+    ...(scheduled && { [SCHEDULED]: toJson(ScheduledSchema, create(ScheduledSchema, scheduled)) }),
   };
   return create(MessageSchema, { ...init, parts, metadata });
 }

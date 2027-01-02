@@ -14,6 +14,7 @@ mod new_space;
 #[cfg(unix)]
 mod program;
 mod protocol;
+mod schedules;
 mod setup;
 mod space;
 mod superagent;

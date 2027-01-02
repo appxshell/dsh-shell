@@ -18,6 +18,8 @@ import { askedIn } from "../decisions/parts.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
 import { type BotId, botOn } from "../roster/bots.ts";
+import { dueIn } from "../schedules/due.ts";
+import type { Schedules } from "../schedules/index.ts";
 import { foldersOf, inject as KNOWS_FOLDERS } from "../spaces/folders.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
 import { spaceOf } from "../spaces/sessions.ts";
@@ -39,8 +41,14 @@ export interface AtWork {
   membersOf: (session: string) => ReadonlySet<string>;
 }
 
-/** `joining` has the sessions of the members that are only being put into their Space. */
-export function follow(ctx: Context, records: Records, joining: Set<string>): AtWork {
+interface Parts {
+  records: Records;
+  schedules: Schedules;
+  /** The sessions of the members that are only being put into their Space. */
+  joining: Set<string>;
+}
+
+export function follow(ctx: Context, { records, schedules, joining }: Parts): AtWork {
   const { home }: ProfileContext = ctx.profileContext;
   const presets: AgentPresetRegistry = ctx.agentPresets;
   const projections: SessionProjectionRegistry = ctx.sessionProjections;
@@ -161,7 +169,7 @@ export function follow(ctx: Context, records: Records, joining: Set<string>): At
     const { id, lead: leadBotId = "" } = spaceOf(presets, session) ?? {};
     const message = id === undefined ? undefined : inWordsOf({ id, leadBotId }, event);
     if (message === undefined) return;
-    if (event.type === "user/message") leadOf(session)?.hear(message);
+    if (event.type === "user/message") leadOf(session)?.hear(message, schedules.titleOf(dueIn(event.data)?.ids ?? []));
     else leadOf(session)?.say(message, event.data.message.content);
   }
 

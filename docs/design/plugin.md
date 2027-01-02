@@ -48,7 +48,7 @@ whether it leads, carries messages between spaces, and keeps the memories.
 | Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                                                     | `sign-in/`                                                                                                                                                                             | `connection:authentication`, `webServer`                                                                               |
 | Memory         | The three memories: into each agent's context; tools to remember and forget; the person's changes                                                                           |                                                                                                                                                                                        | `systemPrompt.context`, `tools.register`                                                                               |
 | Delivery       | `send_to_space`: messages between spaces and the SuperAgent in spaces, with our own message source                                                                          | `delivery/`: between spaces; the SuperAgent doesn't post in them as you yet                                                                                                            | `sessionController.resolveAgent`, agents' `followup`; an extended message source                                       |
-| Schedules      | Only ties upstream's schedules to the space's current root session and shows them                                                                                           |                                                                                                                                                                                        | schedule                                                                                                               |
+| Schedules      | Ties upstream's schedules to the spaces, tells each lead its own, and gives them to the person                                                                              | `schedules/`                                                                                                                                                                           | `schedule`, `dsh-tool-schedule`, `tools.guard`, `systemPrompt.context`                                                 |
 
 `index.ts` loads the parts that watch and serve: the roster, sign-in, the default Space and the protocol entry. From
 0.4.1-alpha.2 on, awaiting a plugin fails while a service it needs isn't there yet, so a part that only waits must not be
@@ -142,7 +142,7 @@ Built (2027-01-02). What the design left open is settled here.
   neither two that answer each other nor a ring of several goes on for ever. Each message carries the word of yours that it
   goes back to and its number, which is how the count outlasts a restart. The thirteenth is refused, and the SuperAgent is
   given it, to ask you whether they should go on. Anything you say in one of those spaces, or an answer to its lead's
-  question, starts a new count there; a schedule will too, as it is you who set it up.
+  question, starts a new count there; a schedule does too, as it is you who set it up.
 
 ## Agent tools
 
@@ -264,6 +264,26 @@ Built (2027-01-02, [protocol](../reference/protocol.md#what-agents-remember)). W
 - **Where it could go wrong**: an agent that reads pages of the web can be told by one to remember something. So each is told to keep
   only what the person or its own work has shown, what it remembers comes back with the words that it is no leave for anything,
   and all of it is in sight of the person.
+
+## Schedules
+
+Built (2027-01-02), on upstream's `dsh-schedule`, which keeps the times, survives a restart and wakes the lead's session. What the
+design left open is settled here.
+
+- **A schedule belongs to a space** because it tells that space's one session. Upstream's tools can also open a new conversation
+  each time, which nobody would see in the app, so the plugin refuses that. Nor can a lead change or see another space's:
+  `schedule_list` and `schedule_view` are taken away, and its own are in required context instead, without when each is next, as
+  that would change the context every time.
+- **Only when you ask** does a lead set one up, which upstream's tools say and our instructions repeat. It may offer one. Members
+  have no such tools.
+- **What you see** when one is due is your instruction on the timeline, marked as scheduled, and then the answer. The task that
+  comes of it has the schedule's title.
+- **Agents write upstream's rules** (RFC 5545). The plugin puts those that come to once, daily, weekly or monthly in these words for
+  the app; any other stays as it is, and the app shows when it is next.
+- **A month without the day** has its last day instead. Upstream would leave that month out.
+- **Work in several spaces at once** isn't held back. Upstream gives one session all that is due at the same moment in one message, and
+  after a pause of the host only the latest time of each.
+- Without upstream's service, as in a dsh of another make, there are no schedules and all else works.
 
 ## Permission tiers
 

@@ -18,15 +18,18 @@ import {
 } from "@appxshell/dsh-protocol/a2a";
 import {
   AddMcpServerRequestSchema,
+  CreateScheduleRequestSchema,
   type CreateSpaceRequest,
   CreateSpaceRequestSchema,
   DeleteMemoryRequestSchema,
+  DeleteScheduleRequestSchema,
   EditMemoryRequestSchema,
   GetSpaceContentsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
   ListMemoryRequestSchema,
   ListMemoryResponseSchema,
+  ListSchedulesRequestSchema,
   ListSpaceActivityRequestSchema,
   ListSpaceActivityResponseSchema,
   ListSpacesRequestSchema,
@@ -41,13 +44,18 @@ import {
   RemoveSkillRequestSchema,
   RenderPreviewRequestSchema,
   RenderPreviewResponseSchema,
+  RunScheduleRequestSchema,
   SaveSkillRequestSchema,
+  type Schedules as AllSchedules,
+  ScheduleSchema,
+  SchedulesSchema,
   type Space,
   type SpaceContents,
   SpaceContentsSchema,
   SpaceSchema,
   type SyncFrame,
   SyncFrameSchema,
+  UpdateScheduleRequestSchema,
 } from "@appxshell/dsh-protocol/dsh";
 import { create, type DescMessage, fromJson, type JsonValue, type MessageShape, toJson } from "@bufbuild/protobuf";
 import type { Context } from "@deepseek-ai/cordis";
@@ -66,6 +74,8 @@ import { SERVICE as DELIVERY } from "../delivery/tool.ts";
 import { inject as KEEPS, Memories } from "../memory/index.ts";
 import { SERVICE as MEMORY } from "../memory/tools.ts";
 import { Records } from "../records/index.ts";
+import { inject as TIMES, Schedules } from "../schedules/index.ts";
+import { SERVICE as SCHEDULES } from "../schedules/tools.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { inject as SETTLES, settleIn } from "../spaces/place.ts";
@@ -112,6 +122,7 @@ export const inject = [
     ...MAKES,
     ...SETTLES,
     ...CONTROLS,
+    ...TIMES,
     "storageDomain",
   ]),
 ];
@@ -124,9 +135,12 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const memories = new Memories(ctx, records);
   memories.changes.on("change", (now) => records.changes.emit("change", memoryFrame(now)));
   ctx.provide(MEMORY, memories);
+  const schedules = new Schedules(ctx, records);
+  schedules.changes.on("change", (now) => records.changes.emit("change", schedulesFrame(now)));
+  ctx.provide(SCHEDULES, schedules);
   const bringTo = equip(ctx, contents);
   const joining = new Set<string>();
-  const atWork = follow(ctx, records, joining);
+  const atWork = follow(ctx, { records, schedules, joining });
   const decisions = new Decisions(ctx, atWork.leadOf);
   const namesIn = (spaceId: string): Names => {
     const { mcpServers, skills } = contents.of(spaceId).contents;
@@ -144,7 +158,18 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   ctx.provide(DELIVERY, new Delivery(ctx, records));
   settleIn(ctx, records);
   const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
-  await ctx.use(Protocol, { records, contents, memories, bringTo, decisions, control, timeline, make, files });
+  await ctx.use(Protocol, {
+    records,
+    contents,
+    memories,
+    schedules,
+    bringTo,
+    decisions,
+    control,
+    timeline,
+    make,
+    files,
+  });
   return async () => {
     await Promise.all([records.close(), contents.close()]);
   };
@@ -153,13 +178,16 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 const METHODS = [
   "AddMcpServer",
   "CancelTask",
+  "CreateSchedule",
   "CreateSpace",
   "DeleteMemory",
+  "DeleteSchedule",
   "EditMemory",
   "GetSpaceContents",
   "GetTask",
   "ListDeliverables",
   "ListMemory",
+  "ListSchedules",
   "ListSpaceActivity",
   "ListSpaces",
   "ListSpaceTimeline",
@@ -168,14 +196,17 @@ const METHODS = [
   "RemoveMcpServer",
   "RemoveSkill",
   "RenderPreview",
+  "RunSchedule",
   "SaveSkill",
   "SendMessage",
+  "UpdateSchedule",
 ] as const;
 
 interface Parts {
   records: Records;
   contents: Contents;
   memories: Memories;
+  schedules: Schedules;
   /** Brings a change in a Space to the agents at work there. */
   bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
@@ -191,6 +222,7 @@ class Protocol extends TypertRemoteService {
   private readonly records: Records;
   private readonly contents: Contents;
   private readonly memories: Memories;
+  private readonly schedules: Schedules;
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
   private readonly control: Control;
@@ -200,12 +232,13 @@ class Protocol extends TypertRemoteService {
 
   constructor(
     ctx: Context,
-    { records, contents, memories, bringTo, decisions, control, timeline, make, files }: Parts,
+    { records, contents, memories, schedules, bringTo, decisions, control, timeline, make, files }: Parts,
   ) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
     this.memories = memories;
+    this.schedules = schedules;
     this.bringTo = bringTo;
     this.decisions = decisions;
     this.control = control;
@@ -319,6 +352,28 @@ class Protocol extends TypertRemoteService {
     return toJson(MemorySchema, this.memories.drop(card, entryIds));
   }
 
+  async ListSchedules(request: JsonValue): Promise<JsonValue> {
+    parse(ListSchedulesRequestSchema, request);
+    return toJson(SchedulesSchema, await this.schedules.list());
+  }
+
+  async CreateSchedule(request: JsonValue): Promise<JsonValue> {
+    return toJson(ScheduleSchema, await this.schedules.create(parse(CreateScheduleRequestSchema, request)));
+  }
+
+  async UpdateSchedule(request: JsonValue): Promise<JsonValue> {
+    return toJson(ScheduleSchema, await this.schedules.update(parse(UpdateScheduleRequestSchema, request)));
+  }
+
+  async RunSchedule(request: JsonValue): Promise<JsonValue> {
+    return toJson(ScheduleSchema, await this.schedules.run(parse(RunScheduleRequestSchema, request).scheduleId));
+  }
+
+  async DeleteSchedule(request: JsonValue): Promise<JsonValue> {
+    await this.schedules.delete(parse(DeleteScheduleRequestSchema, request).scheduleId);
+    return {};
+  }
+
   private async changed(spaceId: string, change: () => Promise<SpaceContents>): Promise<JsonValue> {
     this.matter(spaceId);
     const now = await change();
@@ -424,6 +479,10 @@ function contentsFrame(value: SpaceContents): SyncFrame {
 
 function memoryFrame(value: Memory): SyncFrame {
   return create(SyncFrameSchema, { payload: { case: "memory", value } });
+}
+
+function schedulesFrame(value: AllSchedules): SyncFrame {
+  return create(SyncFrameSchema, { payload: { case: "schedules", value } });
 }
 
 /**

@@ -27,16 +27,19 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 19] = [
+const METHODS: [&str; 24] = [
     "AddMcpServer",
     "CancelTask",
+    "CreateSchedule",
     "CreateSpace",
     "DeleteMemory",
+    "DeleteSchedule",
     "EditMemory",
     "GetSpaceContents",
     "GetTask",
     "ListDeliverables",
     "ListMemory",
+    "ListSchedules",
     "ListSpaceActivity",
     "ListSpaceTimeline",
     "ListSpaces",
@@ -45,8 +48,10 @@ const METHODS: [&str; 19] = [
     "RemoveMcpServer",
     "RemoveSkill",
     "RenderPreview",
+    "RunSchedule",
     "SaveSkill",
     "SendMessage",
+    "UpdateSchedule",
 ];
 /// The plugin's own refusals, by A2A's names for them or ours. Any other is one of dsh's, which apps don't know.
 const REFUSALS: [&str; 11] = [

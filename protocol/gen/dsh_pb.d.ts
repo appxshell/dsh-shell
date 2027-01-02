@@ -984,6 +984,345 @@ export declare type DeleteMemoryRequest = Message<"xshell.dsh.v1.DeleteMemoryReq
 export declare const DeleteMemoryRequestSchema: GenMessage<DeleteMemoryRequest>;
 
 /**
+ * Work that a Space does at set times: at each, its lead is told the instruction, as if the person had said it then.
+ *
+ * @generated from message xshell.dsh.v1.Schedule
+ */
+export declare type Schedule = Message<"xshell.dsh.v1.Schedule"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string space_id = 2;
+   */
+  spaceId: string;
+
+  /**
+   * What it is for, in a few words.
+   *
+   * @generated from field: string title = 3;
+   */
+  title: string;
+
+  /**
+   * What the lead is told.
+   *
+   * @generated from field: string instruction = 4;
+   */
+  instruction: string;
+
+  /**
+   * @generated from field: xshell.dsh.v1.Timing timing = 5;
+   */
+  timing?: Timing | undefined;
+
+  /**
+   * @generated from field: xshell.dsh.v1.Schedule.State state = 6;
+   */
+  state: Schedule_State;
+
+  /**
+   * Left out unless it is active.
+   *
+   * @generated from field: google.protobuf.Timestamp next_at = 7;
+   */
+  nextAt?: Timestamp | undefined;
+
+  /**
+   * Left out until the lead has been told once.
+   *
+   * @generated from field: google.protobuf.Timestamp last_at = 8;
+   */
+  lastAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Schedule.
+ * Use `create(ScheduleSchema)` to create a new message.
+ */
+export declare const ScheduleSchema: GenMessage<Schedule>;
+
+/**
+ * @generated from enum xshell.dsh.v1.Schedule.State
+ */
+export enum Schedule_State {
+  /**
+   * @generated from enum value: STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: STATE_ACTIVE = 1;
+   */
+  ACTIVE = 1,
+
+  /**
+   * The person has stopped it for now.
+   *
+   * @generated from enum value: STATE_PAUSED = 2;
+   */
+  PAUSED = 2,
+
+  /**
+   * Its last time has passed.
+   *
+   * @generated from enum value: STATE_ENDED = 3;
+   */
+  ENDED = 3,
+}
+
+/**
+ * Describes the enum xshell.dsh.v1.Schedule.State.
+ */
+export declare const Schedule_StateSchema: GenEnum<Schedule_State>;
+
+/**
+ * @generated from message xshell.dsh.v1.Timing
+ */
+export declare type Timing = Message<"xshell.dsh.v1.Timing"> & {
+  /**
+   * @generated from field: xshell.dsh.v1.Timing.Repeat repeat = 1;
+   */
+  repeat: Timing_Repeat;
+
+  /**
+   * "HH:MM".
+   *
+   * @generated from field: string time = 2;
+   */
+  time: string;
+
+  /**
+   * "YYYY-MM-DD", for once.
+   *
+   * @generated from field: string date = 3;
+   */
+  date: string;
+
+  /**
+   * For weekly: 1 is Monday and 7 is Sunday.
+   *
+   * @generated from field: repeated int32 weekdays = 4;
+   */
+  weekdays: number[];
+
+  /**
+   * For monthly. The last day of a month that is shorter.
+   *
+   * @generated from field: int32 day_of_month = 5;
+   */
+  dayOfMonth: number;
+
+  /**
+   * The IANA name of the zone that the time is in, whose changes to summer time it follows. The host's when empty.
+   *
+   * @generated from field: string time_zone = 6;
+   */
+  timeZone: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Timing.
+ * Use `create(TimingSchema)` to create a new message.
+ */
+export declare const TimingSchema: GenMessage<Timing>;
+
+/**
+ * @generated from enum xshell.dsh.v1.Timing.Repeat
+ */
+export enum Timing_Repeat {
+  /**
+   * By a rule that the fields here have no room for, which an agent can make. Only Schedule.next_at says when.
+   *
+   * @generated from enum value: REPEAT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: REPEAT_ONCE = 1;
+   */
+  ONCE = 1,
+
+  /**
+   * @generated from enum value: REPEAT_DAILY = 2;
+   */
+  DAILY = 2,
+
+  /**
+   * @generated from enum value: REPEAT_WEEKLY = 3;
+   */
+  WEEKLY = 3,
+
+  /**
+   * @generated from enum value: REPEAT_MONTHLY = 4;
+   */
+  MONTHLY = 4,
+}
+
+/**
+ * Describes the enum xshell.dsh.v1.Timing.Repeat.
+ */
+export declare const Timing_RepeatSchema: GenEnum<Timing_Repeat>;
+
+/**
+ * Every schedule there is, those that go on first, by when.
+ *
+ * @generated from message xshell.dsh.v1.Schedules
+ */
+export declare type Schedules = Message<"xshell.dsh.v1.Schedules"> & {
+  /**
+   * @generated from field: repeated xshell.dsh.v1.Schedule schedules = 1;
+   */
+  schedules: Schedule[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Schedules.
+ * Use `create(SchedulesSchema)` to create a new message.
+ */
+export declare const SchedulesSchema: GenMessage<Schedules>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSchedulesRequest
+ */
+export declare type ListSchedulesRequest = Message<"xshell.dsh.v1.ListSchedulesRequest"> & {
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSchedulesRequest.
+ * Use `create(ListSchedulesRequestSchema)` to create a new message.
+ */
+export declare const ListSchedulesRequestSchema: GenMessage<ListSchedulesRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.CreateScheduleRequest
+ */
+export declare type CreateScheduleRequest = Message<"xshell.dsh.v1.CreateScheduleRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string instruction = 3;
+   */
+  instruction: string;
+
+  /**
+   * @generated from field: xshell.dsh.v1.Timing timing = 4;
+   */
+  timing?: Timing | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.CreateScheduleRequest.
+ * Use `create(CreateScheduleRequestSchema)` to create a new message.
+ */
+export declare const CreateScheduleRequestSchema: GenMessage<CreateScheduleRequest>;
+
+/**
+ * What it leaves out stays as it is.
+ *
+ * @generated from message xshell.dsh.v1.UpdateScheduleRequest
+ */
+export declare type UpdateScheduleRequest = Message<"xshell.dsh.v1.UpdateScheduleRequest"> & {
+  /**
+   * @generated from field: string schedule_id = 1;
+   */
+  scheduleId: string;
+
+  /**
+   * @generated from field: optional string title = 2;
+   */
+  title?: string | undefined;
+
+  /**
+   * @generated from field: optional string instruction = 3;
+   */
+  instruction?: string | undefined;
+
+  /**
+   * A new time for one that has ended makes it active again.
+   *
+   * @generated from field: xshell.dsh.v1.Timing timing = 4;
+   */
+  timing?: Timing | undefined;
+
+  /**
+   * @generated from field: optional bool paused = 5;
+   */
+  paused?: boolean | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.UpdateScheduleRequest.
+ * Use `create(UpdateScheduleRequestSchema)` to create a new message.
+ */
+export declare const UpdateScheduleRequestSchema: GenMessage<UpdateScheduleRequest>;
+
+/**
+ * Has the Space do it now too. That changes none of its times.
+ *
+ * @generated from message xshell.dsh.v1.RunScheduleRequest
+ */
+export declare type RunScheduleRequest = Message<"xshell.dsh.v1.RunScheduleRequest"> & {
+  /**
+   * @generated from field: string schedule_id = 1;
+   */
+  scheduleId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RunScheduleRequest.
+ * Use `create(RunScheduleRequestSchema)` to create a new message.
+ */
+export declare const RunScheduleRequestSchema: GenMessage<RunScheduleRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.DeleteScheduleRequest
+ */
+export declare type DeleteScheduleRequest = Message<"xshell.dsh.v1.DeleteScheduleRequest"> & {
+  /**
+   * @generated from field: string schedule_id = 1;
+   */
+  scheduleId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.DeleteScheduleRequest.
+ * Use `create(DeleteScheduleRequestSchema)` to create a new message.
+ */
+export declare const DeleteScheduleRequestSchema: GenMessage<DeleteScheduleRequest>;
+
+/**
+ * What made the lead begin without the person having said anything: Message.metadata["dsh.scheduled"]. The message has the
+ * instruction as its text, and the person as its participant, as it was them who set it up.
+ *
+ * @generated from message xshell.dsh.v1.Scheduled
+ */
+export declare type Scheduled = Message<"xshell.dsh.v1.Scheduled"> & {
+  /**
+   * More than one when several were due at once.
+   *
+   * @generated from field: repeated string schedule_ids = 1;
+   */
+  scheduleIds: string[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Scheduled.
+ * Use `create(ScheduledSchema)` to create a new message.
+ */
+export declare const ScheduledSchema: GenMessage<Scheduled>;
+
+/**
  * @generated from message xshell.dsh.v1.ListSpacesRequest
  */
 export declare type ListSpacesRequest = Message<"xshell.dsh.v1.ListSpacesRequest"> & {
@@ -1584,6 +1923,14 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
      */
     value: Memory;
     case: "memory";
+  } | {
+    /**
+     * All of them, when one has changed.
+     *
+     * @generated from field: xshell.dsh.v1.Schedules schedules = 6;
+     */
+    value: Schedules;
+    case: "schedules";
   } | { case: undefined; value?: undefined };
 };
 

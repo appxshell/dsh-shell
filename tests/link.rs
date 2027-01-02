@@ -536,3 +536,35 @@ async fn a_device_hears_that_the_plugin_is_missing() {
     assert_eq!(refused, (503, "dshNoPluginError".into()));
     host.stop().await;
 }
+
+#[tokio::test]
+async fn a_device_looks_after_the_schedules() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+
+    let request = json!({
+        "spaceId": "default", "title": "News", "instruction": "Tell me the news",
+        "timing": { "repeat": "REPEAT_MONTHLY", "time": "08:00", "dayOfMonth": 31, "timeZone": "Europe/Vienna" },
+    });
+    let made = phone
+        .send_body(Method::POST, "/schedules", request.to_string())
+        .await;
+    let made = whole(made).await;
+    assert_eq!(made["timing"], request["timing"]);
+    assert_eq!(
+        phone.get("/schedules").await,
+        json!({ "schedules": [made] })
+    );
+
+    let path = format!("/schedules/{}", made["id"].as_str().unwrap());
+    let pause = json!({ "paused": true }).to_string();
+    let paused = phone.send_body(Method::PATCH, &path, pause).await;
+    assert_eq!(whole(paused).await["state"], "STATE_PAUSED");
+    let run = phone.send(Method::POST, &format!("{path}/runs")).await;
+    assert!(whole(run).await["lastAt"].is_string());
+    let deleted = phone.send(Method::DELETE, &path).await;
+    assert_eq!(deleted.status(), StatusCode::OK);
+    assert_eq!(phone.get("/schedules").await, json!({}));
+}

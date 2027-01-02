@@ -11,6 +11,7 @@ import type { ToolsService } from "@deepseek-ai/dsh-tools";
 
 import { offerDelivery, SEND_TO_SPACE } from "../delivery/tool.ts";
 import { offerMemory } from "../memory/tools.ts";
+import { FOR_LEADS as FOR_TIMING, FOR_NOBODY, tieSchedules } from "../schedules/tools.ts";
 
 /** What a preset's instructions have in double braces where its agent is to read how it works here. */
 export const ROLE = "dsh_shell_role";
@@ -25,6 +26,7 @@ const FOR_LEADS = [
   "list_agents",
   "wait_agent",
   SEND_TO_SPACE,
+  ...FOR_TIMING,
 ];
 
 export const name = "dsh-shell:leading";
@@ -45,13 +47,14 @@ export function apply(ctx: Context, { lead, member, board }: Config): void {
   prompt.variable(ROLE, ({ agent }) => (agent !== undefined && leads(agent) ? lead : member));
 
   offerDelivery(ctx);
+  tieSchedules(ctx);
   // Members have a memory too: what a Bot learns is its own, wherever it works.
   offerMemory(ctx);
 
   ctx.on("agent/created", ({ agent }: { agent: Agent }) => {
-    if (leads(agent)) return;
     const own: { tools: ToolsService; systemPrompt: SystemPrompt } = agent.ctx;
-    own.tools.restrict({ deny: FOR_LEADS });
+    own.tools.restrict({ deny: leads(agent) ? FOR_NOBODY : [...FOR_LEADS, ...FOR_NOBODY] });
+    if (leads(agent)) return;
     // Upstream tells every agent here to report with `send_message`. A member's last message is its report.
     own.systemPrompt.context({ name: "subagent:identity", order: 0, text: "" });
   });

@@ -10,6 +10,7 @@ import { SUPERAGENT_PRESET } from "../spaces/index.ts";
 import { BOT_IDS, type BotId, BOTS, FORMER_LEAD_PRESET, othersThan, presetOf } from "./bots.ts";
 import LEAD from "./lead.md" with { type: "text" };
 import LEARNING from "./learning.md" with { type: "text" };
+import ON_TIME from "./on-time.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
 
@@ -25,7 +26,7 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>> 
 }
 
 function superAgent(): PresetDefinition {
-  const lead = `The Bots:\n\n${BOT_IDS.map(introduce).join("\n")}`;
+  const lead = `${ON_TIME}\nThe Bots:\n\n${BOT_IDS.map(introduce).join("\n")}`;
   return {
     id: SUPERAGENT_PRESET,
     name: "SuperAgent",
@@ -37,7 +38,7 @@ function superAgent(): PresetDefinition {
 function botPreset(id: BotId): PresetDefinition {
   const { name: called, covers, instructions, plugins } = BOTS[id];
   const others = othersThan(id);
-  const lead = `${LEAD}\nThe Bots you can make a member:\n\n${others.map(introduce).join("\n")}`;
+  const lead = `${LEAD}\n${ON_TIME}\nThe Bots you can make a member:\n\n${others.map(introduce).join("\n")}`;
   return {
     id: presetOf(id),
     name: called,
@@ -50,7 +51,10 @@ function botPreset(id: BotId): PresetDefinition {
   };
 }
 
-/** What a lead has: asking the person, handing files to them, and putting these Bots to work. Members don't get it. */
+/**
+ * What a lead has: asking the person, handing files to them, putting these Bots to work, and doing things at set times.
+ * Members don't get it.
+ */
 function forLeading(bots: BotId[]): PresetDefinition["plugins"] {
   const allowedAgentPresets = bots.map(presetOf);
   return [
@@ -64,6 +68,7 @@ function forLeading(bots: BotId[]): PresetDefinition["plugins"] {
       config: { provider: "spawn", agentPreset: allowedAgentPresets[0], allowedAgentPresets },
     },
     { id: "messages", name: "@deepseek-ai/dsh-tool-subagent-control" },
+    { id: "schedules", name: "@deepseek-ai/dsh-tool-schedule" },
   ];
 }
 

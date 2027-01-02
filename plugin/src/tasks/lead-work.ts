@@ -44,6 +44,8 @@ export class LeadWork {
   readonly #lead: Lead;
   /** What the lead heard last from the person or another Space. */
   #asked: Message | undefined;
+  /** What the schedule is for that it is from, if it is from one. */
+  #about = "";
   #lastTurn: TurnEndReason = { kind: "completed" };
   #words = new Words();
   /** The ids of what the person says about the task, until the lead hears it. */
@@ -60,9 +62,10 @@ export class LeadWork {
     this.#id = task;
   }
 
-  /** The lead hears something from the person or another Space. */
-  hear(message: Message): void {
+  /** The lead hears something from the person, or another Space, or what a schedule is for that is due: `about`. */
+  hear(message: Message, about = ""): void {
     this.#asked = message;
+    this.#about = about;
     if (this.#addressed.delete(message.messageId)) this.#add(this.#words.asked(message));
   }
 
@@ -162,7 +165,7 @@ export class LeadWork {
     const id = crypto.randomUUID();
     const messageId = cardAt(place(), id);
     const asked = this.#asked === undefined ? [] : [this.#asked];
-    const task = told(open({ id, spaceId, bot, title: titleOf(this.#asked), messageId }), asked);
+    const task = told(open({ id, spaceId, bot, title: this.#about || titleOf(this.#asked), messageId }), asked);
     this.#id = id;
     this.#words = new Words();
     this.#stopped = undefined;

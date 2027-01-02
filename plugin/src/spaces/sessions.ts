@@ -8,7 +8,7 @@ import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry
 import type { SessionController } from "@deepseek-ai/dsh-api-session-controller";
 import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
 import type { Session, SessionId } from "@deepseek-ai/dsh-session";
-import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
+import type { Workspace, WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import { type BotId, botOn } from "../roster/bots.ts";
 import { OWN_FOLDERS } from "./folders.ts";
@@ -42,22 +42,37 @@ export function defaultSession(ctx: Context): Promise<SessionId> {
 }
 
 async function findOrMake(ctx: Context): Promise<SessionId> {
+  const workspace = await folderOf(ctx);
+  const latest = latestIn(ctx, workspace);
+  if (latest !== undefined) return latest;
+  const sessions: SessionController = ctx.sessionController;
+  const { sessionId } = await sessions.create({ workspaceId: workspace.id, agentPreset: SUPERAGENT_PRESET });
+  return sessionId;
+}
+
+/** The same session, when there is one. Before dsh has started, none can be made. */
+export async function findDefault(ctx: Context): Promise<SessionId | undefined> {
+  return latestIn(ctx, await folderOf(ctx));
+}
+
+/** What dsh has of the folder of the default Space. */
+async function folderOf(ctx: Context): Promise<Workspace> {
   const { home }: ProfileContext = ctx.profileContext;
   const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
-  const sessions: SessionController = ctx.sessionController;
   const folder = join(home, FOLDER);
   await mkdir(folder, { recursive: true });
   // The one that starts in this folder, when there is one already.
-  const workspace = await workspaces.create(folder, TITLE);
+  return workspaces.create(folder, TITLE);
+}
+
+function latestIn(ctx: Context, workspace: Workspace): SessionId | undefined {
+  const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
   // The latest is in front. In dsh's own interface the person can put others into the folder, talk beside one, and archive
   // or delete one, in which no agent works any more.
-  const latest = workspace
+  return workspace
     .getSessionHeaders()
     .find(
       ({ id, agentPreset, origin }) =>
         agentPreset === SUPERAGENT_PRESET && origin !== "side" && !workspaces.archivedSessionIds.includes(id),
-    );
-  if (latest !== undefined) return latest.id;
-  const { sessionId } = await sessions.create({ workspaceId: workspace.id, agentPreset: SUPERAGENT_PRESET });
-  return sessionId;
+    )?.id;
 }

@@ -60,7 +60,7 @@ test("dsh fills in double braces, so instructions have them only where it reads 
 });
 
 test.each([
-  ["a Space's own", undefined, "HOW TO LEAD", [], [["session-1", true]]],
+  ["a Space's own", undefined, "HOW TO LEAD", [["schedule_list"]], [["session-1", true]]],
   ["a member's", "subagent", "HOW TO WORK", [["subagent", "present"]], []],
 ] as const)("%s agent is told what it is", async (_, origin, role, denied, teams) => {
   const context = new Context();

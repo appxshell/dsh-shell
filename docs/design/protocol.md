@@ -45,14 +45,13 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 
 ## Methods still to come
 
-| Method                                              | From                          | Does                                                      | Used by           |
-| --------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----------------- |
-| `SendMessage`, in full                              | A2A                           | With files                                                | Space             |
-| `GetAgentCard`, `ListAgentCards`                    | A2A; the list is an extension | Read cards                                                | Bot roster        |
-| `UpdateSpace`, `AddMember`, `RemoveMember`          | spaces                        | Change a space's title or folders, add and remove members | Space             |
-| `ListSchedules`, `CreateSchedule`, `UpdateSchedule` | schedules                     | Schedules                                                 | Tasks (Scheduled) |
-| `DraftBot`, `SaveBot`, `ArchiveBot`                 | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster        |
-| `RegisterPush`, `GetHostInfo`                       | system                        | Push tokens, host status and version                      | Settings          |
+| Method                                     | From                          | Does                                                      | Used by    |
+| ------------------------------------------ | ----------------------------- | --------------------------------------------------------- | ---------- |
+| `SendMessage`, in full                     | A2A                           | With files                                                | Space      |
+| `GetAgentCard`, `ListAgentCards`           | A2A; the list is an extension | Read cards                                                | Bot roster |
+| `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Change a space's title or folders, add and remove members | Space      |
+| `DraftBot`, `SaveBot`, `ArchiveBot`        | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster |
+| `RegisterPush`, `GetHostInfo`              | system                        | Push tokens, host status and version                      | Settings   |
 
 A2A's `SubscribeToTask` isn't among them: `Sync` tells every device of each task, whole, whenever it changes.
 
@@ -64,7 +63,7 @@ too.
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
 that changes, whole, every message that is said and what each lead does; a device that lost the stream reads the lists and
-the timelines again. To come: schedules,
+the timelines again. To come:
 host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
@@ -115,7 +114,7 @@ repeated string deliverable_ids = 5;
 // To be added to SyncFrame
 int64 seq = 9;
 string space_gone = 8;     // a space's id
-ScheduleChanged schedule = 6;
+Schedules schedules = 6;
 HostStatus host = 7;
 ```
 
