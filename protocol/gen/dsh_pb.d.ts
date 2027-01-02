@@ -148,6 +148,30 @@ export enum Participant_Kind {
 export declare const Participant_KindSchema: GenEnum<Participant_Kind>;
 
 /**
+ * Where a message that the lead of one Space wrote to another comes from and goes to: Message.metadata["dsh.between"]. It is
+ * on the timelines of both, with the same message_id, and its participant is the one who wrote it.
+ *
+ * @generated from message xshell.dsh.v1.BetweenSpaces
+ */
+export declare type BetweenSpaces = Message<"xshell.dsh.v1.BetweenSpaces"> & {
+  /**
+   * @generated from field: string from_space_id = 1;
+   */
+  fromSpaceId: string;
+
+  /**
+   * @generated from field: string to_space_id = 2;
+   */
+  toSpaceId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.BetweenSpaces.
+ * Use `create(BetweenSpacesSchema)` to create a new message.
+ */
+export declare const BetweenSpacesSchema: GenMessage<BetweenSpaces>;
+
+/**
  * What A2A's Task has no field for: Task.metadata["dsh.task"].
  *
  * @generated from message xshell.dsh.v1.TaskDetails
@@ -585,7 +609,8 @@ export declare const ListSpaceTimelineRequestSchema: GenMessage<ListSpaceTimelin
  */
 export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpaceTimelineResponse"> & {
   /**
-   * What the person and the lead said, what the lead handed over and what the person decided, in that order.
+   * What the person and the lead said, what Spaces wrote to each other, what the lead handed over and what the person
+   * decided, in that order.
    *
    * @generated from field: repeated lf.a2a.v1.Message messages = 1;
    */

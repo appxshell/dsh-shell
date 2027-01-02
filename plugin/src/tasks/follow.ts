@@ -15,6 +15,7 @@ import type { PresentedFile } from "@deepseek-ai/dsh-tool-present/types";
 
 import { askedIn } from "../decisions/parts.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
+import { SOURCE as FROM_A_SPACE, textFrom } from "../delivery/messages.ts";
 import type { Records } from "../records/index.ts";
 import { botOn } from "../roster/bots.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
@@ -122,8 +123,10 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
   return leadOf;
 }
 
-/** What the person or a lead says in a message. Nothing when it is one of dsh's own. */
-function text({ content, source }: UserMessage): string | undefined {
+/** What the person, a lead or another Space says in a message. Nothing when it is one of dsh's own. */
+function text(message: UserMessage): string | undefined {
+  const { content, source } = message;
+  if (source.kind === FROM_A_SPACE) return textOf(textFrom(message));
   // Upstream says before a lead's words whose they are, and after them how a result gets back.
   const words = source.kind === "agent-message" ? content.slice(1, 2) : content;
   if (source.kind !== "user" && source.kind !== "agent-message") return undefined;

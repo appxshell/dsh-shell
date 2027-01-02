@@ -3,6 +3,7 @@
 mod decisions;
 #[cfg(unix)]
 mod deliverables;
+mod delivery;
 mod dsh;
 #[cfg(unix)]
 mod host;

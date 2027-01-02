@@ -51,7 +51,7 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | `CancelTask`                                              | A2A                           | Stop a task                                                             | Space             |
 | `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                | Task details      |
 | `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                              | Bot roster        |
-| `ListSpaceTimeline`, in full                              | spaces                        | Task cards, handoffs and messages from other spaces among what was said | Space             |
+| `ListSpaceTimeline`, in full                              | spaces                        | Task cards and handoffs among what was said                             | Space             |
 | `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders | Space             |
 | `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                | Settings          |
 | `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                               | Tasks (Scheduled) |

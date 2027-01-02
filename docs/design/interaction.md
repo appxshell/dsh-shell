@@ -126,6 +126,8 @@ room for your own words, or an action: what it does and why, in the words of who
 in ours, and the whole command, with everything else it would run with one press away. Return sends. What the lead hands over is a
 card with the files, each of which opens in the version that it was then. It opens from the list of spaces, over the
 first page. To come: cards for tasks, mentions and files, the activity log, and the navigation above.
+What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
+yet, but you can tell its lead or the SuperAgent to write to it.
 Once answered, a decision stays among the messages as what was asked with what you said.
 
 Of the deliverables: the first page has the newest three and opens the whole list, which a space and a kind narrow. A

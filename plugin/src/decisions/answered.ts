@@ -76,11 +76,15 @@ export async function callBefore(log: Log, end: number, callId: ToolCallId) {
 }
 
 async function lastBefore(log: Log, end: number, is: (event: SessionEvent) => boolean) {
+  for await (const event of backFrom(log, end)) if (is(event)) return event;
+  return undefined;
+}
+
+/** What is in a log before this place, the latest first. What is looked for is nearly always near the end. */
+export async function* backFrom(log: Log, end: number): AsyncGenerator<SessionEvent, void> {
   for (let to = end; to > 0; to -= STRETCH) {
     const from = Math.max(0, to - STRETCH);
-    // eslint-disable-next-line no-await-in-loop -- it is nearly always in the first stretch
-    const found = (await log.readEvents(from as SessionLogOffset, to as SessionLogOffset)).findLast(is);
-    if (found !== undefined) return found;
+    // eslint-disable-next-line no-await-in-loop -- most of a long log is never read
+    yield* (await log.readEvents(from as SessionLogOffset, to as SessionLogOffset)).toReversed();
   }
-  return undefined;
 }

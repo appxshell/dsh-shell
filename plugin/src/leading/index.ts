@@ -9,10 +9,12 @@ import type { TeamService } from "@deepseek-ai/dsh-agent-team";
 import type { SystemPrompt } from "@deepseek-ai/dsh-system-prompt";
 import type { ToolsService } from "@deepseek-ai/dsh-tools";
 
+import { offerDelivery, SEND_TO_SPACE } from "../delivery/tool.ts";
+
 /** What a preset's instructions have in double braces where its agent is to read how it works here. */
 export const ROLE = "dsh_shell_role";
 
-/** The tools of what the roster gives a preset for leading. */
+/** What only leads have: the tools that the roster gives a preset for it, and our own. */
 const FOR_LEADS = [
   "ask_user_question",
   "present",
@@ -21,6 +23,7 @@ const FOR_LEADS = [
   "interrupt_agent",
   "list_agents",
   "wait_agent",
+  SEND_TO_SPACE,
 ];
 
 export const name = "dsh-shell:leading";
@@ -39,6 +42,8 @@ export function apply(ctx: Context, { lead, member, board }: Config): void {
   const teams: TeamService = ctx.agentTeams;
   const prompt: SystemPrompt = ctx.systemPrompt;
   prompt.variable(ROLE, ({ agent }) => (agent !== undefined && leads(agent) ? lead : member));
+
+  offerDelivery(ctx);
 
   ctx.on("agent/created", ({ agent }: { agent: Agent }) => {
     if (leads(agent)) return;

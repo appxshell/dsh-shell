@@ -76,7 +76,7 @@ Bots and spaces rather than entities of their own.
   ("read this draft, then decide whether to send it").
 - Spaces talk by message: posting in another space or @-mentioning it in your own. The other lead Bot answers, and both
   sides see the exchange. The default Space can reach every other this way, but none reaches it: the SuperAgent brings
-  there what they have for you. Upstream Team messages stay inside one session tree, so the plugin carries messages
+  there what they have for you, and what they answer when it has written to them. Upstream Team messages stay inside one session tree, so the plugin carries messages
   between spaces.
 
 ## The two lanes
@@ -260,7 +260,8 @@ doesn't cover.
 4. Decisions never expire, also when the agent has gone on without the answer; they are withdrawn only when their task ends;
    notifications go out once.
 5. Round trips between spaces are capped: past a number of exchanges about the same thing, it stops and goes to the
-   SuperAgent to ask you. The number is set while prototyping.
+   SuperAgent to ask you. The same thing is what comes of one thing you said, and the number is 12 messages in all
+   ([how](plugin.md#messages-between-spaces), 2027-01-02).
 6. Custom and built-in Bots share one roster; built-in ones are marked, can be copied and changed, and can't be
    deleted.
 7. Everything is a space, and there is no other kind of place (2026-12-26,

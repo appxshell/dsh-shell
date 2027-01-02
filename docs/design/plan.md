@@ -46,7 +46,9 @@ space, read what was said in it and speak to its lead, whose answer shows as it 
 on the list of tasks. What was handed over opens in every version, with a preview, and can be saved or sent back for changes
 ([what of the screens is there](interaction.md#what-is-built)).
 
-What comes next (decided 2027-01-02): **`send_to_space`, and the MCP servers and skills of a space**.
+Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)).
+
+What comes next (decided 2027-01-02): **the MCP servers and skills of a space**.
 
 Beside it, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
 model key, and saying that web searches are billed apart from the model.
