@@ -20,6 +20,7 @@ import { AboutPage } from "../spaces/AboutPage";
 import { NewSpacePage } from "../spaces/NewSpacePage";
 import { SpacePage } from "../spaces/SpacePage";
 import { SpacesPage } from "../spaces/SpacesPage";
+import { SpendingPage } from "../spending/SpendingPage";
 import { TaskPage } from "../tasks/TaskPage";
 import { TasksPage } from "../tasks/TasksPage";
 import type { Computer } from "./computer";
@@ -77,6 +78,8 @@ function Stack(props: PagesProps & { of: Place }) {
             return <MemoryPage followed={followed} card={page.card} onBack={pages.pop} />;
           case "memory-entry":
             return <EntryPage followed={followed} card={page.card} entry={page.entry} onBack={pages.pop} />;
+          case "spending":
+            return <SpendingPage followed={followed} onBack={pages.pop} />;
           case "tasks":
             return <TasksPage followed={followed} />;
           case "task":

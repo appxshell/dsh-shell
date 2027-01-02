@@ -21,6 +21,7 @@ import { type Line, lineOf, newLine, send } from "../spaces/conversation";
 import { Handoff } from "../spaces/Handoff";
 import { MARKDOWN, Said } from "../spaces/Said";
 import { DEFAULT_SPACE, nameIn } from "../spaces/SpaceList";
+import { costOf } from "../spending/cost";
 import { Decisions } from "./Decisions";
 import { badge, detailsOf, doer, doingNow, hasEnded, isHandedOut, title } from "./TaskList";
 
@@ -137,11 +138,12 @@ function About(props: { followed: Followed; task: Task }) {
   const { followed } = props;
   const asking = signal(false);
   const about = () => {
-    const { startedAt } = detailsOf(props.task);
+    const { startedAt, spent } = detailsOf(props.task);
     return [
       doer(followed, props.task),
       nameIn(followed, props.task.contextId),
       startedAt === undefined ? "" : t("task.since", { when: inLocalTime(timestampMs(startedAt)) }),
+      spent === undefined ? "" : t("spending.of_task", { cost: costOf(spent) }),
     ]
       .filter((one) => one !== "")
       .join(" · ");
