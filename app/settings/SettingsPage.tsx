@@ -2,7 +2,7 @@
 
 import { View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Text } from "xshell-ui";
+import { Button, Card, Icon, ListGroup, ListRow, Text } from "xshell-ui";
 
 import { ComputerList } from "../computers/ComputerList";
 import { current, joined, pick } from "../computers/current";
@@ -69,6 +69,16 @@ export function SettingsPage(props: { host?: Here; onBack: () => void }) {
             </>
           )}
         </If>
+        <Card>
+          <ListGroup>
+            <ListRow
+              title={t("memory.title")}
+              subtitle={t("memory.means")}
+              trailing={<Icon name="chevron-right" tone="muted" />}
+              onPress={() => pages.push({ name: "memories" })}
+            />
+          </ListGroup>
+        </Card>
         <If when={CAN_HOST}>
           <AppSettings staysOpen={isHost(thisComputer())} />
         </If>

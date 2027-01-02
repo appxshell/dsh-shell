@@ -1,7 +1,7 @@
 // Where the person is: in one of the app's places. Each has pages of its own, one over the other, which stay as they are
 // while another place shows. The same places are behind the sidebar of a wide window and the tabs of a narrow one.
 
-import type { Skill } from "@appxshell/dsh-protocol/dsh";
+import type { Memory_Entry, Skill } from "@appxshell/dsh-protocol/dsh";
 import { signal } from "nsh";
 import { createNavStack } from "nsh/base";
 
@@ -21,6 +21,10 @@ export type Page =
   | { name: "contents"; id: string }
   | { name: "server"; id: string }
   | { name: "skill"; id: string; skill?: Skill }
+  /** What is remembered: everywhere, by one agent or in one space, and over it what the person adds or corrects. */
+  | { name: "memories" }
+  | { name: "memory"; card: string }
+  | { name: "memory-entry"; card: string; entry?: Memory_Entry }
   | { name: "tasks" }
   | { name: "task"; id: string }
   | { name: "spaces" }

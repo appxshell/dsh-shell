@@ -27,6 +27,10 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`/tasks/${segment(request["id"])}:cancel`, { method: "POST", body: JSON.stringify(request) }];
     case "CreateSpace":
       return ["/spaces", { method: "POST", body: JSON.stringify(request) }];
+    case "DeleteMemory":
+      return ["/memory:delete", { method: "POST", body: JSON.stringify(request) }];
+    case "EditMemory":
+      return ["/memory", { method: "POST", body: JSON.stringify(request) }];
     case "GetSpaceContents":
       return [`${inSpace(request)}/contents`];
     case "GetTask":
@@ -35,6 +39,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       const { spaceId: _, ...page } = request;
       return [`${inSpace(request)}/activity?${query(page)}`];
     }
+    case "ListMemory":
+      return [`/memory?${query(request)}`];
     case "ListSpaces":
       return [`/spaces?${query(request)}`];
     case "ListSpaceTimeline": {

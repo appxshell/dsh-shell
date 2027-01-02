@@ -6,6 +6,7 @@ import { ListTasksResponseSchema, type Message, Role, type Task, TaskState } fro
 import {
   type Activity,
   ListSpacesResponseSchema,
+  type Memory,
   type Space,
   type SpaceContents,
   type Step,
@@ -54,6 +55,8 @@ export interface Followed {
   onMessage: (hear: (message: Message) => void) => () => void;
   /** The same for what is in a space, whenever the person has changed it, here or on another device. */
   onContents: (hear: (contents: SpaceContents) => void) => () => void;
+  /** And for a memory that an agent or the person has changed. */
+  onMemory: (hear: (memory: Memory) => void) => () => void;
   /** Why nothing new comes now. What was read before stays. The host is asked again until it answers. */
   trouble: () => unknown;
   stop: () => void;
@@ -67,6 +70,7 @@ export function follow(host: Connection): Followed {
   const opened = signal(0);
   const hearers = new Set<(message: Message) => void>();
   const contentsHearers = new Set<(contents: SpaceContents) => void>();
+  const memoryHearers = new Set<(memory: Memory) => void>();
   const trouble = signal<unknown>(undefined);
   let changes: Changes | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -78,6 +82,7 @@ export function follow(host: Connection): Followed {
   const apply = (payload: SyncFrame["payload"]) => {
     if (payload.case === "space") spaces.set(withSpace(spaces() ?? [], payload.value));
     else if (payload.case === "contents") for (const hear of contentsHearers) hear(payload.value);
+    else if (payload.case === "memory") for (const hear of memoryHearers) hear(payload.value);
     else if (payload.case === "activity") {
       const { spaceId, taskId, now } = payload.value;
       if (taskId !== "") {
@@ -154,6 +159,10 @@ export function follow(host: Connection): Followed {
     onContents(hear) {
       contentsHearers.add(hear);
       return () => void contentsHearers.delete(hear);
+    },
+    onMemory(hear) {
+      memoryHearers.add(hear);
+      return () => void memoryHearers.delete(hear);
     },
     trouble,
     stop() {
