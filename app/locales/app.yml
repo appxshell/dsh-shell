@@ -441,6 +441,16 @@ trouble.host_offline:
   zh-CN: 连不上那台电脑。请确认它已开机，并且 DSH Shell 正在运行。正在重试。
   zh-TW: 連不上那部電腦。請確認它已開機，而且 DSH Shell 正在執行。正在重試。
 
+talk.from_space:
+  en: "%{who}, from “%{space}”"
+  zh-CN: "%{who}，来自“%{space}”"
+  zh-TW: "%{who}，來自「%{space}」"
+
+talk.to_space:
+  en: "%{who}, to “%{space}”"
+  zh-CN: "%{who}，写给“%{space}”"
+  zh-TW: "%{who}，寫給「%{space}」"
+
 talk.message:
   en: "Message"
   zh-CN: 消息
