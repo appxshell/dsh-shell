@@ -371,6 +371,13 @@ export declare type Deliverable = Message<"xshell.dsh.v1.Deliverable"> & {
    * @generated from field: google.protobuf.Timestamp delivered_at = 4;
    */
   deliveredAt?: Timestamp | undefined;
+
+  /**
+   * The message on its Space's timeline that it was handed over with.
+   *
+   * @generated from field: string message_id = 5;
+   */
+  messageId: string;
 };
 
 /**
@@ -446,6 +453,104 @@ export declare type ListDeliverablesResponse = Message<"xshell.dsh.v1.ListDelive
 export declare const ListDeliverablesResponseSchema: GenMessage<ListDeliverablesResponse>;
 
 /**
+ * @generated from message xshell.dsh.v1.OpenFileRequest
+ */
+export declare type OpenFileRequest = Message<"xshell.dsh.v1.OpenFileRequest"> & {
+  /**
+   * The address of a deliverable's file, as its part has it.
+   *
+   * @generated from field: string url = 1;
+   */
+  url: string;
+
+  /**
+   * How many bytes to leave out at the start.
+   *
+   * @generated from field: int64 offset = 2;
+   */
+  offset: bigint;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.OpenFileRequest.
+ * Use `create(OpenFileRequestSchema)` to create a new message.
+ */
+export declare const OpenFileRequestSchema: GenMessage<OpenFileRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.OpenFileResponse
+ */
+export declare type OpenFileResponse = Message<"xshell.dsh.v1.OpenFileResponse"> & {
+  /**
+   * What comes there, 1 MiB at most. Empty only at the end.
+   *
+   * @generated from field: bytes data = 1;
+   */
+  data: Uint8Array;
+
+  /**
+   * How many bytes the whole file has.
+   *
+   * @generated from field: int64 size = 2;
+   */
+  size: bigint;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.OpenFileResponse.
+ * Use `create(OpenFileResponseSchema)` to create a new message.
+ */
+export declare const OpenFileResponseSchema: GenMessage<OpenFileResponse>;
+
+/**
+ * @generated from message xshell.dsh.v1.RenderPreviewRequest
+ */
+export declare type RenderPreviewRequest = Message<"xshell.dsh.v1.RenderPreviewRequest"> & {
+  /**
+   * The address of a deliverable's file, as its part has it.
+   *
+   * @generated from field: string url = 1;
+   */
+  url: string;
+
+  /**
+   * From 1, which 0 stands for too. A sheet has a page for each piece of it.
+   *
+   * @generated from field: int32 page = 2;
+   */
+  page: number;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RenderPreviewRequest.
+ * Use `create(RenderPreviewRequestSchema)` to create a new message.
+ */
+export declare const RenderPreviewRequestSchema: GenMessage<RenderPreviewRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.RenderPreviewResponse
+ */
+export declare type RenderPreviewResponse = Message<"xshell.dsh.v1.RenderPreviewResponse"> & {
+  /**
+   * The page as a PNG.
+   *
+   * @generated from field: bytes image = 1;
+   */
+  image: Uint8Array;
+
+  /**
+   * @generated from field: int32 page_count = 2;
+   */
+  pageCount: number;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RenderPreviewResponse.
+ * Use `create(RenderPreviewResponseSchema)` to create a new message.
+ */
+export declare const RenderPreviewResponseSchema: GenMessage<RenderPreviewResponse>;
+
+/**
  * @generated from message xshell.dsh.v1.ListSpaceTimelineRequest
  */
 export declare type ListSpaceTimelineRequest = Message<"xshell.dsh.v1.ListSpaceTimelineRequest"> & {
@@ -480,7 +585,7 @@ export declare const ListSpaceTimelineRequestSchema: GenMessage<ListSpaceTimelin
  */
 export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpaceTimelineResponse"> & {
   /**
-   * What the person and the lead said, in the order they said it.
+   * What the person and the lead said, and what the lead handed over, in that order.
    *
    * @generated from field: repeated lf.a2a.v1.Message messages = 1;
    */

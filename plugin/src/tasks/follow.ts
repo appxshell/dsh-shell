@@ -19,6 +19,7 @@ import type { Records } from "../records/index.ts";
 import { botOn } from "../roster/bots.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
 import { spaceOf } from "../spaces/sessions.ts";
+import { handedOver, handoverIn } from "../timeline/messages.ts";
 import { HandedWork } from "./handed-work.ts";
 import { textOf } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
@@ -73,15 +74,20 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
     if (lead !== undefined && spaceOf(presets, lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
   }
 
-  function handOver(lead: LeadWork, files: readonly PresentedFile[]): void {
+  function handOver(session: Session, lead: LeadWork, files: readonly PresentedFile[], messageId: string): void {
     for (const file of files) {
       const before = copied;
       const made = lead.produce(async (task) => {
         await before;
-        return keep(join(home, FOLDER), file, task, records.tasks());
+        return keep(join(home, FOLDER), file, messageId, task, records.tasks());
       });
       copied = made.catch((error: unknown) => ctx.logger.error(`"${file.path}" can't be handed over`, error));
     }
+    void copied.then(() => {
+      const space = records.space(spaceOf(presets, session)?.id ?? "");
+      const message = space && handedOver(space, messageId, records.tasks());
+      if (message !== undefined) records.tell(message);
+    });
   }
 
   /** The first turn makes a session a Space: until then it could still become something else. */
@@ -104,7 +110,7 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
       if (lead !== undefined) lead.asked = asked;
     } else if (event.type === "deliverables/presented") {
       const lead = leadOf(session);
-      if (lead !== undefined) handOver(lead, event.data.files);
+      if (lead !== undefined) handOver(session, lead, event.data.files, handoverIn(session.id, event.seq));
     } else if (event.type === "turn/end") {
       const work = handed.get(session.id) ?? leadOf(session);
       if (work !== undefined) work.lastTurn = event.data.reason;

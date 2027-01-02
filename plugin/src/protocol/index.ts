@@ -22,6 +22,10 @@ import {
   ListSpacesResponseSchema,
   ListSpaceTimelineRequestSchema,
   ListSpaceTimelineResponseSchema,
+  OpenFileRequestSchema,
+  OpenFileResponseSchema,
+  RenderPreviewRequestSchema,
+  RenderPreviewResponseSchema,
   type Space,
   type SyncFrame,
   SyncFrameSchema,
@@ -32,6 +36,7 @@ import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 
 import { Decisions, inject as DECIDES } from "../decisions/index.ts";
+import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
 import { Records } from "../records/index.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
@@ -47,6 +52,8 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
     TaskNotFoundError: object;
     UnsupportedOperationError: object;
     /** Our own. */
+    dshNoFileError: object;
+    dshNoPreviewError: object;
     dshNotWaitingError: object;
   }
 }
@@ -55,22 +62,33 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 const SERVICE = "dshShell";
 
 export const name = "dsh-shell:protocol";
-export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, "storageDomain"])];
+export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...READS, "storageDomain"])];
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const storage: DomainFacility = ctx.storageDomain;
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
   const decisions = new Decisions(ctx, follow(ctx, records));
-  await ctx.use(Protocol, { records, decisions, timeline: new Timeline(ctx, records) });
+  const files = new Files(ctx, () => records.tasks());
+  await ctx.use(Protocol, { records, decisions, timeline: new Timeline(ctx, records), files });
   return () => records.close();
 }
 
-const METHODS = ["GetTask", "ListDeliverables", "ListSpaces", "ListSpaceTimeline", "ListTasks", "SendMessage"] as const;
+const METHODS = [
+  "GetTask",
+  "ListDeliverables",
+  "ListSpaces",
+  "ListSpaceTimeline",
+  "ListTasks",
+  "OpenFile",
+  "RenderPreview",
+  "SendMessage",
+] as const;
 
 interface Parts {
   records: Records;
   decisions: Decisions;
   timeline: Timeline;
+  files: Files;
 }
 
 class Protocol extends TypertRemoteService {
@@ -78,12 +96,14 @@ class Protocol extends TypertRemoteService {
   private readonly records: Records;
   private readonly decisions: Decisions;
   private readonly timeline: Timeline;
+  private readonly files: Files;
 
-  constructor(ctx: Context, { records, decisions, timeline }: Parts) {
+  constructor(ctx: Context, { records, decisions, timeline, files }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
     this.decisions = decisions;
     this.timeline = timeline;
+    this.files = files;
     for (const method of METHODS) offer(this, method, {});
     offer(this, "Sync", { mode: "stream" });
   }
@@ -106,6 +126,19 @@ class Protocol extends TypertRemoteService {
     const { spaceId } = parse(ListDeliverablesRequestSchema, request);
     const deliverables = latest(this.records.tasks(), spaceId);
     return toJson(ListDeliverablesResponseSchema, create(ListDeliverablesResponseSchema, { deliverables }));
+  }
+
+  async OpenFile(request: JsonValue): Promise<JsonValue> {
+    const { url, offset } = parse(OpenFileRequestSchema, request);
+    if (offset < 0n) throw new RemoteError("InvalidParamsError", "A file has nothing before its start", {});
+    const { data, size } = await this.files.read(url, Number(offset));
+    return toJson(OpenFileResponseSchema, create(OpenFileResponseSchema, { data, size: BigInt(size) }));
+  }
+
+  async RenderPreview(request: JsonValue): Promise<JsonValue> {
+    const { url, page } = parse(RenderPreviewRequestSchema, request);
+    const preview = await this.files.render(url, page === 0 ? 1 : page);
+    return toJson(RenderPreviewResponseSchema, create(RenderPreviewResponseSchema, preview));
   }
 
   async ListSpaceTimeline(request: JsonValue): Promise<JsonValue> {

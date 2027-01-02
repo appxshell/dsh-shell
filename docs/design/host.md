@@ -17,7 +17,6 @@ when a device was last online.
 | link           | Identity key, trusted devices, pairing, and the service as HTTP for paired devices                                                                                                       | Built: `host/src/link/`, on `xshell-link-rust`            |
 | Control        | How another program of the same user reaches the running host: status, a pairing code, the devices, renaming and revoking. A Unix socket in the state folder that only the user can open | Built: `host/src/control/`; on Windows to come            |
 | Event bridge   | Watches the plugin's event stream for what needs a notification. Each device's `Sync` is a subscription of its own to the plugin, so nothing is fanned out here                          | To come                                                   |
-| Files          | Reads deliverable files in chunks and sends them on a separate stream                                                                                                                    | To come, on the plugin's or upstream's file reading       |
 | Push           | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                    | To come, on the push relay                                |
 | Setup          | Finds what is missing for dsh to work; with your yes, calls upstream's install of the plugin                                                                                             | To come: `host/src/setup/`, on upstream's `installBundle` |
 
@@ -58,9 +57,9 @@ when a device was last online.
    changes that old, it reads everything first.
 4. **A call**: the device sends an HTTP request over link; the host has a path for each method it lets through, calls the
    plugin's Remote method, and returns the result (built). link provides the device's identity; there is no separate sign-in.
-5. **A file**: the device calls `OpenFile`; the host reads it in chunks (256 KB to start) and sends them on a separate
-   stream; the device checks the checksum. File streams have lower priority than `Sync`, with at most one or two at a
-   time per device.
+5. **A file**: the device calls `OpenFile` for one piece after the other, 1 MiB at most, and the host passes each call to the
+   plugin like any other (built). So the host needs nothing of its own for files: a piece is a request, which link runs beside
+   `Sync`, and a device that lost link goes on with the piece it was at.
 6. **A notification**: the event bridge sees a task enter Needs you and asks the push relay to notify every device with
    a token, saying only that something needs you and which space; the device fetches the details over link.
 7. **dsh drops**: the host tells devices that it is online but dsh isn't; apps become read-only; the host
@@ -142,7 +141,8 @@ Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a 
 - Priority is set by the sender for what it sends: the host sets `Sync` high and files low.
 - Relayed connections share one TCP connection, so loss stalls every stream and bandwidth is shared; hence one or two
   file streams per device.
-- 256 KB chunks are fine.
+- Files go in pieces of 1 MiB, each a request of its own. Tested with both ends on one computer; over a slow relay it isn't
+  measured.
 
 ## Open questions
 

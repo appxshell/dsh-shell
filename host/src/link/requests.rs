@@ -29,6 +29,8 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
         .route("/tasks", get(list_tasks))
         .route("/tasks/{id}", get(get_task))
         .route("/deliverables", get(list_deliverables))
+        .route("/files", get(open_file))
+        .route("/previews", get(render_preview))
         .route("/sync", get(sync))
         .fallback(unknown)
         .method_not_allowed_fallback(unknown)
@@ -77,6 +79,14 @@ async fn list_deliverables(State(service): State<Arc<Service>>, Query(fields): F
     call(&service, "ListDeliverables", fields.into()).await
 }
 
+async fn open_file(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
+    call(&service, "OpenFile", fields.into()).await
+}
+
+async fn render_preview(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
+    call(&service, "RenderPreview", fields.into()).await
+}
+
 async fn call(service: &Service, method: &str, request: Value) -> Answer {
     Ok(Json(service.call(method, request).await?))
 }
@@ -114,10 +124,11 @@ impl IntoResponse for Refusal {
         let Self(error) = self;
         let name = error.name();
         let status = match name {
-            "MethodNotFoundError" | "TaskNotFoundError" => StatusCode::NOT_FOUND,
+            "MethodNotFoundError" | "TaskNotFoundError" | "dshNoFileError" => StatusCode::NOT_FOUND,
             "ContentTypeNotSupportedError" | "InvalidParamsError" | "UnsupportedOperationError" => {
                 StatusCode::BAD_REQUEST
             }
+            "dshNoPreviewError" => StatusCode::UNPROCESSABLE_ENTITY,
             "dshNotWaitingError" => StatusCode::CONFLICT,
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,

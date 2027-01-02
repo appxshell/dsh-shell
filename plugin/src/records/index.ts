@@ -3,7 +3,7 @@
 
 import { EventEmitter } from "node:events";
 
-import { type Task, TaskSchema } from "@appxshell/dsh-protocol/a2a";
+import { type Message, type Task, TaskSchema } from "@appxshell/dsh-protocol/a2a";
 import { type Space, SpaceSchema, type SyncFrame, SyncFrameSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
 import type { Domain, DomainFacility, DomainSpec } from "@deepseek-ai/dsh-storage-domain";
@@ -88,6 +88,12 @@ export class Records {
     this.#tasks.set(task.id, task);
     const written = this.#domain.table("tasks").put(task.id, toJson(TaskSchema, task));
     this.#tell(written, { case: "a2a", value: { payload: { case: "task", value: task } } });
+  }
+
+  /** Tells of a message that was just said. The logs keep it, not the records. */
+  tell(message: Message): void {
+    const payload = { case: "a2a", value: { payload: { case: "message", value: message } } } as const;
+    this.changes.emit("change", create(SyncFrameSchema, { payload }));
   }
 
   close(): Promise<void> {

@@ -140,8 +140,8 @@ host signs in to dsh, how messages carried between spaces are attributed, and wh
 | Decisions only from the SuperAgent or a lead Bot              | Verified for a lead       | The events `user-questions/request` and `approval/request`, which wait for the answer; that members are refused is from docs                                               |
 | Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                     |
 | Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`tests/space.rs`)                                                     |
-| Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                        |
-| Reading deliverable files                                     | From docs                 | workspace-files `read`, `readBytes`                                                                                                                                        |
+| Office previews (deliverables)                                | Verified                  | office-kit's `renderImages`: a PNG for each page of Word, PowerPoint and PDF, and for each piece of a sheet; in dsh's web profile, as the service `officeKit`              |
+| Reading deliverable files                                     | Not needed                | The plugin reads its own copies                                                                                                                                            |
 
 What goes into the design:
 
@@ -179,7 +179,7 @@ The plugin and its tests run on the same dsh since then. Only how the plugin loa
 ([plugin.md](plugin.md#modules)).
 
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
-whether a lead Bot hands over what a member made, and how Office previews look. A fake model server can
+and whether a lead Bot hands over what a member made. A fake model server can
 cover most of this, and M0's automated tests use it too.
 
 ## A2A
