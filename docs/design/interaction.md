@@ -162,6 +162,9 @@ Once answered, a decision stays among the messages as what was asked with what y
   window with room for it. So is the activity log.
 - **Details** have the title, the state, who does it, since when and what they are at; then the story as it was told, with what was
   handed out folded to a line, decisions to answer in place, and the result, or why it failed.
+- **An action to allow** is said as a person would: "Reading a file: 2026.pdf", why, and what it could do to your things. Under that is what
+  exactly it does it with: the command, the file and where it is, or all that another program gets. What a tool is called and how it takes
+  what it is given is for whoever opens all the details.
 - **The composer** under them speaks to the Bot at work, which hears it at its next step. Once the Bot has ended, the same composer
   has it go on, and the page goes on with the new task. What a lead did itself has none after its end: that is said in the space.
 - **Stop** is a button, besides telling the lead. Pressing it is the same word, which the plugin carries out at once, because a lead that is busy

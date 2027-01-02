@@ -8,8 +8,8 @@ import { t } from "nsh/i18n";
 import { Button, Card, ListGroup, Spinner, Text } from "xshell-ui";
 
 import { FileRow } from "../deliverables/DeliverableList";
-import { actionOf, type Asked, type Settled, Verdict } from "../tasks/decisions";
-import { lookInWords } from "../tasks/looks";
+import { actionOf } from "../tasks/actions";
+import { type Settled, Verdict } from "../tasks/decisions";
 import type { Line } from "./conversation";
 
 /**
@@ -79,18 +79,14 @@ function Answered(props: { settled: Settled }) {
   return (
     <View testID="settled">
       <Text role="caption" tone="muted">
-        {aboutWhat(props.settled.asked)}
+        {aboutWhat(props.settled)}
       </Text>
       <Text>{answerOf(props.settled)}</Text>
     </View>
   );
 }
 
-function aboutWhat(asked: Asked): string {
-  if (asked.kind !== Decision_Kind.APPROVAL) return asked.text;
-  const { what, why, command } = actionOf(asked);
-  return what || lookInWords(asked) || why || command || asked.tool;
-}
+const aboutWhat = ({ asked }: Settled) => (asked.kind === Decision_Kind.APPROVAL ? actionOf(asked).what : asked.text);
 
 function answerOf({ answer: { verdict, selected }, words }: Settled): string {
   if (verdict === Verdict.ALLOWED) return t("decide.allowed");

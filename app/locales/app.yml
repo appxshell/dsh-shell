@@ -941,6 +941,36 @@ decide.risk.look:
   zh-CN: "它想看这个 Space 的文件夹以外的文件。允许后，它会读取那里的内容。"
   zh-TW: "它想看這個 Space 的資料夾以外的檔案。允許後，它會讀取那裡的內容。"
 
+decide.risk.file:
+  en: "If you allow it, it changes this one file and nothing else."
+  zh-CN: "允许后，它只改这一个文件。"
+  zh-TW: "允許後，它只改這一個檔案。"
+
+decide.file:
+  en: "The file"
+  zh-CN: "文件位置"
+  zh-TW: "檔案位置"
+
+decide.folder:
+  en: "Where it looks"
+  zh-CN: "在哪里找"
+  zh-TW: "在哪裡找"
+
+decide.takes_out:
+  en: "What it takes out"
+  zh-CN: "要去掉的内容"
+  zh-TW: "要去掉的內容"
+
+decide.puts_in:
+  en: "What it puts in"
+  zh-CN: "要写入的内容"
+  zh-TW: "要寫入的內容"
+
+decide.with:
+  en: "What it would use"
+  zh-CN: "会用到的内容"
+  zh-TW: "會用到的內容"
+
 decide.command:
   en: "The command it would run"
   zh-CN: 将要运行的命令
@@ -965,16 +995,6 @@ decide.skipped:
   en: "Skipped"
   zh-CN: 跳过了
   zh-TW: 跳過了
-
-decide.tool:
-  en: "What “%{tool}” would do"
-  zh-CN: "“%{tool}”将要做的事"
-  zh-TW: "「%{tool}」將要做的事"
-
-decide.uses:
-  en: "It uses “%{tool}”"
-  zh-CN: "它要用“%{tool}”"
-  zh-TW: "它要用「%{tool}」"
 
 decide.allow:
   en: "Allow this once"

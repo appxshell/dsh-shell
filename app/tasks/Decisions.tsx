@@ -7,18 +7,8 @@ import { t } from "nsh/i18n";
 import { Button, Card, CheckboxGroup, Collapsible, RadioGroup, Text, Textarea } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import {
-  type Action,
-  actionOf,
-  type Asked,
-  type Given,
-  isApproval,
-  reply,
-  type Request,
-  requestsOf,
-  Verdict,
-} from "./decisions";
-import { isLook, lookInWords } from "./looks";
+import { actionOf } from "./actions";
+import { type Asked, type Given, isApproval, reply, type Request, requestsOf, Verdict } from "./decisions";
 
 export function Decisions(props: { followed: Followed; tasks: Task[] }) {
   return (
@@ -61,7 +51,7 @@ function RequestCard(props: { followed: Followed; request: Request }) {
   );
 }
 
-/** An action that a lead needs the person's leave for: in plain words first, and then all that it would do. */
+/** An action that a lead needs the person's leave for: in plain words first, and then with all that it would do. */
 function Approval(props: ReplyProps) {
   const asked = () => props.request.decisions[0];
   const action = computed(() => actionOf(asked()));
@@ -70,28 +60,34 @@ function Approval(props: ReplyProps) {
     <>
       <View class="gap-1">
         <Text role="label">{t("decide.allow_question")}</Text>
-        <If when={action().what || lookInWords(asked())}>{(what) => <Text>{what()}</Text>}</If>
+        <Text>{action().what}</Text>
         <If when={action().why !== ""}>
           <Text>{t("decide.why", { why: action().why })}</Text>
         </If>
       </View>
-      <Text role="caption">{riskOf(asked(), action())}</Text>
-      <If
-        when={action().command !== ""}
-        else={
-          <Exactly
-            title={t(action().rest === "" ? "decide.uses" : "decide.tool", { tool: asked().tool })}
-            text={action().rest}
-          />
-        }
-      >
-        <Exactly title={t("decide.command")} text={action().command} />
-        <If when={action().rest !== ""}>
-          <Collapsible title={t("decide.details")} testID="details">
-            <Exact text={action().rest} />
-          </Collapsible>
-        </If>
-      </If>
+      <Text role="caption">{action().risk}</Text>
+      <Each of={action().exactly} key={({ title }) => title}>
+        {(part) => (
+          <If
+            when={part().long}
+            else={
+              <View class="gap-1">
+                <Text role="caption" tone="muted">
+                  {part().title}
+                </Text>
+                <Exact text={part().text} />
+              </View>
+            }
+          >
+            <Collapsible title={part().title}>
+              <Exact text={part().text} />
+            </Collapsible>
+          </If>
+        )}
+      </Each>
+      <Collapsible title={t("decide.details")} testID="details">
+        <Exact text={action().details} />
+      </Collapsible>
       <Buttons>
         <Button label={t("decide.refuse")} disabled={props.disabled} onPress={() => answer(Verdict.REFUSED)} />
         <Button
@@ -105,27 +101,6 @@ function Approval(props: ReplyProps) {
   );
 }
 
-function riskOf(asked: Asked, { reach }: Action): string {
-  if (isLook(asked)) return t("decide.risk.look");
-  if (reach === "danger-full-access") return t("decide.risk.everything");
-  if (reach === "workspace-write") return t("decide.risk.folders");
-  return t("decide.risk.unknown");
-}
-
-function Exactly(props: { title: string; text: string }) {
-  return (
-    <View class="gap-1">
-      <Text role="caption" tone="muted">
-        {props.title}
-      </Text>
-      <If when={props.text !== ""}>
-        <Exact text={props.text} />
-      </If>
-    </View>
-  );
-}
-
-/** As the tool gets it, never cut short: whoever allows it must be able to see all of it. */
 function Exact(props: { text: string }) {
   return (
     <View class="rounded-(--radius-container) bg-muted px-3 py-2">

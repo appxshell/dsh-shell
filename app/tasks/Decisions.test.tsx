@@ -87,9 +87,11 @@ for (const [button, verdict] of [
       true,
     );
     expect(app.shows("echo open > ../sign.txt")).toBe(true);
-    const details = () => app.texts().find((text) => text.includes("timeoutMs: 5000"));
+    // What a tool is called, and what it calls what it is given, isn't for everyone.
+    const details = () => app.texts().find((text) => text.includes("bash\n"));
     expect(details()).toBeUndefined();
     await app.press("All the details");
+    expect(details()).toContain("timeoutMs: 5000");
     expect(details()).toContain("reason: escalate sandbox to danger-full-access: The sign goes outside");
     await app.press(`role:button[${button}]`);
     await app.waitFor("Why: The sign goes outside", { state: "gone" });
