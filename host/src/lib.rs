@@ -9,6 +9,7 @@ pub mod control;
 pub mod dsh;
 mod link;
 mod local_http;
+mod program;
 pub mod service;
 mod setup;
 

@@ -10,7 +10,9 @@ const AS_THEY_ARE: [&str; 2] = ["package.json", "cordis.patch.yml"];
 const BUILT: [&str; 2] = ["lib/index.js", "lib/leading/index.js"];
 
 fn main() {
-    let root = fs::canonicalize("..").expect("the repository is there");
+    // Not `canonicalize`: on Windows it gives a form of the path that few programs take.
+    let host = env::var("CARGO_MANIFEST_DIR").expect("cargo sets it");
+    let root = Path::new(&host).parent().expect("it is in the repository");
     let plugin = root.join("plugin");
     for path in [
         "plugin/src",

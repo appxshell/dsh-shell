@@ -2,10 +2,8 @@ use std::{env, ffi::OsString, path::PathBuf};
 
 use xshell_link_rust::iroh::RelayUrl;
 
-use crate::dsh::dsh_folder;
+use crate::{dsh::dsh_folder, program::DSH};
 
-/// npm installs commands as `.cmd` files on Windows.
-const DSH: &str = if cfg!(windows) { "dsh.cmd" } else { "dsh" };
 /// Our own. It sees which devices connect and when, never what they say.
 const RELAY: &str = "https://relay.link.xshell.app";
 /// What dsh itself goes by when it is given another address for DeepSeek's API.
