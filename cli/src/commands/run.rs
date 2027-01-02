@@ -3,7 +3,7 @@ use std::{error::Error, ffi::OsString, io, pin::pin};
 use clap::Args;
 use dsh_host::{Host, HostConfig, xshell_link::iroh::RelayUrl};
 
-use crate::status::in_words;
+use super::status::in_words;
 
 #[derive(Args)]
 pub struct Options {

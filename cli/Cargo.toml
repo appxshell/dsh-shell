@@ -8,7 +8,8 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-[dependencies]
+# On Windows there is nothing to do but say so.
+[target."cfg(unix)".dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 dirs = "6.0.0"
 dsh-host.workspace = true
