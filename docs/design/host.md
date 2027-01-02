@@ -60,8 +60,8 @@ when a device was last online.
    a token, saying only that something needs you and which space; the device fetches the details over link.
 7. **dsh drops**: the host tells devices that it is online but dsh isn't; apps become read-only; the host
    reconnects or restarts dsh, then sends what was missed.
-8. **A device is revoked**: `xshell-link-rust` reports it; the host closes that device's streams and deletes its permissions
-   and push token. On every start the host also checks link's device list and clears devices no longer on it.
+8. **A device is revoked**: link closes its connections at once and signals that something changed. The host reads link's
+   device list, on that signal and on every start, and deletes the permissions and push token of devices no longer on it.
 
 ## How the host reaches dsh
 
