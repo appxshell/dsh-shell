@@ -9,6 +9,7 @@ import { lines } from "./lines";
 /** The host on the computer that this device has joined as `host`. */
 export function linked(host: string): Connection {
   return {
+    here: false,
     async call(method, request) {
       const answer = await ask(host, ...inHttp(method, request));
       return (await answer.json()) as JsonValue;
@@ -20,22 +21,36 @@ export function linked(host: string): Connection {
 /** The address that the host has for a method, with the request in it or as its body. */
 function inHttp(method: Method, request: Request): [path: string, init?: RequestInit] {
   switch (method) {
+    case "AddMcpServer":
+      return [`${inSpace(request)}/mcpServers`, { method: "POST", body: JSON.stringify(request) }];
+    case "GetSpaceContents":
+      return [`${inSpace(request)}/contents`];
     case "ListSpaces":
       return [`/spaces?${query(request)}`];
     case "ListSpaceTimeline": {
-      const { spaceId, ...page } = request;
-      return [`/spaces/${encodeURIComponent(inQuery(spaceId))}/timeline?${query(page)}`];
+      const { spaceId: _, ...page } = request;
+      return [`${inSpace(request)}/timeline?${query(page)}`];
     }
     case "ListTasks":
       return [`/tasks?${query(request)}`];
     case "OpenFile":
       return [`/files?${query(request)}`];
+    case "RemoveMcpServer":
+      return [`${inSpace(request)}/mcpServers/${segment(request["serverId"])}`, { method: "DELETE" }];
+    case "RemoveSkill":
+      return [`${inSpace(request)}/skills/${segment(request["skillId"])}`, { method: "DELETE" }];
     case "RenderPreview":
       return [`/previews?${query(request)}`];
+    case "SaveSkill":
+      return [`${inSpace(request)}/skills`, { method: "POST", body: JSON.stringify(request) }];
     case "SendMessage":
       return ["/message:send", { method: "POST", body: JSON.stringify(request) }];
   }
 }
+
+const inSpace = ({ spaceId }: Request) => `/spaces/${segment(spaceId)}`;
+
+const segment = (value: JsonValue | undefined) => encodeURIComponent(inQuery(value));
 
 function query(fields: Request): string {
   return new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, inQuery(value)])).toString();

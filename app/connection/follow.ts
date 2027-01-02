@@ -7,6 +7,7 @@ import {
   type Activity,
   ListSpacesResponseSchema,
   type Space,
+  type SpaceContents,
   type SyncFrame,
   SyncFrameSchema,
 } from "@appxshell/dsh-protocol/dsh";
@@ -46,6 +47,8 @@ export interface Followed {
   opened: () => number;
   /** Hands on each message that is said from now on, in any space, until the function it returns is called. */
   onMessage: (hear: (message: Message) => void) => () => void;
+  /** The same for what is in a space, whenever the person has changed it, here or on another device. */
+  onContents: (hear: (contents: SpaceContents) => void) => () => void;
   /** Why nothing new comes now. What was read before stays. The host is asked again until it answers. */
   trouble: () => unknown;
   stop: () => void;
@@ -57,6 +60,7 @@ export function follow(host: Connection): Followed {
   const works = signal<Record<string, Work>>({});
   const opened = signal(0);
   const hearers = new Set<(message: Message) => void>();
+  const contentsHearers = new Set<(contents: SpaceContents) => void>();
   const trouble = signal<unknown>(undefined);
   let changes: Changes | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,6 +71,7 @@ export function follow(host: Connection): Followed {
 
   const apply = (payload: SyncFrame["payload"]) => {
     if (payload.case === "space") spaces.set(withSpace(spaces() ?? [], payload.value));
+    else if (payload.case === "contents") for (const hear of contentsHearers) hear(payload.value);
     else if (payload.case === "activity") {
       const { spaceId } = payload.value;
       setWork(spaceId, goingOn(works()[spaceId] ?? IDLE, payload.value));
@@ -130,6 +135,10 @@ export function follow(host: Connection): Followed {
     onMessage(hear) {
       hearers.add(hear);
       return () => void hearers.delete(hear);
+    },
+    onContents(hear) {
+      contentsHearers.add(hear);
+      return () => void contentsHearers.delete(hear);
     },
     trouble,
     stop() {

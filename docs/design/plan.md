@@ -46,9 +46,12 @@ space, read what was said in it and speak to its lead, whose answer shows as it 
 on the list of tasks. What was handed over opens in every version, with a preview, and can be saved or sent back for changes
 ([what of the screens is there](interaction.md#what-is-built)).
 
-Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)).
+Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)), and a space has MCP servers and
+skills of its own ([how](plugin.md#what-a-space-adds)).
 
-What comes next (decided 2027-01-02): **the MCP servers and skills of a space**.
+Left of M0: in the app, making a space with the lead, members and folders you pick, which so far only dsh's own
+interface can (step 5; a lead does pick its members itself); @-mentions; the SuperAgent posting in spaces as you; and the walks by hand
+in steps 4 and 9, with a real model, on macOS and Windows.
 
 Beside it, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
 model key, and saying that web searches are billed apart from the model.

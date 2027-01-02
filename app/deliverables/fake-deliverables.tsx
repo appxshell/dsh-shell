@@ -78,33 +78,28 @@ function read({ url, offset }: Request): JsonValue {
 }
 
 function answer(method: Method, request: Request): JsonValue {
-  switch (method) {
-    case "ListSpaces":
-      return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
-    case "ListTasks":
-      return { tasks: TASKS };
-    case "ListSpaceTimeline":
-      return {
-        messages: [
-          {
-            messageId: "m1",
-            contextId: "default",
-            role: "ROLE_AGENT",
-            parts: [{ url: "dsh-file:sign/1", filename: "sign.md" }],
-            metadata: { "dsh.participant": { kind: "KIND_SUPERAGENT" } },
-          },
-        ],
-      };
-    case "OpenFile":
-      return read(request);
-    case "RenderPreview":
-      return { image: PICTURE, pageCount: 3 };
-    case "SendMessage":
-      throw new HostError("InternalError", "nobody listens");
+  if (method === "ListSpaces") return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
+  if (method === "ListTasks") return { tasks: TASKS };
+  if (method === "ListSpaceTimeline") {
+    return {
+      messages: [
+        {
+          messageId: "m1",
+          contextId: "default",
+          role: "ROLE_AGENT",
+          parts: [{ url: "dsh-file:sign/1", filename: "sign.md" }],
+          metadata: { "dsh.participant": { kind: "KIND_SUPERAGENT" } },
+        },
+      ],
+    };
   }
+  if (method === "OpenFile") return read(request);
+  if (method === "RenderPreview") return { image: PICTURE, pageCount: 3 };
+  throw new HostError("UnsupportedOperationError", "nobody asks for this here");
 }
 
 const host: Connection = {
+  here: true,
   // What it throws, the promise rejects with.
   call: (method, request) => new Promise((resolve) => resolve(answer(method, request))),
   sync(): Changes {

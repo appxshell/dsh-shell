@@ -47,6 +47,7 @@ async function load(): Promise<HostModule> {
 
 function inProcess(host: HostModule): Connection {
   return {
+    here: true,
     call: (method, request) => answered(host.call(method, JSON.stringify(request)).then(parse)),
     sync: () => sync(host),
   };

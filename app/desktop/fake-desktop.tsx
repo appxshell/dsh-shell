@@ -24,6 +24,7 @@ const computer = signal<ThisComputer>({
     status: () => status(),
     createCode: () => Promise.reject(new Error("not in this test")),
     connection: {
+      here: true,
       call: (method) => Promise.resolve(ANSWERS[method] ?? {}),
       sync() {
         const frames: JsonValue[] = [{ versions: { dsh: "v1", a2a: "1.0" } }];

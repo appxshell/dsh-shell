@@ -381,6 +381,11 @@ decide.tool:
   zh-CN: "“%{tool}”将要做的事"
   zh-TW: "「%{tool}」將要做的事"
 
+decide.uses:
+  en: "It uses “%{tool}”"
+  zh-CN: "它要用“%{tool}”"
+  zh-TW: "它要用「%{tool}」"
+
 decide.allow:
   en: "Allow this once"
   zh-CN: 允许这一次
@@ -715,3 +720,228 @@ preview.page:
   en: "Page %{page} of %{pages}"
   zh-CN: "第 %{page} 页，共 %{pages} 页"
   zh-TW: "第 %{page} 頁，共 %{pages} 頁"
+
+trouble.only_here:
+  en: "A program can be added only in DSH Shell on the computer itself."
+  zh-CN: "只有在那台电脑上的 DSH Shell 里才能添加程序。"
+  zh-TW: "只有在那部電腦上的 DSH Shell 裡才能新增程式。"
+
+contents.open:
+  en: "Settings"
+  zh-CN: "设置"
+  zh-TW: "設定"
+
+contents.title:
+  en: "Settings of “%{space}”"
+  zh-CN: "“%{space}”的设置"
+  zh-TW: "「%{space}」的設定"
+
+contents.servers:
+  en: "Tools"
+  zh-CN: "外接工具"
+  zh-TW: "外接工具"
+
+contents.servers_mean:
+  en: "MCP servers that give the Bots in this Space more to work with. Other Spaces don't have them."
+  zh-CN: "给这个 Space 里的 Bot 用的 MCP 服务器，其他 Space 用不到。"
+  zh-TW: "給這個 Space 裡的 Bot 用的 MCP 伺服器，其他 Space 用不到。"
+
+contents.add_server:
+  en: "Add tools"
+  zh-CN: "添加工具"
+  zh-TW: "新增工具"
+
+contents.tools:
+  en: "Tools: %{count}"
+  zh-CN: "%{count} 个工具"
+  zh-TW: "%{count} 個工具"
+
+contents.skills:
+  en: "Skills"
+  zh-CN: "技能"
+  zh-TW: "技能"
+
+contents.skills_mean:
+  en: "How things are done here, in your words. The Bots in this Space read a skill when it applies."
+  zh-CN: "用你的话写下这里的做事方法，这个 Space 里的 Bot 用得上时会照着做。"
+  zh-TW: "用你的話寫下這裡的做事方法，這個 Space 裡的 Bot 用得上時會照著做。"
+
+contents.add_skill:
+  en: "Add a skill"
+  zh-CN: "添加技能"
+  zh-TW: "新增技能"
+
+contents.change_skill:
+  en: "Change a skill"
+  zh-CN: "修改技能"
+  zh-TW: "修改技能"
+
+contents.remove:
+  en: "Remove “%{what}”"
+  zh-CN: "移除“%{what}”"
+  zh-TW: "移除「%{what}」"
+
+contents.remove_question:
+  en: "Remove “%{what}”?"
+  zh-CN: "移除“%{what}”？"
+  zh-TW: "移除「%{what}」？"
+
+contents.remove_means:
+  en: "The Bots in this Space can't use it from then on. The keys you gave it are deleted too."
+  zh-CN: "这个 Space 里的 Bot 之后就不能再用它，你给它的密钥也会一起删掉。"
+  zh-TW: "這個 Space 裡的 Bot 之後就不能再用它，你給它的金鑰也會一起刪掉。"
+
+contents.name:
+  en: "Name"
+  zh-CN: "名称"
+  zh-TW: "名稱"
+
+contents.where:
+  en: "Where the tools are"
+  zh-CN: "工具在哪里"
+  zh-TW: "工具在哪裡"
+
+contents.program:
+  en: "A program here"
+  zh-CN: "这台电脑上的程序"
+  zh-TW: "這部電腦上的程式"
+
+contents.address:
+  en: "An address"
+  zh-CN: "一个网址"
+  zh-TW: "一個網址"
+
+contents.only_address:
+  en: "From this device you can add tools at an address. A program is added in DSH Shell on the computer itself."
+  zh-CN: "在这台设备上可以添加有网址的工具。要添加程序，请在那台电脑上的 DSH Shell 里操作。"
+  zh-TW: "在這部裝置上可以新增有網址的工具。要新增程式，請在那部電腦上的 DSH Shell 裡操作。"
+
+contents.command:
+  en: "Command"
+  zh-CN: "命令"
+  zh-TW: "指令"
+
+contents.url:
+  en: "Address"
+  zh-CN: "网址"
+  zh-TW: "網址"
+
+contents.from_its_maker:
+  en: "As its maker gives it."
+  zh-CN: "照工具作者给的填写。"
+  zh-TW: "照工具作者給的填寫。"
+
+contents.variable:
+  en: "Name of the variable"
+  zh-CN: "变量名"
+  zh-TW: "變數名稱"
+
+contents.header:
+  en: "Name of the header"
+  zh-CN: "请求头名称"
+  zh-TW: "標頭名稱"
+
+contents.secret:
+  en: "Key"
+  zh-CN: "密钥"
+  zh-TW: "金鑰"
+
+contents.add_secret:
+  en: "Add a key"
+  zh-CN: "添加密钥"
+  zh-TW: "新增金鑰"
+
+contents.secrets_mean:
+  en: "If the tools need a key, add it here. It is kept on the computer with dsh's other keys. Neither the Bots nor your other devices get to see it."
+  zh-CN: "如果工具需要密钥，请在这里添加。它和 dsh 的其他密钥一起存在电脑上，Bot 和你的其他设备都看不到。"
+  zh-TW: "如果工具需要金鑰，請在這裡新增。它和 dsh 的其他金鑰一起存在電腦上，Bot 和你的其他裝置都看不到。"
+
+contents.program_warning:
+  en: "This runs someone else's program on your computer"
+  zh-CN: "这会在你的电脑上运行别人写的程序"
+  zh-TW: "這會在你的電腦上執行別人寫的程式"
+
+contents.program_means:
+  en: "It can do what you can do here: read and change your files, and use the internet. Add it only if you trust whoever made it."
+  zh-CN: "它能做你在这台电脑上能做的事：读取和修改你的文件，也能上网。信得过作者再添加。"
+  zh-TW: "它能做你在這部電腦上能做的事：讀取和修改你的檔案，也能上網。信得過作者再新增。"
+
+contents.address_warning:
+  en: "This sends what you work on here to someone else's service"
+  zh-CN: "这会把这里的工作内容发给别人的服务"
+  zh-TW: "這會把這裡的工作內容傳給別人的服務"
+
+contents.address_means:
+  en: "Whatever the Bots ask of it goes to that address. Add it only if you trust whoever runs it."
+  zh-CN: "Bot 向它提的每个请求都会发到这个网址。信得过运营它的人再添加。"
+  zh-TW: "Bot 向它提的每個請求都會傳到這個網址。信得過營運它的人再新增。"
+
+contents.only_reads:
+  en: "These tools only look things up"
+  zh-CN: "这些工具只查东西"
+  zh-TW: "這些工具只查東西"
+
+contents.only_reads_means:
+  en: "Turn this on only when none of them can send, change, pay for or delete anything."
+  zh-CN: "确定它们不会发送、修改、付款或删除任何东西，再打开。"
+  zh-TW: "確定它們不會傳送、修改、付款或刪除任何東西，再開啟。"
+
+contents.asked:
+  en: "You are asked each time before one of these tools is used."
+  zh-CN: "每次使用这些工具前，都会先问你。"
+  zh-TW: "每次使用這些工具前，都會先問你。"
+
+contents.unasked:
+  en: "The Bots use these tools without asking you each time."
+  zh-CN: "Bot 用这些工具时，不会每次都来问你。"
+  zh-TW: "Bot 用這些工具時，不會每次都來問你。"
+
+contents.asks_first:
+  en: "asks you first"
+  zh-CN: "使用前会问你"
+  zh-TW: "使用前會問你"
+
+contents.trying:
+  en: "Trying it out. The first time can take a minute or two."
+  zh-CN: "正在试着连接，第一次可能要一两分钟。"
+  zh-TW: "正在試著連接，第一次可能要一兩分鐘。"
+
+contents.server_failed:
+  en: "It didn't work, so nothing was added: %{why}"
+  zh-CN: "没有成功，所以什么都没添加：%{why}"
+  zh-TW: "沒有成功，所以什麼都沒新增：%{why}"
+
+contents.no_program:
+  en: "this computer has no program “%{program}”. Install it first, or check how it is written."
+  zh-CN: "这台电脑上没有“%{program}”这个程序。请先安装它，或者检查一下有没有写错。"
+  zh-TW: "這部電腦上沒有「%{program}」這個程式。請先安裝它，或者檢查一下有沒有寫錯。"
+
+contents.run_and_add:
+  en: "Run it and add"
+  zh-CN: "运行并添加"
+  zh-TW: "執行並新增"
+
+contents.add:
+  en: "Add"
+  zh-CN: "添加"
+  zh-TW: "新增"
+
+contents.when:
+  en: "When to use it"
+  zh-CN: "什么时候用"
+  zh-TW: "什麼時候用"
+
+contents.when_means:
+  en: "The Bots go by this to know when it applies."
+  zh-CN: "Bot 靠这句话判断什么时候该用它。"
+  zh-TW: "Bot 靠這句話判斷什麼時候該用它。"
+
+contents.what_to_do:
+  en: "What to do"
+  zh-CN: "怎么做"
+  zh-TW: "怎麼做"
+
+contents.save:
+  en: "Save"
+  zh-CN: "保存"
+  zh-TW: "儲存"

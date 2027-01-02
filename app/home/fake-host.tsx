@@ -37,6 +37,7 @@ function answer(method: Method, request: Parameters<Connection["call"]>[1]): Jso
 }
 
 const host: Connection = {
+  here: true,
   call: (method, request) => Promise.resolve(answer(method, request)),
   sync() {
     streams += 1;

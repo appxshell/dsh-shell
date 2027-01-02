@@ -79,7 +79,12 @@ function Approval(props: ReplyProps) {
       <Text role="caption">{riskOf(action())}</Text>
       <If
         when={action().command !== ""}
-        else={<Exactly title={t("decide.tool", { tool: asked().tool })} text={action().rest} />}
+        else={
+          <Exactly
+            title={t(action().rest === "" ? "decide.uses" : "decide.tool", { tool: asked().tool })}
+            text={action().rest}
+          />
+        }
       >
         <Exactly title={t("decide.command")} text={action().command} />
         <If when={action().rest !== ""}>

@@ -13,6 +13,8 @@ export function inWords(error: unknown): string {
         return t("trouble.no_plugin");
       case "dshOtherVersionError":
         return t("trouble.other_version");
+      case "dshOnlyHereError":
+        return t("trouble.only_here");
     }
   }
   const code = error instanceof Error && "code" in error ? error.code : undefined;

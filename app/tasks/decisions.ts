@@ -126,7 +126,10 @@ const isAbout =
 
 function askedIn(part: Part): Asked {
   const decision = fromJson(DecisionSchema, part.metadata?.["dsh.decision"] ?? {}, LENIENT);
-  return { ...decision, text: textOf(part) };
+  const text = textOf(part);
+  // Of a tool of an MCP server it says which one that is, as the person calls it, and dsh's name for it says so once more.
+  const [, own] = /^mcp__.+?__(.+)$/.exec(decision.tool) ?? [];
+  return own === undefined ? { ...decision, text } : { ...decision, text: "", tool: `${text} · ${own}` };
 }
 
 function textOf({ content }: Part): string {
