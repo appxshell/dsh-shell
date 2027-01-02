@@ -20,7 +20,8 @@ release.
    way, and the SDK for whatever the web API lacks.
 4. **The desktop app holds the host**: install steps when dsh is missing, an API key on first use; closing the window
    closes only the interface, quitting from the menu bar or tray stops it
-   ([how](../specs/2027-01-01-host-in-the-app.md)).
+   ([how](../specs/2027-01-01-host-in-the-app.md)). Built: the app holds the host, says what is missing and lets a phone in.
+   Left: the menu bar or tray, and the install steps.
 5. **Upstream capabilities**: the dsh plugin's skeleton with the SuperAgent and one space (a Team-mode root session, a
    lead Bot and two members); verify that the plugin dispatches members you pick, @-mentions work, task board progress
    is readable, a member's question reaches Needs you through the lead Bot, the plugin carries messages between two
@@ -37,6 +38,17 @@ release.
    link, one conversation. Built: `dsh-shell` and its systemd service. Packages and account sign-in in M1.
 9. **Automated tests**: the host with a real dsh web and upstream's mock model, running one dispatch from step 5; the
    desktop walked by hand with screenshots; phone and web once link ships.
+
+What comes next, in this order (proposed 2027-01-02):
+
+1. **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
+   the dsh of a host that was killed, and dsh's log.
+2. **Setting up dsh from the app**: installing dsh, our plugin, a model key.
+3. **Leading as a capability of the preset** ([domain](domain.md#presets-bots-and-capabilities)), in place of the separate
+   preset for a space's lead.
+4. **`roster_lookup`**: the SuperAgent and leads find who is good at what, from Agent Cards
+   ([tools](plugin.md#agent-tools)).
+5. **`send_to_space`**: the SuperAgent and leads post in another space.
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 
