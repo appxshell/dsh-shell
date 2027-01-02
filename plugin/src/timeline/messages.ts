@@ -32,8 +32,8 @@ export function said(space: Space, event: SessionEvent): Message | undefined {
   return undefined;
 }
 
-/** The id of the message that a lead handed something over with: where that is in the log of its session. */
-export const handoverIn = (sessionId: string, seq: number): string => `${sessionId}/${seq}`;
+/** The id of a message that dsh has none for: where what it tells is in the log of its session. */
+export const placeIn = (sessionId: string, seq: number): string => `${sessionId}/${seq}`;
 
 /** The message that has the files in it that were handed over with it, when any of them could be kept. */
 export function handedOver(space: Space, messageId: string, tasks: Iterable<Task>): Message | undefined {
@@ -42,6 +42,11 @@ export function handedOver(space: Space, messageId: string, tasks: Iterable<Task
   );
   if (parts.length === 0) return undefined;
   return message({ messageId, contextId: space.id, role: Role.AGENT }, parts, leadOf(space));
+}
+
+/** What was asked and answered, as `answeredIn` gives it. It is the person who settled it. */
+export function settled({ id: contextId }: Space, messageId: string, parts: Part[]): Message {
+  return message({ messageId, contextId, role: Role.USER }, parts, { kind: Participant_Kind.HUMAN });
 }
 
 type Who = MessageInitShape<typeof ParticipantSchema>;

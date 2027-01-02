@@ -1,12 +1,14 @@
 // One thing that was said in a space, or is being said. A row of a `List`, which gives it another line as the person
 // scrolls, so it keeps nothing of its own.
 
+import { Decision_Kind } from "@appxshell/dsh-protocol/dsh";
 import { computed, View } from "nsh";
 import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Button, Card, ListGroup, Text } from "xshell-ui";
 
 import { FileRow } from "../deliverables/DeliverableList";
+import { actionOf, type Asked, type Settled, Verdict } from "../tasks/decisions";
 import type { Line } from "./conversation";
 
 /**
@@ -52,7 +54,11 @@ function Words(props: SaidProps) {
         }
       >
         <If when={mine()} else={<Theirs line={props.line} />}>
-          <Text>{props.line.text}</Text>
+          <If when={props.line.settled.length > 0} else={<Text>{props.line.text}</Text>}>
+            <Each of={props.line.settled} key={({ asked }) => asked.id}>
+              {(one) => <Answered settled={one()} />}
+            </Each>
+          </If>
         </If>
       </View>
       <If when={props.line.state === "failed"}>
@@ -60,6 +66,29 @@ function Words(props: SaidProps) {
       </If>
     </View>
   );
+}
+
+function Answered(props: { settled: Settled }) {
+  return (
+    <View testID="settled">
+      <Text role="caption" tone="muted">
+        {aboutWhat(props.settled.asked)}
+      </Text>
+      <Text>{answerOf(props.settled)}</Text>
+    </View>
+  );
+}
+
+function aboutWhat(asked: Asked): string {
+  if (asked.kind !== Decision_Kind.APPROVAL) return asked.text;
+  const { what, why, command } = actionOf(asked);
+  return what || why || command || asked.tool;
+}
+
+function answerOf({ answer: { verdict, selected }, words }: Settled): string {
+  if (verdict === Verdict.ALLOWED) return t("decide.allowed");
+  if (verdict === Verdict.REFUSED) return t("decide.refused");
+  return [...selected, words].filter((given) => given !== "").join(", ") || t("decide.skipped");
 }
 
 function Theirs(props: { line: Line & { growing?: boolean } }) {

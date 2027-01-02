@@ -5,14 +5,14 @@ use std::fs;
 
 use crate::{
     lab::{Events, Lab, Session, texts},
-    protocol::{added, call, read, say, text, until},
+    protocol::{added, call, heard, read, say, text, until},
 };
 use dsh_host::{
     dsh::{Dsh, Subscription},
     service::{self, CallError},
 };
 use dsh_protocol::{
-    a2a::{Task, TaskState},
+    a2a::{Message, Part, Task, TaskState},
     dsh::{Decision, ListSpaceTimelineResponse, decision::Kind},
 };
 use serde_json::{Value, json};
@@ -96,6 +96,25 @@ async fn asking(lab: &Lab) -> Asking {
 
 async fn lead(steps: Value) -> Lab {
     Lab::with_scripts(&json!([{ "who": "You lead a Space", "steps": steps }])).await
+}
+
+/// What was asked and answered last in a Space, as it stands among the messages: each text, with what it is.
+async fn settled(dsh: &Dsh, space: &str) -> Vec<(String, Value)> {
+    let request = json!({ "spaceId": space });
+    let said: ListSpaceTimelineResponse = read(dsh, "ListSpaceTimeline", request).await;
+    asked_and_answered(said.messages.iter().rfind(|one| settles(one)).unwrap())
+}
+
+fn settles(message: &Message) -> bool {
+    message.parts[0].metadata.is_some()
+}
+
+fn asked_and_answered(message: &Message) -> Vec<(String, Value)> {
+    let parts = message.parts.iter();
+    let what = |part: &Part| serde_json::to_value(part.metadata.as_ref().unwrap()).unwrap();
+    parts
+        .map(|part| (text(part).to_owned(), what(part)))
+        .collect()
 }
 
 /// Goes on until the lead has said this, and returns what its tools gave it on the way.
@@ -196,6 +215,22 @@ async fn the_work_goes_on_with_the_answer() {
         ])
     );
 
+    let words: Vec<_> = settled(&dsh, &space.id).await;
+    let words: Vec<_> = words.iter().map(|(words, _)| words.as_str()).collect();
+    assert_eq!(
+        words,
+        [
+            "Which day?",
+            "",
+            "Who comes?",
+            "and the baker",
+            "What is it called?",
+            "Corner Books",
+            "Any music?",
+            ""
+        ]
+    );
+
     // Another device, or this one again because it heard nothing.
     let refused = send(&dsh, answer).await.unwrap_err();
     assert_eq!(refused.name(), "dshNotWaitingError", "{refused}");
@@ -235,6 +270,8 @@ async fn a_late_answer_still_counts() {
     send(&dsh, saturday(&task)).await.unwrap();
     until(&mut frames, ASK, TaskState::Completed).await;
     said(&mut space, "Saturday it is").await;
+    let (_, answer) = &settled(&dsh, &space.id).await[1];
+    assert_eq!(answer["dsh.answer"]["selected"], json!(["Saturday"]));
     let refused = send(&dsh, saturday(&task)).await.unwrap_err();
     assert_eq!(refused.name(), "dshNotWaitingError", "{refused}");
     dsh.stop().await;
@@ -373,7 +410,13 @@ async fn sign_written(verdict: &str) -> bool {
 
     let answer = json!({ "decisionId": asked.id, "verdict": verdict });
     send(&dsh, reply(&task, &[(answer, "")])).await.unwrap();
+    let told = heard(&mut frames, settles).await;
     until(&mut frames, ASK, TaskState::Completed).await;
+    let kept = settled(&dsh, &task.context_id).await;
+    assert_eq!(asked_and_answered(&told), kept);
+    assert_eq!(kept[0].0, why);
+    assert_eq!(kept[0].1["dsh.decision"]["toolInput"], asked.tool_input);
+    assert_eq!(kept[1].1["dsh.answer"]["verdict"], verdict);
     dsh.stop().await;
     fs::read_to_string(lab.outside("sign.txt")).is_ok_and(|sign| sign == "open\n")
 }

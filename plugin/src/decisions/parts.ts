@@ -5,7 +5,7 @@ import { type Part, PartSchema, type Task, TaskState } from "@appxshell/dsh-prot
 import { type Answer, AnswerSchema, type Decision, Decision_Kind, DecisionSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
 import type { ApprovalRequestEvent } from "@deepseek-ai/dsh-user-approval/types";
-import type { AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-questions/types";
+import type { AskUserQuestionItem } from "@deepseek-ai/dsh-user-questions/types";
 
 /** Where a part's metadata holds its `Decision`. */
 const DECISION = "dsh.decision";
@@ -26,17 +26,18 @@ export function origin(requestId: string): { sessionId: string; callId: string }
   return { sessionId: requestId.slice(0, slash), callId: requestId.slice(slash + 1) };
 }
 
-/** The questions of one request. Their ids in dsh are the model's, and differ only within the request. */
-export function questions(requestId: string, asked: AskUserQuestionRequestEvent["questions"]): Part[] {
-  return asked.map(({ id, question, options = [], multiSelect: multiple = false }) =>
-    decision(question, {
-      id: `${requestId}/${id}`,
-      requestId,
-      kind: Decision_Kind.QUESTION,
-      options: options.map(({ label, description = "" }) => ({ label, description })),
-      multiple,
-    }),
-  );
+/** One of the questions of a request. Their ids in dsh are the model's, and differ only within the request. */
+export function question(
+  requestId: string,
+  { id, question: text, options = [], multiSelect: multiple = false }: AskUserQuestionItem,
+): Part {
+  return decision(text, {
+    id: `${requestId}/${id}`,
+    requestId,
+    kind: Decision_Kind.QUESTION,
+    options: options.map(({ label, description = "" }) => ({ label, description })),
+    multiple,
+  });
 }
 
 /** What dsh knows a question by. */
@@ -73,6 +74,13 @@ export function askedIn(task: Task): string | undefined {
 
 export function decisionIn({ metadata }: Part): Decision {
   return fromJson(DecisionSchema, metadata?.[DECISION] ?? {}, LENIENT);
+}
+
+export function answerPart(answer: MessageInitShape<typeof AnswerSchema>, words = ""): Part {
+  return create(PartSchema, {
+    content: { case: "text", value: words },
+    metadata: { [ANSWER]: toJson(AnswerSchema, create(AnswerSchema, answer)) },
+  });
 }
 
 /** The answer in a part, when it is one. Throws when it is none that can be read. */

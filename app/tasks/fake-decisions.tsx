@@ -38,10 +38,16 @@ const WAITING = [
     }),
   ]),
   task("sign", "Write the sign", "trip", "TASK_STATE_INPUT_REQUIRED", [
-    waits("The sign goes outside", "two", {
+    waits("escalate sandbox to danger-full-access: The sign goes outside", "two", {
       kind: "KIND_APPROVAL",
       tool: "bash",
-      toolInput: '{"command":"echo open > ../sign.txt","timeout":5}',
+      toolInput: JSON.stringify({
+        command: "echo open > ../sign.txt",
+        description: "Write the sign",
+        timeoutMs: 5000,
+        sandbox_permissions: "danger-full-access",
+        justification: "The sign goes outside",
+      }),
     }),
   ]),
   task("name", "Find a name", "trip", "TASK_STATE_INPUT_REQUIRED", [
@@ -57,6 +63,11 @@ const tell = (frame: JsonValue) => {
 };
 
 let losing = true;
+
+interface Waiting {
+  contextId: string;
+  status: { message: { parts: JsonValue[] } };
+}
 
 function hear({ message }: Request): JsonValue {
   const { taskId, parts } = message as unknown as {
@@ -74,8 +85,15 @@ function hear({ message }: Request): JsonValue {
     throw new HostError("InternalError", "it was lost");
   }
   const late = said.some((one) => one.includes("Late"));
-  const before = WAITING.find((one) => (one as { id: string }).id === taskId) as { contextId: string };
+  const before = WAITING.find((one) => (one as { id: string }).id === taskId) as unknown as Waiting;
+  const settled: JsonValue = {
+    messageId: `${taskId}-settled`,
+    contextId: before.contextId,
+    role: "ROLE_USER",
+    parts: [...before.status.message.parts, ...(parts as JsonValue[])],
+  };
   setTimeout(() => {
+    tell({ a2a: { message: settled } });
     tell({ a2a: { task: task(taskId, taskId, before.contextId, "TASK_STATE_WORKING") } });
     if (!late)
       tell({ a2a: { task: task(`${taskId}-heard`, `Heard ${said.join(", ")}`, "default", "TASK_STATE_COMPLETED") } });

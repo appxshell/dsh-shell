@@ -28,8 +28,10 @@ for (const platform of ["macos", "ios"] as const) {
     await app.press("Neighbours");
     await app.press("Friends");
     await app.press("role:button[Answer]");
-    await app.waitFor("Which day?", { state: "gone" });
-    expect(app.shows("id:decision")).toBe(false);
+    await app.waitFor("id:decision", { state: "gone" });
+    // It stays as something that was said.
+    await app.waitFor("Neighbours, Friends");
+    expect(app.texts("id:settled")).toEqual(["Which day?Saturday", "Who comes?Neighbours, Friends"]);
   });
 }
 
@@ -39,7 +41,7 @@ test("the host hears which options were picked", async () => {
   await app.press("Neighbours");
   await app.press("Friends");
   await app.press("role:button[Answer]");
-  await app.waitFor("Which day?", { state: "gone" });
+  await app.waitFor("id:decision", { state: "gone" });
   await app.press("role:button[Back]");
   await app.waitFor("Heard one/day Saturday, one/who Neighbours Friends");
 });
@@ -51,7 +53,7 @@ test("the person's own words take the place of an option, or stand beside severa
   await app.press("Friends");
   await app.type("label:Who comes? Or say it in your own words", "the baker");
   await app.press("role:button[Answer]");
-  await app.waitFor("Which day?", { state: "gone" });
+  await app.waitFor("id:decision", { state: "gone" });
   await app.press("role:button[Back]");
   await app.waitFor("Heard one/day Sunday, one/who Friends the baker");
 });
@@ -59,7 +61,8 @@ test("the person's own words take the place of an option, or stand beside severa
 test("questions can be skipped", async () => {
   const app = await inSpace();
   await app.press("role:button[Skip]");
-  await app.waitFor("Which day?", { state: "gone" });
+  await app.waitFor("id:decision", { state: "gone" });
+  await app.waitFor("Skipped");
   await app.press("role:button[Back]");
   await app.waitFor("Heard one/day");
 });
@@ -68,13 +71,20 @@ for (const [button, verdict] of [
   ["Allow this once", "ALLOWED"],
   ["Don't allow", "REFUSED"],
 ] as const) {
-  test(`on the list of tasks, an action shows what it would do: ${button}`, async () => {
+  test(`on the list of tasks, an action says in plain words what it would do: ${button}`, async () => {
     const app = await opened();
-    expect(app.shows("The sign goes outside")).toBe(true);
-    expect(app.shows("What “bash” would do")).toBe(true);
-    expect(app.texts().some((text) => text.includes("command: echo open > ../sign.txt"))).toBe(true);
+    expect(app.shows("Write the sign")).toBe(true);
+    expect(app.shows("Why: The sign goes outside")).toBe(true);
+    expect(app.shows("If you allow it, it can read, change or delete anything on the computer where dsh runs.")).toBe(
+      true,
+    );
+    expect(app.shows("echo open > ../sign.txt")).toBe(true);
+    const details = () => app.texts().find((text) => text.includes("timeoutMs: 5000"));
+    expect(details()).toBeUndefined();
+    await app.press("All the details");
+    expect(details()).toContain("reason: escalate sandbox to danger-full-access: The sign goes outside");
     await app.press(`role:button[${button}]`);
-    await app.waitFor("The sign goes outside", { state: "gone" });
+    await app.waitFor("Why: The sign goes outside", { state: "gone" });
     await app.waitFor(`Heard two ${verdict}`);
   });
 }

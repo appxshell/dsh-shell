@@ -1,6 +1,6 @@
 // What a task waits for the person to decide, and how they reply.
 
-import { type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
+import { type Part, type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
 import {
   type Answer,
   Answer_Verdict as Verdict,
@@ -37,11 +37,9 @@ export const isApproval = ({ decisions: [first] }: Request) => first?.kind === D
 export function requestsOf(task: Task): Request[] {
   if (task.status?.state !== TaskState.INPUT_REQUIRED) return [];
   const requests = new Map<string, Request>();
-  for (const { content, metadata } of task.status.message?.parts ?? []) {
-    const decision = fromJson(DecisionSchema, metadata?.["dsh.decision"] ?? {}, LENIENT);
-    const text = content.case === "text" ? content.value : "";
-    const request = requests.get(decision.requestId) ?? { id: decision.requestId, task, decisions: [] };
-    request.decisions.push({ ...decision, text });
+  for (const asked of (task.status.message?.parts ?? []).map(askedIn)) {
+    const request = requests.get(asked.requestId) ?? { id: asked.requestId, task, decisions: [] };
+    request.decisions.push(asked);
     requests.set(request.id, request);
   }
   return [...requests.values()];
@@ -67,15 +65,85 @@ export async function reply(host: Connection, { task }: Request, given: Given[])
   }
 }
 
-/** What a tool would be run with, a line for each thing: agents write it as JSON, which few people read. */
-export function inLines(toolInput: string): string {
+/** What an action comes to, for a person who has to allow it. */
+export interface Action {
+  /** What it does, in the words of who asks. Empty when they don't say. */
+  what: string;
+  /** Why it is needed. Empty when nobody says. */
+  why: string;
+  /** How far it could reach, in dsh's words for that. Empty when it isn't about that. */
+  reach: string;
+  /** What exactly would run. Empty when the tool runs no command. */
+  command: string;
+  /** All else it would run with, a line for each thing. */
+  rest: string;
+}
+
+/** Dsh's own tools say what they do and why among what they are run with. Of another tool the person sees all of that. */
+export function actionOf({ text, toolInput }: Asked): Action {
+  const input = fieldsOf(toolInput);
+  const field = (name: string) => (typeof input?.[name] === "string" ? input[name] : "");
+  const command = field("command");
+  // Another tool can mean something else by the same names.
+  const reach = field("sandbox_permissions");
+  const what = command === "" ? "" : field("description");
+  const why = reach === "" ? "" : field("justification");
+  const shown = new Set([command && "command", what && "description", why && "justification"]);
+  const others = Object.entries(input ?? {}).filter(([name]) => !shown.has(name));
+  // dsh puts more around the reason: the other computer, when a command isn't for its own.
+  const reason: [string, string][] = why === "" ? [] : [["reason", text]];
+  return {
+    what,
+    why: why === "" ? text : why,
+    reach,
+    command,
+    rest: input === undefined ? toolInput : inLines([...others, ...reason]),
+  };
+}
+
+/** One thing that was asked, and what the person said to it. */
+export interface Settled {
+  asked: Asked;
+  answer: Answer;
+  /** What they said in words of their own. */
+  words: string;
+}
+
+/** What a message on the timeline has settled: each thing that was asked is followed by its answer. */
+export function settledIn(parts: Part[]): Settled[] {
+  const asked = new Map(parts.filter(isAbout("dsh.decision")).map((part) => [askedIn(part).id, askedIn(part)]));
+  return parts.filter(isAbout("dsh.answer")).flatMap((part) => {
+    const answer = fromJson(AnswerSchema, part.metadata?.["dsh.answer"] ?? {}, LENIENT);
+    const about = asked.get(answer.decisionId);
+    return about === undefined ? [] : [{ asked: about, answer, words: textOf(part) }];
+  });
+}
+
+const isAbout =
+  (what: string) =>
+  ({ metadata }: Part) =>
+    metadata?.[what] !== undefined;
+
+function askedIn(part: Part): Asked {
+  const decision = fromJson(DecisionSchema, part.metadata?.["dsh.decision"] ?? {}, LENIENT);
+  return { ...decision, text: textOf(part) };
+}
+
+function textOf({ content }: Part): string {
+  return content.case === "text" ? content.value : "";
+}
+
+function fieldsOf(json: string): Record<string, JsonValue> | undefined {
   try {
-    const input = JSON.parse(toolInput) as JsonValue;
-    if (typeof input !== "object" || input === null || Array.isArray(input)) return toolInput;
-    return Object.entries(input)
-      .map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
-      .join("\n");
+    const input = JSON.parse(json) as JsonValue;
+    return typeof input === "object" && input !== null && !Array.isArray(input) ? input : undefined;
   } catch {
-    return toolInput;
+    return undefined;
   }
+}
+
+function inLines(fields: [string, JsonValue][]): string {
+  return fields
+    .map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
+    .join("\n");
 }

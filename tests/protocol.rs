@@ -9,7 +9,9 @@ use dsh_host::{
     service::{self, CallError},
 };
 use dsh_protocol::{
-    a2a::{Artifact, ListTasksResponse, Part, Task, TaskState, part::Content, stream_response},
+    a2a::{
+        Artifact, ListTasksResponse, Message, Part, Task, TaskState, part::Content, stream_response,
+    },
     dsh::{
         Decision, Deliverable, ListDeliverablesResponse, ListSpacesResponse, Space, SyncFrame,
         TaskDetails, decision, sync_frame::Payload,
@@ -123,6 +125,25 @@ pub async fn until(
     timeout(PATIENCE, found)
         .await
         .expect("the task never got there")
+}
+
+/// Reads the stream until a message on it that is the one looked for.
+pub async fn heard(frames: &mut Subscription, is: impl Fn(&Message) -> bool) -> Message {
+    let found = async {
+        loop {
+            let frame = frames.next().await.expect("Sync ended").unwrap();
+            let frame: SyncFrame = serde_json::from_value(frame).unwrap();
+            if let Some(Payload::A2a(event)) = frame.payload
+                && let Some(stream_response::Payload::Message(message)) = event.payload
+                && is(&message)
+            {
+                return message;
+            }
+        }
+    };
+    timeout(PATIENCE, found)
+        .await
+        .expect("the message never came")
 }
 
 #[tokio::test]
