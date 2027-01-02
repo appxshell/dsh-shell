@@ -1,4 +1,4 @@
-// The DSH protocol's methods, as Remote methods of dsh: `/api/dshShell/<method>`, which the server calls for the apps.
+// The DSH protocol's methods, as Remote methods of dsh: `/api/dshShell/<method>`, which the host calls for the apps.
 // Requests and responses are proto JSON. What each does is in `docs/reference/protocol.md`.
 
 import { on } from "node:events";

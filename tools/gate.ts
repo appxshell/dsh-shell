@@ -7,8 +7,12 @@ import { staleVersions } from "./versions.ts";
 
 /** The parts written in TypeScript, and the part each may import from. */
 const TYPESCRIPT_PARTS = { app: ["protocol"], plugin: ["protocol"], protocol: [] } as const;
-/** The same for the parts written in Rust, by crate. */
-const RUST_PARTS = { protocol: [], server: ["protocol"] } as const;
+/** The crates of ours, and NSH's, that each part written in Rust may depend on. `tests/` may use them all. */
+const RUST_PARTS = {
+  protocol: [],
+  host: ["dsh-protocol", "xshell-link-rust"],
+  cli: ["dsh-host"],
+} as const;
 
 /** A top-level folder that `## Layout` doesn't list. */
 export function layout(root: string): string[] {
@@ -44,12 +48,12 @@ export function layers(root: string): string[] {
   }
 
   for (const [part, allowed] of Object.entries(RUST_PARTS)) {
-    const crates = new Set(allowed.map((name) => `dsh-${name}`));
+    const crates = new Set<string>(allowed);
     const manifest = Bun.TOML.parse(readFileSync(join(root, part, "Cargo.toml"), "utf8")) as {
       dependencies?: Record<string, unknown>;
     };
     for (const crate of Object.keys(manifest.dependencies ?? {})) {
-      if (crate.startsWith("dsh-") && !crates.has(crate)) {
+      if (/^(dsh|xshell|nsh)(-|$)/.test(crate) && !crates.has(crate)) {
         findings.push(`${part}/Cargo.toml: may not depend on "${crate}"`);
       }
     }

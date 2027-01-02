@@ -1,5 +1,5 @@
 // What a real dsh with a scripted model can't be brought to; the way through is walked in
-// `server/tests/server/superagent.rs`.
+// `tests/superagent.rs`.
 
 import { expect, test } from "bun:test";
 

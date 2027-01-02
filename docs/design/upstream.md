@@ -3,7 +3,7 @@
 What dsh already provides, what the plugin adds, and what was checked against a running dsh. Compared with
 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) at 0.3.0-rc.4 (master on
 2026-12-17), and again at 0.4.0-alpha.3 and at 0.4.0-rc.1, which has the same code (2026-12-26): team, subagent,
-presets, schedule, approval and sandbox. At 0.4.1-alpha.1 (2026-12-31) only what the plugin and the server use was
+presets, schedule, approval and sandbox. At 0.4.1-alpha.1 (2026-12-31) only what the plugin and the host use was
 checked, by their tests. Most of the domain model sits directly on upstream; three places are ours to add.
 
 ## What maps directly
@@ -109,12 +109,12 @@ with a probe plugin, and each capability the design relies on was tried. There w
 call was accepted and the session recorded it"; how a model behaves is still to test.
 
 Everything the design relies on is there; nothing needs to be overturned. Three things go into the design: how the
-server signs in to dsh, how messages carried between spaces are attributed, and where a space's extra folders come from.
+host signs in to dsh, how messages carried between spaces are attributed, and where a space's extra folders come from.
 
 | Capability (used for)                                         | Result                    | How                                                                                                                                                                     |
 | ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plugin serves methods (the server calls our plugin)         | Verified                  | The plugin declares upstream Remote methods, accepted by the published build; the server posts `/api/<namespace>/<method>`                                              |
-| The server signs in to dsh web                                | Verified                  | dsh's launch token exchanged for a cookie (`GET /connect?token=…`); the token is new on every start and only printed; a plugin can also register its own authentication |
+| A plugin serves methods (the host calls our plugin)           | Verified                  | The plugin declares upstream Remote methods, accepted by the published build; the host posts `/api/<namespace>/<method>`                                                |
+| The host signs in to dsh web                                  | Verified                  | dsh's launch token exchanged for a cookie (`GET /connect?token=…`); the token is new on every start and only printed; a plugin can also register its own authentication |
 | Registering Bot presets at run time (custom Bots, the roster) | Verified                  | `agentPresets.register`, a preset made of plugin rows (persona, tool allowlist, skills); memory only, re-registered by the plugin on start                              |
 | A root session with a chosen preset (a space and its lead)    | Verified                  | `session/create` with working folder and preset                                                                                                                         |
 | The plugin switches a space to Team mode                      | Verified                  | `agentTeams.setEnabled`                                                                                                                                                 |
@@ -126,22 +126,22 @@ server signs in to dsh, how messages carried between spaces are attributed, and 
 | Reading sessions and following events (relayed to apps)       | Verified                  | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                         |
 | Decisions only from the SuperAgent or a lead Bot              | Verified for a lead       | The events `user-questions/request` and `approval/request`, which wait for the answer; that members are refused is from docs                                            |
 | Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                  |
-| Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`server/tests/server/space.rs`)                                    |
+| Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`tests/space.rs`)                                                  |
 | Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                     |
 | Reading deliverable files                                     | From docs                 | workspace-files `read`, `readBytes`                                                                                                                                     |
 
 What goes into the design:
 
-- **Server sign-in**: the server reads the launch token from what the dsh it starts prints, on the desktop and on
-  headless Linux alike. For a dsh that is already running, our plugin registers an authentication only the server uses;
-  see [server.md](server.md#how-the-server-reaches-dsh). It registers with the service `connection:authentication`.
+- **Host sign-in**: the host reads the launch token from what the dsh it starts prints, on the desktop and on
+  headless Linux alike. For a dsh that is already running, our plugin registers an authentication only the host uses;
+  see [host.md](host.md#how-the-host-reaches-dsh). It registers with the service `connection:authentication`.
 - **Message source**: messages the plugin posts into another space can only be marked "user" today. Upstream message
   sources can be extended, so the plugin defines its own, naming the space and the sender, for lead Bots and the app to
   tell them apart. Built for a Bot's result (2026-12-24): a source of our own, with the task in it, is kept in the
   session log and read back after a restart.
 - **Extra folders**: a space's workspace holds them, and dsh grants them on every start and reload.
 
-Tried on 2026-12-26 with dsh 0.4.0-alpha.3 and a scripted model (`server/tests/server/space.rs`): a root session whose Team
+Tried on 2026-12-26 with dsh 0.4.0-alpha.3 and a scripted model (`tests/space.rs`): a root session whose Team
 mode goes on right before its first turn has the task board in that turn; the lead starts the members it may pick, by
 preset and name, gives them entries of the board and marks them done, and all of that can be followed from outside in
 the root session's log (`team/task`); a member that has finished, or failed, is told to the lead, and one that has
@@ -166,7 +166,7 @@ March 2026. Upstream lists A2A only as a future way to attach subagents; nothing
 | Artifact         | What a task produces, updatable in pieces                                        | Artifacts; the ones handed to you are deliverables | Handing over a new version is an artifact update              |
 | contextId        | Groups related tasks and messages                                                | A space                                            | A space's tasks share one context                             |
 | referenceTaskIds | A new task referring to earlier ones                                             | Follow-ups and messages between spaces             | References use task ids                                       |
-| Streaming        | Task status and artifact updates, one by one                                     | Events from the server over link                   | The protocol's events come in these two kinds                 |
+| Streaming        | Task status and artifact updates, one by one                                     | Events from the host over link                     | The protocol's events come in these two kinds                 |
 | Push             | Calling back the client on change                                                | The push relay                                     | The same idea: a notification is a nudge, details are fetched |
 
 **States**: submitted and working → Working; input-required and auth-required → Needs you (a decision on the card;
@@ -184,7 +184,7 @@ Decided (2026-12-21):
 2. **Outside agents as Bots later**: once upstream attaches A2A agents as subagents, the roster can hold outside Bots,
    and other people's A2A agents can join spaces as members.
 3. **Our Bots for others later**: publishing an Agent Card for the SuperAgent or a Bot lets other agents ask it for
-   work; it meets "other people joining a space" and means exposing the server, to be designed with link.
+   work; it meets "other people joining a space" and means exposing the host, to be designed with link.
 
 Sources: [A2A v1.0 Builder's Guide](https://aaif.io/blog/a2a-v1-0-a-builder-s-guide-part-1-discovery-tasks-and-clients);
 the A2A specification's `a2a.proto` (`lf.a2a.v1`); upstream design notes on the subagent capability seam and the ACP

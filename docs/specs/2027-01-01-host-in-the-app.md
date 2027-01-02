@@ -58,7 +58,8 @@ tools/                the gate
 push-relay/ website/  later, each on its own
 ```
 
-Inside `host/`, `link` and `control` use `service`, `service` uses `dsh` and `setup`, and nothing points back. In the app,
+Inside `host/`, `link` and `control` use `service`, `service` uses `dsh` and `setup`, and nothing points back; `control`
+also passes link's pairing and device list on. In the app,
 areas use `connection`, never `ext/host` or link's client directly; only `connection`, `computers`, `setup` and `desktop`
 know that there are computers. The gate checks the rules between parts:
 

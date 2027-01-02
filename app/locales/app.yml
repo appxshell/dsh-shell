@@ -6,9 +6,9 @@ about:
   zh-TW: 以 DeepSeek Harness 打造，並非 DeepSeek 官方產品。
 
 pair.how:
-  en: "Start the DSH Shell server on the computer that has dsh. It shows a pairing code: scan it, or paste its text."
-  zh-CN: 在装有 dsh 的电脑上启动 DSH Shell 服务器，它会显示配对码。扫描它，或粘贴它的文本。
-  zh-TW: 在裝有 dsh 的電腦上啟動 DSH Shell 伺服器，它會顯示配對碼。掃描它，或貼上它的文字。
+  en: "On the computer that has dsh, start `dsh-shell run`, then `dsh-shell pair`. It shows a pairing code: scan it, or paste its text."
+  zh-CN: 在装有 dsh 的电脑上启动 `dsh-shell run`，再运行 `dsh-shell pair`，它会显示配对码。扫描它，或粘贴它的文本。
+  zh-TW: 在裝有 dsh 的電腦上啟動 `dsh-shell run`，再執行 `dsh-shell pair`，它會顯示配對碼。掃描它，或貼上它的文字。
 
 pair.scan:
   en: "Scan the pairing code"
@@ -207,26 +207,26 @@ tasks.rejected:
   zh-TW: 已退回
 
 trouble.dsh_offline:
-  en: "The server is there, but it can't reach dsh. Trying again."
-  zh-CN: 服务器在线，但连不上 dsh，正在重试。
-  zh-TW: 伺服器在線，但連不上 dsh，正在重試。
+  en: "The computer is there, but its dsh doesn't answer. Trying again."
+  zh-CN: 电脑在线，但它的 dsh 没有响应，正在重试。
+  zh-TW: 電腦在線，但它的 dsh 沒有回應，正在重試。
 
 trouble.no_plugin:
-  en: "The server's dsh doesn't have the DSH Shell plugin. Install it there."
-  zh-CN: 服务器上的 dsh 没有安装 DSH Shell 插件，请在那边安装。
-  zh-TW: 伺服器上的 dsh 沒有安裝 DSH Shell 外掛，請在那邊安裝。
+  en: "The computer's dsh doesn't have the DSH Shell plugin. Install it there."
+  zh-CN: 那台电脑的 dsh 没有安装 DSH Shell 插件，请在那边安装。
+  zh-TW: 那部電腦的 dsh 沒有安裝 DSH Shell 外掛，請在那邊安裝。
 
 trouble.other_version:
-  en: "This app and the server are of different versions. Update both."
-  zh-CN: 这个应用和服务器的版本对不上，请把两边都更新。
-  zh-TW: 這個應用程式和伺服器的版本對不上，請把兩邊都更新。
+  en: "DSH Shell here and on the computer are of different versions. Update both."
+  zh-CN: 这里和那台电脑上的 DSH Shell 版本对不上，请把两边都更新。
+  zh-TW: 這裡和那部電腦上的 DSH Shell 版本對不上，請把兩邊都更新。
 
 trouble.not_paired:
-  en: "The server has removed this device. Pair again with a new code."
-  zh-CN: 服务器已移除这台设备，请用新的配对码重新配对。
-  zh-TW: 伺服器已移除這部裝置，請用新的配對碼重新配對。
+  en: "The computer has removed this device. Pair again with a new code."
+  zh-CN: 那台电脑已移除这台设备，请用新的配对码重新配对。
+  zh-TW: 那部電腦已移除這部裝置，請用新的配對碼重新配對。
 
-trouble.server_offline:
-  en: "The server can't be reached. Check that the computer is on and the server is running. Trying again."
-  zh-CN: 连不上服务器。请确认电脑已开机、服务器正在运行。正在重试。
-  zh-TW: 連不上伺服器。請確認電腦已開機、伺服器正在執行。正在重試。
+trouble.host_offline:
+  en: "The computer can't be reached. Check that it is on and that DSH Shell is running there. Trying again."
+  zh-CN: 连不上那台电脑。请确认它已开机，并且 DSH Shell 正在运行。正在重试。
+  zh-TW: 連不上那部電腦。請確認它已開機，而且 DSH Shell 正在執行。正在重試。

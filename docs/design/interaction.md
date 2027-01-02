@@ -15,7 +15,7 @@ Navigation, spaces, tasks, deliverables, Bots and the key flows are decided (202
   settings at the bottom; a space turns bold on new messages and gets a dot when something waits on you. The middle is
   the current space; the right is that space's panel: tasks, deliverables, members, notes, folders, schedules. A narrow
   web window switches to the phone layout.
-- **Desktop menu bar or tray**: an icon shows whether the server is online and how many decisions wait; it can answer
+- **Desktop menu bar or tray**: an icon shows whether the host is online and how many decisions wait; it can answer
   the newest one directly.
 
 - **The default Space's name** is Chat wherever the app names a space, such as on a task card or in a filter.
@@ -71,7 +71,7 @@ Tasks, decisions and schedules share one page, so what needs you is in one place
 ## Key flows
 
 1. **First use (desktop)**: install the app → it looks for dsh and, if missing, shows one install command → enter an API
-   key → the server starts in the background → the default Space opens with a greeting and a few one-tap examples → pair
+   key → the app starts dsh → the default Space opens with a greeting and a few one-tap examples → pair
    the phone: install DSH Shell there and scan the pairing code that the settings show; a device that can't scan gets
    the same code as text to paste.
 2. **Ask for something**: "Look up next week's visa rules for Tokyo and put them on one page" → the SuperAgent says
@@ -92,7 +92,7 @@ Tasks, decisions and schedules share one page, so what needs you is in one place
 - Two kinds of notification only: a new decision (notified once) and a result the report level says you should hear;
   neither carries content.
 - Every device shows the same spaces and decisions; answering on one closes it on the others.
-- When the server is offline, every app shows "Server offline" at the top and can show what it cached; nothing can be
+- When the host is offline, every app shows "Host offline" at the top and can show what it cached; nothing can be
   sent (decided).
 
 ## Screens
@@ -113,7 +113,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Preview        | Version switcher, which task it came from, Ask for changes, Download                                                                                                                                      | `GetDeliverable`, `RenderPreview`, `OpenFile`          |
 | Bot roster     | Each Bot's specialties; New Bot (asks the SuperAgent)                                                                                                                                                     | `ListAgentCards`                                       |
 | Bot            | What it covers, specialties with examples, accounts it needs, the spaces it is in, its memory, Edit                                                                                                       | `GetAgentCard`, `ListMemory`, `SaveBot`                |
-| Settings       | Default permission tier (four tiers), devices and pairing (link's own connection screens), memory, notifications, server status                                                                           | `RegisterPush`, `GetServerInfo`, the memory methods    |
+| Settings       | Default permission tier (four tiers), devices and pairing (link's own connection screens), memory, notifications, host status                                                                             | `RegisterPush`, `GetHostInfo`, the memory methods      |
 
 ### Style
 
@@ -127,10 +127,10 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 
 - **First load**: cached content first; placeholder bars when there is no cache, never a spinner.
 - **Empty**: one sentence and one tappable starting point ("Documents and pages your Bots hand over appear here").
-- **Server offline**: a bar at the top; cached content readable; the composer, answers and New disabled.
-- **dsh unavailable**: the server is online but dsh is not; read-only like offline, and the text says which side it is.
-- **Version mismatch**: an app older than the server is read-only and asks for an update; a plugin older than the
-  server is offered an upgrade in settings.
+- **Host offline**: a bar at the top; cached content readable; the composer, answers and New disabled.
+- **dsh unavailable**: the host is online but dsh is not; read-only like offline, and the text says which side it is.
+- **Version mismatch**: an app older than the host is read-only and asks for an update; a plugin older than the
+  host is offered an upgrade in settings.
 - **Failure**: said where it happened, with the next step ("Not sent. Tap to retry.").
 
 ### Desktop and web

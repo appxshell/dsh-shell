@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
-test("it shows what the server has, follows changes, and says when dsh is gone until it is back", async () => {
-  const app = await open("./fake-server.tsx");
+test("it shows what the host has, follows changes, and says when dsh is gone until it is back", async () => {
+  const app = await open("./fake-host.tsx");
 
   // What waits for the person comes first, though it changed the longest ago.
   await app.waitFor("Which date");
@@ -16,7 +16,7 @@ test("it shows what the server has, follows changes, and says when dsh is gone u
   await app.waitFor("Garden");
   expect(app.shows("id:trouble")).toBe(false);
 
-  await app.waitFor("The server is there, but it can't reach dsh. Trying again.");
+  await app.waitFor("The computer is there, but its dsh doesn't answer. Trying again.");
   // What was read stays meanwhile.
   expect(app.shows("Garden")).toBe(true);
 

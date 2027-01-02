@@ -1,14 +1,14 @@
-// The server reached over link, in HTTP. `docs/reference/protocol.md` has the paths.
+// The host reached over link, in HTTP. `docs/reference/protocol.md` has the paths.
 
 import type { JsonValue } from "@bufbuild/protobuf";
 import { Link } from "xshell-link-nsh";
 
-import { type Changes, type Connection, type Method, ServerError } from "./index";
+import { type Changes, type Connection, HostError, type Method } from "./index";
 import { lines } from "./lines";
 
 const PATHS: Record<Method, string> = { ListSpaces: "/spaces", ListTasks: "/tasks" };
 
-/** The server on the computer that this device has joined as `host`. */
+/** The host on the computer that this device has joined as `host`. */
 export function linked(host: string): Connection {
   return {
     async call(method, request) {
@@ -39,7 +39,7 @@ async function get(host: string, path: string, signal?: AbortSignal): Promise<Re
   const answer = await Link.fetch(host, path, { signal });
   if (answer.ok) return answer;
   const refusal = (await answer.json().catch(() => null)) as { error?: { name: string; message: string } } | null;
-  // link itself refuses without a word while the server is still starting.
-  const { name, message } = refusal?.error ?? { name: "InternalError", message: `The server said ${answer.status}` };
-  throw new ServerError(name, message);
+  // link itself refuses without a word while the host is still starting.
+  const { name, message } = refusal?.error ?? { name: "InternalError", message: `The host said ${answer.status}` };
+  throw new HostError(name, message);
 }

@@ -1,5 +1,5 @@
 // How a Space's lead is put together, and which Spaces get a task board. What happens in a Space is walked in
-// `server/tests/server/space.rs`.
+// `tests/space.rs`.
 
 import { expect, test } from "bun:test";
 

@@ -1,4 +1,4 @@
-// The one screen so far: pairing with a computer, and what the server on the one picked has.
+// The one screen so far: pairing with a computer, and what the host on the one picked has.
 
 import { platform, Scroll, signal, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -52,7 +52,7 @@ export function Home() {
                 </Text>
                 <PresenceBadge testID="status" presence={host().presence} />
               </View>
-              <Overview server={linked(host().id)} />
+              <Overview host={linked(host().id)} />
             </View>
           )}
         </Each>

@@ -14,25 +14,25 @@ DSH Shell 基于 DeepSeek Harness 构建，不是 DeepSeek 官方产品。
 你在默认 Space 里和 SuperAgent 说话。它自己回答，或者把事交给一个 Bot（研究员、写作这样的职业角色），或者另开一个
 Space，由牵头 Bot 带着几个 Bot 做事，你随时可以进去说话。你看得到谁在做、做到哪、结果是什么；只有需要你拍板时才会问你。它们给你做出来的东西（文档、网页、表格）每一版都留着。
 
-一切都跑在你自己的电脑或 Linux 服务器上：你在那里装好 DeepSeek Harness 和 DSH Shell 的服务端，手机、Web 和其他电脑上的
+一切都跑在你自己的电脑或 Linux 服务器上：你在那里装好 DeepSeek Harness 和 DSH Shell，手机、Web 和其他电脑上的
 App 连到它。
 
 ## 进展
 
-早期开发。服务端能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接。dsh 插件负责让服务端登录，SuperAgent 也在里面：
+早期开发。命令行程序 `dsh-shell` 能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接。dsh 插件负责让它登录，SuperAgent 也在里面：
 它在你的默认 Space 里，把活派给 Bot（General Bot、Researcher 或 Writer），再把结果带回来。插件里还有第一个别的 Space，由
-General Bot 牵头，带着另外两个。App 和服务端配对后，会显示你的 Space、任务和待你决定的事，并随变化更新；但还不能在 App
+General Bot 牵头，带着另外两个。App 和这台电脑配对后，会显示你的 Space、任务和待你决定的事，并随变化更新；但还不能在 App
 里说话、作决定或打开文件，这些请在 dsh 自带的网页界面里做。以下文档面向贡献者，只有英文：
 
-- [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和服务端
-- [docs/reference/](docs/reference/README.md)：DSH 协议现在的样子
+- [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和宿主
+- [docs/reference/](docs/reference/README.md)：DSH 协议和登录 dsh 的方式现在的样子
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：五个部分和仓库目录结构
 - [docs/GLOSSARY.md](docs/GLOSSARY.md)：术语
 - [docs/decisions/](docs/decisions/)：难以撤回的决定和理由
 
 ## 第一阶段目标
 
-桌面版经服务端连上本机的 `dsh web`，完成一次对话和工具审批。
+桌面版连上本机的 `dsh web`，完成一次对话和工具审批。
 
 ## 开发
 
@@ -41,12 +41,19 @@ bun install                      # 安装依赖，并启用提交钩子
 bun run check                    # 检查格式、lint、类型和仓库自己的规则
 bun run test                     # 跑各部分的测试
 nsh run app                      # 打开 App
-cargo run -p dsh-shell-server    # 启动服务端，它会找到或启动你的 dsh，并显示配对码，供 app 扫描或粘贴
+cargo run -p dsh-shell -- run    # 找到或启动你的 dsh，并让已配对的设备连接
+cargo run -p dsh-shell -- pair   # 在它运行时另开一个终端：显示配对码，供 App 扫描或粘贴
 ```
 
 需要 [Bun](https://bun.com) 1.5 或更高版本、[Rust](https://rustup.rs) 和 [NSH](https://nsh.dev) CLI，版本写在 `package.json` 和
-`rust-toolchain.toml` 里。服务端的测试会运行真实的 dsh：`bun install` 会装好它，但它需要
+`rust-toolchain.toml` 里。Rust 测试会运行真实的 dsh：`bun install` 会装好它，但它需要
 [Node.js](https://nodejs.org) 24（24.22.3 或更高）或 26.13.1 及以上。
+
+### 没有屏幕的电脑
+
+`dsh-shell install-service` 把 `dsh-shell run` 装成你自己的 systemd 服务，并沿用你给的选项。`dsh-shell status` 告诉你
+是否一切正常、还缺什么，`dsh-shell pair` 让一台设备配对，`dsh-shell devices` 列出、重命名和移除设备。目前还没有安装包，
+用 `cargo install --path cli` 安装。
 
 ## 许可
 

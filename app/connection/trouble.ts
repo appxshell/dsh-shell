@@ -1,11 +1,11 @@
-// What the person reads when a server can't be used. Why pairing failed is said in `computers/`.
+// What the person reads when a host can't be used. Why pairing failed is said in `computers/`.
 
 import { t } from "nsh/i18n";
 
-import { ServerError } from "./index";
+import { HostError } from "./index";
 
 export function inWords(error: unknown): string {
-  if (error instanceof ServerError) {
+  if (error instanceof HostError) {
     switch (error.name) {
       case "dshOfflineError":
         return t("trouble.dsh_offline");
@@ -17,7 +17,7 @@ export function inWords(error: unknown): string {
   }
   const code = error instanceof Error && "code" in error ? error.code : undefined;
   if (code === "ERR_LINK_NOT_PAIRED") return t("trouble.not_paired");
-  // Whatever broke off is tried again, and the server's name has a badge that says whether it can be reached.
-  if (typeof code === "string") return t("trouble.server_offline");
+  // Whatever broke off is tried again, and the host's name has a badge that says whether it can be reached.
+  if (typeof code === "string") return t("trouble.host_offline");
   return error instanceof Error ? error.message : String(error);
 }

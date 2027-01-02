@@ -1,6 +1,6 @@
 # DSH protocol: what is to come
 
-The messages between the apps and the server, carried over link. What the protocol can do now, to read spaces, tasks,
+The messages between the apps and the host, carried over link. What the protocol can do now, to read spaces, tasks,
 decisions and deliverables and to follow their changes, is in [reference/protocol.md](../reference/protocol.md); this page
 has the principles, and the draft of the rest. A method moves there when it is implemented. That the protocol follows
 A2A v1.0 (the official `a2a.proto`, package `lf.a2a.v1`), and that the plugin implements most of it, are decided; the
@@ -12,10 +12,10 @@ rest is proposed.
   new ones.
 - **Extensions for what A2A lacks**: spaces, who is speaking, deliverable versions, decisions, memory, schedules and the
   roster are each an extension with its own URI, on the `metadata` and `extensions` A2A leaves for them.
-- **One description, both sides**: written in proto beside `a2a.proto`; the server's Rust types are generated with
+- **One description, both sides**: written in proto beside `a2a.proto`; the host's Rust types are generated with
   prost, the app's TypeScript with Buf's generator. The wire carries proto JSON with enum names
   (`TASK_STATE_WORKING`), as A2A does.
-- **Only link**: file contents also go over link in chunks; the server opens no port. What link carries is HTTP
+- **Only link**: file contents also go over link in chunks; the host opens no port. What link carries is HTTP
   requests.
 
 ## Addressing
@@ -58,7 +58,7 @@ What `Space`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
 | `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                | Settings          |
 | `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                               | Tasks (Scheduled) |
 | `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                    | Bot roster        |
-| `RegisterPush`, `GetServerInfo`                           | system                        | Push tokens, server status and version                                  | Settings          |
+| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                    | Settings          |
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -68,7 +68,7 @@ too.
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
 that changes, whole; a device that lost the stream reads the lists again. To come: messages, memory, schedules and
-server status in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
+host status in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
 ## Decisions
@@ -115,7 +115,7 @@ repeated string deliverable_ids = 5;
 int64 seq = 4;
 MemoryChanged memory = 5;
 ScheduleChanged schedule = 6;
-ServerStatus server = 7;
+HostStatus host = 7;
 ```
 
 Extension URIs live under `https://dsh.xshell.app/ext/`, such as `spaces/v1` and `deliverables/v1`; a card lists the
@@ -127,18 +127,18 @@ Decided (2026-12-22): upstream verification showed our plugin can serve methods 
 
 - **The plugin implements most of the protocol**: spaces, tasks, decisions, deliverables, memory, schedules and the
   roster, as the plugin's Remote methods.
-- **The server stays thin**: signs in to dsh, carries calls and the event stream onto link, resumes `Sync`, sends files
+- **The host stays thin**: signs in to dsh, carries calls and the event stream onto link, resumes `Sync`, sends files
   in chunks, sends notifications. It runs no agents and stores no business data.
 
 ## Versions and errors
 
-- The server checks the plugin's versions of the DSH protocol (`v1`) and A2A (`1.0`) when it opens `Sync` (built). A
-  device and the server will do the same on connecting; an app older than the server is read-only and asks for an update.
+- The host checks the plugin's versions of the DSH protocol (`v1`) and A2A (`1.0`) when it opens `Sync` (built). A
+  device and the host will do the same on connecting; an app older than the host is read-only and asks for an update.
 - Errors keep A2A's names (`TaskNotCancelableError`, `UnsupportedOperationError`); DSH's own are prefixed `dsh`, such
-  as the server unable to reach dsh, or the wrong plugin version.
+  as the host unable to reach dsh, or the wrong plugin version.
 
 ## Open questions
 
-1. **Who numbers `Sync`**: proposed, the plugin, stored in dsh, so a server restart keeps every device's place.
+1. **Who numbers `Sync`**: proposed, the plugin, stored in dsh, so a host restart keeps every device's place.
 2. **Opening A2A to outside agents**: the card's `supported_interfaces` and authentication, to be designed with link.
 3. **Progress summaries**: how members' split of the work becomes a task's progress, decided after watching real runs.

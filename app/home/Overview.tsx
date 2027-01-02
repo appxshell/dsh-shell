@@ -1,4 +1,4 @@
-// What one server has: its spaces and tasks, as they are now.
+// What one host has: its spaces and tasks, as they are now.
 
 import { cleanup, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -10,8 +10,8 @@ import { inWords } from "../connection/trouble";
 import { SpaceList } from "../spaces/SpaceList";
 import { TaskList } from "../tasks/TaskList";
 
-export function Overview(props: { server: Connection }) {
-  const { spaces, tasks, trouble, stop } = follow(props.server);
+export function Overview(props: { host: Connection }) {
+  const { spaces, tasks, trouble, stop } = follow(props.host);
   cleanup(stop);
   return (
     <View class="gap-6">

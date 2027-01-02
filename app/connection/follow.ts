@@ -1,4 +1,4 @@
-// What a server has, kept current: its spaces and tasks, read once and then changed by what `Sync` tells.
+// What a host has, kept current: its spaces and tasks, read once and then changed by what `Sync` tells.
 
 import { DSH_VERSION } from "@appxshell/dsh-protocol";
 import { ListTasksResponseSchema, type Task } from "@appxshell/dsh-protocol/a2a";
@@ -6,28 +6,28 @@ import { ListSpacesResponseSchema, type Space, type SyncFrame, SyncFrameSchema }
 import { fromJson, type JsonValue } from "@bufbuild/protobuf";
 import { signal } from "nsh";
 
-import { type Changes, type Connection, ServerError } from "./index";
+import { type Changes, type Connection, HostError } from "./index";
 
 const FIRST_RETRY = 500;
 const LONGEST_RETRY = 5000;
-/** The most that the server gives at once. */
+/** The most that the host gives at once. */
 const PAGE = 100;
 
-/** A server newer than this app can say more than this app knows. */
+/** A host newer than this app can say more than this app knows. */
 const LENIENT = { ignoreUnknownFields: true };
 
-/** What the app shows of a server. The accessors are tracked where they are read. */
+/** What the app shows of a host. The accessors are tracked where they are read. */
 export interface Followed {
   /** The default Space first, then the newest first. `undefined` until they have been read. */
   spaces: () => Space[] | undefined;
   /** In no order. */
   tasks: () => Task[];
-  /** Why nothing new comes now. What was read before stays. The server is asked again until it answers. */
+  /** Why nothing new comes now. What was read before stays. The host is asked again until it answers. */
   trouble: () => unknown;
   stop: () => void;
 }
 
-export function follow(server: Connection): Followed {
+export function follow(host: Connection): Followed {
   const spaces = signal<Space[] | undefined>(undefined);
   const tasks = signal<Task[]>([]);
   const trouble = signal<unknown>(undefined);
@@ -37,15 +37,15 @@ export function follow(server: Connection): Followed {
   let wait = FIRST_RETRY;
 
   const run = async () => {
-    const current = server.sync();
+    const current = host.sync();
     changes = current;
     try {
       const first = frame(await current.next());
       if (first?.case !== "versions" || first.value.dsh !== DSH_VERSION) {
-        throw new ServerError("dshOtherVersionError", "The server speaks another version of the DSH protocol");
+        throw new HostError("dshOtherVersionError", "The host speaks another version of the DSH protocol");
       }
       // After the stream is open, so that no change falls in between.
-      const [readSpaces, readTasks] = await Promise.all([listSpaces(server), listTasks(server)]);
+      const [readSpaces, readTasks] = await Promise.all([listSpaces(host), listTasks(host)]);
       if (stopped) return;
       spaces.set(readSpaces);
       tasks.set(readTasks);
@@ -95,16 +95,16 @@ function withSpace(spaces: Space[], space: Space): Space[] {
   return [...spaces.slice(0, 1), space, ...spaces.slice(1)];
 }
 
-async function listSpaces(server: Connection): Promise<Space[]> {
-  return fromJson(ListSpacesResponseSchema, await server.call("ListSpaces", {}), LENIENT).spaces;
+async function listSpaces(host: Connection): Promise<Space[]> {
+  return fromJson(ListSpacesResponseSchema, await host.call("ListSpaces", {}), LENIENT).spaces;
 }
 
-async function listTasks(server: Connection): Promise<Task[]> {
+async function listTasks(host: Connection): Promise<Task[]> {
   const all: Task[] = [];
   let pageToken = "";
   do {
     // eslint-disable-next-line no-await-in-loop -- each page says where the next begins
-    const answer = await server.call("ListTasks", { pageSize: PAGE, pageToken, historyLength: 0 });
+    const answer = await host.call("ListTasks", { pageSize: PAGE, pageToken, historyLength: 0 });
     const page = fromJson(ListTasksResponseSchema, answer, LENIENT);
     all.push(...page.tasks);
     pageToken = page.nextPageToken;

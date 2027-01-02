@@ -9,16 +9,16 @@ page is proposed.
 
 - **One npm package** declaring a `dsh.bundle`, with a patch that adds our plugin rows to the user's dsh
   configuration. People can also install it with `dsh plugin add`.
-- **The server installs it for you**: the first time it reaches dsh it checks that the plugin is present and at the
+- **The host installs it for you**: the first time it reaches dsh it checks that the plugin is present and at the
   right version; if not, it asks, and with your yes calls upstream's own `installBundle`, then restarts dsh.
-- **Versions**: the plugin carries its DSH protocol version; the server checks it on connecting and says which side to
+- **Versions**: the plugin carries its DSH protocol version; the host checks it on connecting and says which side to
   upgrade.
 
 ## Modules
 
 | Module         | Does                                                                                                                                                  | Built so far, in `plugin/src/`                                                      | Upstream it uses                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the server to resume from                                                      | `protocol/`: the methods that read, and `Sync` without numbers                      | The plugin's Remote methods                                                         |
+| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                                        | `protocol/`: the methods that read, and `Sync` without numbers                      | The plugin's Remote methods                                                         |
 | Records        | What the methods answer from, in memory and in dsh's storage; tells every change                                                                      | `records/`: spaces and tasks                                                        | `storageDomain`                                                                     |
 | Roster         | The SuperAgent, and built-in and custom Bots; registers each as an upstream preset; builds its Agent Card                                             | `roster/`: the SuperAgent, three Bots and a space's lead, without cards             | `agentPresets.register`                                                             |
 | Spaces         | The default Space and all others: workspaces, root sessions, Team mode, members the person adds, a new session when the default Space's topic changes | `spaces/`: makes the default Space, the one other kind of space there is, Team mode | `workspaceRegistry`, `sessionController`, `agentTeams`, `subagents.startActivation` |
@@ -26,7 +26,7 @@ page is proposed.
 | Decisions      | Turns questions and approvals into `Decision`s and passes your answer back                                                                            | `decisions/`: shows them; the answer still goes through dsh's own interface         | `user-questions/request`, `approval/request`                                        |
 | Deliverables   | Copies a version on every `present` and builds the `Deliverable`                                                                                      | `deliverables/`                                                                     | The `deliverables/presented` session event                                          |
 | Agent tools    | The tools below, for the SuperAgent and lead Bots                                                                                                     | `agent-tools/`: `dispatch_bot`                                                      | `tools.register`                                                                    |
-| Sign-in        | Lets the server find this dsh and sign in to it ([how](server.md#how-the-server-reaches-dsh))                                                         | `sign-in/`                                                                          | `connection:authentication`, `webServer`                                            |
+| Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                               | `sign-in/`                                                                          | `connection:authentication`, `webServer`                                            |
 | Memory         | The three memories: into the system prompt each turn; tools to remember and forget                                                                    |                                                                                     | `systemPrompt.section`, `tools.register`                                            |
 | Delivery       | Messages between spaces and the SuperAgent in spaces, with our own message source                                                                     |                                                                                     | agents' `followup` and `steer`; an extended message source                          |
 | Schedules      | Schedules on the space's current root session                                                                                                         |                                                                                     | schedule                                                                            |
@@ -37,7 +37,7 @@ what they have to tell the rest of the plugin, they say as an event inside dsh.
 
 ## Where data lives
 
-All business data stays in dsh; the server keeps none.
+All business data stays in dsh; the host keeps none.
 
 - **Upstream session logs**: every space's messages and the members' work, kept by upstream.
 - **Plugin storage**: upstream's key-value tables. Built: spaces and tasks, as the protocol's own messages in proto JSON;
@@ -85,7 +85,7 @@ All business data stays in dsh; the server keeps none.
    Only when the topic changes does the plugin start a new root session, with a summary and the SuperAgent's memory, and
    add it to the default Space; you still see one space. Schedules move to the new session.
 10. **Start and recovery**: on load, the plugin re-registers every Bot preset from storage; the tasks under way
-    when dsh stopped have failed (built); when the server reconnects, sync resumes from the server's last sequence.
+    when dsh stopped have failed (built); when the host reconnects, sync resumes from the host's last sequence.
 
 ## Agent tools
 

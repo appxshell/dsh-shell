@@ -22,7 +22,7 @@ Decided.
   General Bot.
 - You can make your own Bots and give Bots and spaces capabilities. Capabilities are dsh plugins; what you see is what
   a Bot can do.
-- Every device: you install dsh and the DSH server on your own computer or a headless Linux machine, and DSH Shell on
+- Every device: you install dsh and the DSH host on your own computer or a headless Linux machine, and DSH Shell on
   your phone, the web and other computers connects to it through link.
 
 ## What stays upstream
@@ -55,7 +55,7 @@ here as they appear to their users.
 | Memory        | Remembers what matters; can be told to forget                    | Remembers preferences and rules; can be viewed and deleted        | Three memories: about you, each Bot's role, each space's notes; all viewable and deletable                 |
 | Initiative    | Offers suggestions                                               | A morning brief and check-ins                                     | First release notifies only on results and decisions; spaces report by level; a brief comes later          |
 | Specialists   | Sub-agents in the background, unseen                             | Separate tasks in the background                                  | A visible roster of Bots people recognise as roles; a lead Bot runs each space; the execution stays hidden |
-| Where it runs | Meta's cloud                                                     | The cloud                                                         | Your own computer, Linux server or Docker; the server's machine has to be on                               |
+| Where it runs | Meta's cloud                                                     | The cloud                                                         | Your own computer, Linux server or Docker; the host's machine has to be on                                 |
 
 What they share is what DSH Shell learns first: one entry point, hidden process with progress and results, asking
 before sensitive actions, and memory you can inspect. The biggest difference is where it runs: they run in the cloud,
@@ -73,7 +73,7 @@ six things people care about.
 | Tasks        | Each card is a Bot at work and the thing it is doing: progress, result, and any decision waiting on you; schedules are here too | Upstream subagent and team state, root-session questions and approvals, schedules; no reasoning |
 | Deliverables | Documents, pages, sheets, decks, images and files made with the agents, by space, with past versions, previewable on the phone  | Files handed over with upstream `present`, versioned by the plugin, fetched over link           |
 | Bots         | The roster: what each Bot covers and is good at; make Bots, add capabilities                                                    | Upstream agent presets, with their memory and capabilities                                      |
-| Settings     | Model key, server and devices, memory, language and appearance                                                                  | dsh settings and credentials, plus device preferences                                           |
+| Settings     | Model key, host and devices, memory, language and appearance                                                                    | dsh settings and credentials, plus device preferences                                           |
 
 Principles:
 
