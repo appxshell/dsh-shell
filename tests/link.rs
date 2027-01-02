@@ -2,7 +2,7 @@
 
 use crate::{
     lab::{Lab, PATIENCE, stands},
-    protocol::{call, details, say, state},
+    protocol::{details, hand, say, state},
 };
 use dsh_host::{Host, service::Status};
 use dsh_protocol::{
@@ -118,10 +118,9 @@ async fn paired(host: &Host) -> Phone {
 
 #[tokio::test]
 async fn a_device_reads_spaces_and_tasks_and_hears_of_changes() {
-    let dispatch = json!({ "bot": "writer", "title": "Packing list", "instructions": "Write it" });
     let lab = Lab::with_scripts(&json!([
         { "who": "You are the SuperAgent", "steps": [
-            { "answer": call("dispatch_bot", dispatch) },
+            { "answer": hand("writer-1", "Packing list", "Write it") },
             { "after": "Socks", "answer": say("It is ready") },
         ] },
         { "who": "You are the Writer", "steps": [{ "answer": say("Socks") }] },

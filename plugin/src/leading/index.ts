@@ -12,7 +12,7 @@ import type { ToolsService } from "@deepseek-ai/dsh-tools";
 /** What a preset's instructions have in double braces where its agent is to read how it works here. */
 export const ROLE = "dsh_shell_role";
 
-/** The tools for what only a lead does: asking the person, handing files to them, and running others. */
+/** The tools of what the roster gives a preset for leading. */
 const FOR_LEADS = [
   "ask_user_question",
   "present",

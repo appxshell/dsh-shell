@@ -55,7 +55,7 @@ export const BOTS: Readonly<Record<BotId, Bot>> = {
  */
 export const FORMER_LEAD_PRESET = "dsh-shell-space";
 
-const IDS = Object.keys(BOTS) as BotId[];
+export const BOT_IDS = Object.keys(BOTS) as BotId[];
 
 /** The id of the preset that a Bot runs on. */
 export function presetOf(bot: BotId): string {
@@ -64,10 +64,10 @@ export function presetOf(bot: BotId): string {
 
 /** The Bot that runs on a preset, when it is one of ours. */
 export function botOn(preset: string | null): BotId | undefined {
-  return preset === FORMER_LEAD_PRESET ? "general" : IDS.find((id) => presetOf(id) === preset);
+  return preset === FORMER_LEAD_PRESET ? "general" : BOT_IDS.find((id) => presetOf(id) === preset);
 }
 
 /** Whom a Bot that leads can hand work to. */
 export function othersThan(lead: BotId): BotId[] {
-  return IDS.filter((id) => id !== lead);
+  return BOT_IDS.filter((id) => id !== lead);
 }

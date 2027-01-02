@@ -7,16 +7,10 @@ import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
 import { type Config as Leading, ROLE } from "../leading/index.ts";
 import { SUPERAGENT_PRESET } from "../spaces/index.ts";
-import { type BotId, BOTS, FORMER_LEAD_PRESET, othersThan, presetOf } from "./bots.ts";
+import { BOT_IDS, type BotId, BOTS, FORMER_LEAD_PRESET, othersThan, presetOf } from "./bots.ts";
 import LEAD from "./lead.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
-
-/** What only a lead has: asking the person, and handing files to them. */
-const FOR_THE_PERSON: PresetDefinition["plugins"] = [
-  { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
-  { id: "present", name: "@deepseek-ai/dsh-tool-present" },
-];
 
 export const name = "dsh-shell:roster";
 
@@ -24,22 +18,18 @@ export const name = "dsh-shell:roster";
 export const inject = ["agentPresets"];
 
 export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>> {
-  const bots = Object.keys(BOTS) as BotId[];
   const former: PresetDefinition = { ...botPreset("general"), id: FORMER_LEAD_PRESET, availability: "hidden" };
-  const presets = [superAgent(), ...bots.map(botPreset), former];
+  const presets = [superAgent(), ...BOT_IDS.map(botPreset), former];
   yield* await Promise.all(presets.map((preset) => ctx.agentPresets.register(preset)));
 }
 
 function superAgent(): PresetDefinition {
+  const lead = `The Bots:\n\n${BOT_IDS.map(introduce).join("\n")}`;
   return {
     id: SUPERAGENT_PRESET,
     name: "SuperAgent",
     description: "Your personal agent: answers, and hands work to Bots",
-    plugins: [
-      ...basics(SUPERAGENT, { lead: "", member: "", board: false }),
-      ...FOR_THE_PERSON,
-      { id: "dispatch-bot", name: new URL("agent-tools/dispatch-bot.js", import.meta.url).href },
-    ],
+    plugins: [...basics(SUPERAGENT, { lead, member: "", board: false }), ...forLeading(BOT_IDS)],
   };
 }
 
@@ -51,19 +41,16 @@ function botPreset(id: BotId): PresetDefinition {
     id: presetOf(id),
     name: called,
     description: covers,
-    plugins: [
-      ...basics(instructions, { lead, member: WORKER, board: true }),
-      ...plugins,
-      ...FOR_THE_PERSON,
-      ...handingWorkTo(others),
-    ],
+    plugins: [...basics(instructions, { lead, member: WORKER, board: true }), ...plugins, ...forLeading(others)],
   };
 }
 
-/** Starts these Bots, and talks with them. */
-function handingWorkTo(bots: BotId[]): PresetDefinition["plugins"] {
+/** What a lead has: asking the person, handing files to them, and putting these Bots to work. Members don't get it. */
+function forLeading(bots: BotId[]): PresetDefinition["plugins"] {
   const allowedAgentPresets = bots.map(presetOf);
   return [
+    { id: "ask", name: "@deepseek-ai/dsh-tool-ask-user" },
+    { id: "present", name: "@deepseek-ai/dsh-tool-present" },
     {
       id: "members",
       name: "@deepseek-ai/dsh-tool-subagent",

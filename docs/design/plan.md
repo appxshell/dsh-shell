@@ -39,18 +39,17 @@ release.
 9. **Automated tests**: the host with a real dsh web and upstream's mock model, running one dispatch from step 5; the
    desktop walked by hand with screenshots; phone and web once link ships.
 
+Built since: every Bot leads spaces and works in them on one preset ([domain](domain.md#presets-bots-and-capabilities)), and
+the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)).
+
 What comes next, in this order (decided 2027-01-02):
 
-1. **The latest dsh**: 0.4.1-alpha.2, how the plugin loads its parts, and the two tests that change with it.
-2. **Leading and handing out work**: leading as a capability of every Bot's preset
-   ([domain](domain.md#presets-bots-and-capabilities)) in place of the separate preset for a space's lead, and upstream's
-   `subagent` in place of `dispatch_bot` ([why](plugin.md#agent-tools)).
-3. **Speaking in the app**: sending a message and seeing what is said in a space.
-4. **Answering decisions in the app**: questions and approvals, with questions that wait two minutes.
-5. **Opening a deliverable**: documents and pages previewed.
-6. **`send_to_space`, and the MCP servers and skills of a space**.
+1. **Speaking in the app**: sending a message and seeing what is said in a space.
+2. **Answering decisions in the app**: questions and approvals, with questions that wait two minutes.
+3. **Opening a deliverable**: documents and pages previewed.
+4. **`send_to_space`, and the MCP servers and skills of a space**.
 
-Beside steps 2 to 5, because they don't touch the plugin:
+Beside steps 1 to 3, because they don't touch the plugin:
 
 - **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
   the dsh of a host that was killed, and dsh's log.

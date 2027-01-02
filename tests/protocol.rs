@@ -27,10 +27,15 @@ pub fn say(text: &str) -> Value {
     json!({ "sequence": ["success"], "successText": text })
 }
 
-fn dispatch(title: &str) -> Value {
+/// The SuperAgent hands work to a Bot, whose `name` is the Bot's and a number.
+pub fn hand(name: &str, title: &str, prompt: &str) -> Value {
+    let (bot, _) = name.split_once('-').unwrap();
     call(
-        "dispatch_bot",
-        json!({ "bot": "writer", "title": title, "instructions": title }),
+        "subagent",
+        json!({
+            "description": title, "prompt": prompt,
+            "name": name, "agent_preset": format!("dsh-shell-bot-{bot}"),
+        }),
     )
 }
 
@@ -79,7 +84,7 @@ pub fn state(task: &Task) -> TaskState {
     task.status.as_ref().unwrap().state()
 }
 
-fn text(part: &Part) -> &str {
+pub fn text(part: &Part) -> &str {
     match &part.content {
         Some(Content::Text(text)) => text,
         other => panic!("{other:?}"),
@@ -143,7 +148,7 @@ async fn the_default_space_is_there_from_the_start() {
 async fn work_handed_to_a_bot_is_told_as_it_goes() {
     let lab = Lab::with_scripts(&json!([
         { "who": "You are the SuperAgent", "steps": [
-            { "answer": dispatch("Invitation") },
+            { "answer": hand("writer-1", "Invitation", "Invite the neighbours") },
             { "after": "Dear neighbours", "answer": say("It is ready") },
         ] },
         { "who": "You are the Writer", "steps": [{ "answer": say("Dear neighbours") }] },
@@ -179,7 +184,7 @@ async fn lab_with_endless_work() -> Lab {
         "description": "Invitation", "prompt": "Invitation", "name": "writer", "agent_preset": "dsh-shell-bot-writer",
     });
     Lab::with_scripts(&json!([
-        { "who": "You are the SuperAgent", "steps": [{ "answer": dispatch("Invitation") }] },
+        { "who": "You are the SuperAgent", "steps": [{ "answer": hand("writer-1", "Invitation", "Invite the neighbours") }] },
         { "who": "You lead a Space", "steps": [{ "answer": call("subagent", member) }] },
         { "who": "You are the Writer", "steps": [
             { "answer": { "sequence": ["stall"] } },
@@ -354,10 +359,10 @@ async fn a_file_handed_over_is_kept_in_every_version() {
     );
     let lab = Lab::with_scripts(&json!([
         { "who": "You are the SuperAgent", "steps": [
-            { "answer": dispatch("Invitation") },
+            { "answer": hand("writer-1", "Invitation", "Invite the neighbours") },
             { "after": "The first is written", "answer": present },
             { "answer": say("Here it is") },
-            { "after": "Make it shorter", "answer": dispatch("Shorter") },
+            { "after": "Make it shorter", "answer": hand("writer-2", "Shorter", "Half as long") },
             { "after": "The second is written", "answer": present },
             { "answer": say("Here is the short one") },
         ] },

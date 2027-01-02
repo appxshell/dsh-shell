@@ -9,7 +9,8 @@ import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry
 import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
 import type { UserMessage } from "@deepseek-ai/dsh-llm";
 import type { Session } from "@deepseek-ai/dsh-session";
-import type { SubagentRunInfo } from "@deepseek-ai/dsh-subagent";
+import type { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
+import type { SubagentRunEndInfo, SubagentRunInfo } from "@deepseek-ai/dsh-subagent";
 import type { PresentedFile } from "@deepseek-ai/dsh-tool-present/types";
 import type { ApprovalRequestEvent } from "@deepseek-ai/dsh-user-approval/types";
 import type { AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-questions/types";
@@ -19,16 +20,19 @@ import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
 import { type BotId, botOn } from "../roster/bots.ts";
 import { botLedSpace, DEFAULT_SPACE, SUPERAGENT_PRESET } from "../spaces/index.ts";
-import { HANDED_WORK } from "./index.ts";
+import { HandedWork } from "./handed-work.ts";
 import { LeadWork } from "./lead-work.ts";
 
 /** The services of dsh that `follow` uses. */
-export const inject = ["agentPresets", "agents", "profileContext"];
+export const inject = ["agentPresets", "agents", "profileContext", "sessionProjections"];
 
 export function follow(ctx: Context, records: Records): void {
   const { home }: ProfileContext = ctx.profileContext;
   const presets: AgentPresetRegistry = ctx.agentPresets;
+  const projections: SessionProjectionRegistry = ctx.sessionProjections;
   const leads = new WeakMap<Session, LeadWork>();
+  /** What the SuperAgent's Bots work on, by the sessions they do it in. */
+  const handed = new Map<string, HandedWork>();
   // One after another, so that two versions of a file never get the same number.
   let copied = Promise.resolve();
 
@@ -51,13 +55,27 @@ export function follow(ctx: Context, records: Records): void {
     return lead;
   }
 
-  /**
-   * The lead that has just put a member to work, or whose member has just stopped. The SuperAgent's Bots have tasks of
-   * their own.
-   */
-  function leadOfMember({ parentSessionId }: SubagentRunInfo): LeadWork | undefined {
-    const session = ctx.agents.get(parentSessionId)?.session;
-    return session === undefined || spaceOf(session)?.lead === undefined ? undefined : leadOf(session);
+  /** A lead has just put a Bot to work. What the SuperAgent hands out is a task of its own, otherwise it is the lead's. */
+  function begin({ id, parentSessionId }: SubagentRunInfo): void {
+    const lead = ctx.agents.get(parentSessionId)?.session;
+    if (lead === undefined) return;
+    if (spaceOf(lead)?.id !== DEFAULT_SPACE) {
+      leadOf(lead)?.begin();
+      return;
+    }
+    const session = ctx.agents.get(id)?.session;
+    if (session === undefined) return;
+    const bot = botOn(presets.presetForSession(session));
+    if (bot === undefined) return;
+    const { subagent } = projections.getProjections(session, ["subagent"]).values;
+    handed.set(id, new HandedWork(records, id, bot, subagent?.label ?? ""));
+  }
+
+  function finish(info: SubagentRunEndInfo): void {
+    handed.get(info.id)?.finish(info);
+    handed.delete(info.id);
+    const lead = ctx.agents.get(info.parentSessionId)?.session;
+    if (lead !== undefined && spaceOf(lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
   }
 
   function handOver(lead: LeadWork, files: readonly PresentedFile[]): void {
@@ -84,20 +102,22 @@ export function follow(ctx: Context, records: Records): void {
     } else if (event.type === "session/title") {
       showSpace(session, event.data.title);
     } else if (event.type === "user/message") {
+      const asked = text(event.data);
+      if (asked === undefined) return;
+      handed.get(session.id)?.hear(asked);
       const lead = leadOf(session);
-      if (lead !== undefined && event.data.source.kind === "user") lead.asked = text(event.data);
+      if (lead !== undefined) lead.asked = asked;
     } else if (event.type === "deliverables/presented") {
       const lead = leadOf(session);
       if (lead !== undefined) handOver(lead, event.data.files);
     } else if (event.type === "turn/end") {
-      const lead = leadOf(session);
-      if (lead !== undefined) lead.lastTurn = event.data.reason;
+      const work = handed.get(session.id) ?? leadOf(session);
+      if (work !== undefined) work.lastTurn = event.data.reason;
     }
   });
-  ctx.on(HANDED_WORK, (task) => records.saveTask(task));
   ctx.on("agent/status", ({ agent }: { agent: Agent }) => leads.get(agent.session)?.settle());
-  ctx.on("subagent/start", (info: SubagentRunInfo) => void leadOfMember(info)?.begin());
-  ctx.on("subagent/end", (info: SubagentRunInfo) => leadOfMember(info)?.finish());
+  ctx.on("subagent/start", begin);
+  ctx.on("subagent/end", finish);
 
   /** Shows that the person has something to decide for as long as dsh waits for the answer, whoever gives it. */
   async function whileAsked<Answer>(
@@ -126,6 +146,10 @@ export function follow(ctx: Context, records: Records): void {
   );
 }
 
-function text({ content }: UserMessage): string {
-  return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
+/** What the person or a lead says in a message. Nothing when it is one of dsh's own. */
+function text({ content, source }: UserMessage): string | undefined {
+  // Upstream says before a lead's words whose they are, and after them how a result gets back.
+  const words = source.kind === "agent-message" ? content.slice(1, 2) : content;
+  if (source.kind !== "user" && source.kind !== "agent-message") return undefined;
+  return words.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
 }

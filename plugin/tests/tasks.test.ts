@@ -10,7 +10,7 @@ import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 import { questions } from "../src/decisions/index.ts";
 import { list } from "../src/protocol/list-tasks.ts";
 import { Records } from "../src/records/index.ts";
-import { open, waiting } from "../src/tasks/index.ts";
+import { open, told, waiting } from "../src/tasks/index.ts";
 import { LeadWork } from "../src/tasks/lead-work.ts";
 
 /** A dsh's storage that outlives the records on it, and fails to write when told to. */
@@ -33,7 +33,7 @@ const never = (error: unknown) => {
 };
 
 function task(title: string, minute: number, state: TaskState, spaceId = "default"): Task {
-  const made = open({ spaceId, title, instructions: title });
+  const made = told(open({ spaceId, title }), title);
   return { ...made, id: title, status: { ...made.status!, state, timestamp: timestampFromMs(minute * 60_000) } };
 }
 
@@ -138,12 +138,12 @@ test("a change that can't be written is reported, and still told", async () => {
   const { disk, facility } = storage();
   const failures: unknown[] = [];
   const records = await Records.open(facility, (error) => failures.push(error));
-  const told: (string | undefined)[] = [];
-  records.changes.on("change", ({ payload }) => told.push(payload.case));
+  const frames: (string | undefined)[] = [];
+  records.changes.on("change", ({ payload }) => frames.push(payload.case));
   disk.full = true;
   records.saveTask(task("one", 1, TaskState.WORKING));
   await Bun.sleep(0);
   expect(failures).toHaveLength(1);
-  expect(told).toEqual(["a2a"]);
+  expect(frames).toEqual(["a2a"]);
   expect(records.task("one")).toBeDefined();
 });
