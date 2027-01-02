@@ -25,6 +25,11 @@ export type Page =
   | { name: "memories" }
   | { name: "memory"; card: string }
   | { name: "memory-entry"; card: string; entry?: Memory_Entry }
+  /**
+   * What is done at a set time: one that is there, by its id, or a new one, in this space unless the person picks
+   * another.
+   */
+  | { name: "schedule"; id?: string; spaceId?: string }
   | { name: "tasks" }
   | { name: "task"; id: string }
   | { name: "spaces" }

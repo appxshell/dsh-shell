@@ -1955,3 +1955,188 @@ memory.clear_means:
   en: "Entries: %{count}. They can't be brought back."
   zh-CN: "共 %{count} 条，删除后无法恢复。"
   zh-TW: "共 %{count} 條，刪除後無法復原。"
+
+schedules.title:
+  en: "Scheduled"
+  zh-CN: "日程"
+  zh-TW: "日程"
+
+schedules.due:
+  en: "Scheduled by you"
+  zh-CN: "你安排的日程"
+  zh-TW: "你安排的日程"
+
+schedules.none:
+  en: "Nothing is scheduled. Ask for it in Chat, such as “Every morning at 8, tell me the weather”, or add it here."
+  zh-CN: "还没有日程。在聊天里说一声就行，比如“每天早上 8 点告诉我天气”，也可以在这里添加。"
+  zh-TW: "還沒有日程。在聊天裡說一聲就行，比如「每天早上 8 點告訴我天氣」，也可以在這裡新增。"
+
+schedules.none_here:
+  en: "Nothing is scheduled here."
+  zh-CN: "这里还没有日程。"
+  zh-TW: "這裡還沒有日程。"
+
+schedules.add:
+  en: "Schedule something"
+  zh-CN: "添加日程"
+  zh-TW: "新增日程"
+
+schedules.change:
+  en: "Change the schedule"
+  zh-CN: "修改日程"
+  zh-TW: "修改日程"
+
+schedules.name:
+  en: "What it is called"
+  zh-CN: "名称"
+  zh-TW: "名稱"
+
+schedules.name_example:
+  en: "Morning news"
+  zh-CN: "早间新闻"
+  zh-TW: "晨間新聞"
+
+schedules.what:
+  en: "What to do"
+  zh-CN: "要做什么"
+  zh-TW: "要做什麼"
+
+schedules.what_example:
+  en: "Tell me what is new in my field, in five lines"
+  zh-CN: "把我这一行的新消息整理成五条告诉我"
+  zh-TW: "把我這一行的新消息整理成五條告訴我"
+
+schedules.what_means:
+  en: "Say it as you would in the conversation. It is said again each time, and the answer comes there."
+  zh-CN: "像平时说话那样写。每次到点都会照这句话去做，结果会出现在对话里。"
+  zh-TW: "像平時說話那樣寫。每次到點都會照這句話去做，結果會出現在對話裡。"
+
+schedules.where:
+  en: "Where"
+  zh-CN: "在哪里"
+  zh-TW: "在哪裡"
+
+schedules.when:
+  en: "When"
+  zh-CN: "什么时候"
+  zh-TW: "什麼時候"
+
+schedules.date:
+  en: "Day"
+  zh-CN: "日期"
+  zh-TW: "日期"
+
+schedules.time:
+  en: "Time"
+  zh-CN: "时间"
+  zh-TW: "時間"
+
+schedules.weekdays:
+  en: "Days of the week"
+  zh-CN: "星期几"
+  zh-TW: "星期幾"
+
+schedules.once:
+  en: "Once"
+  zh-CN: "只一次"
+  zh-TW: "只一次"
+
+schedules.daily:
+  en: "Every day"
+  zh-CN: "每天"
+  zh-TW: "每天"
+
+schedules.weekly:
+  en: "Every week"
+  zh-CN: "每周"
+  zh-TW: "每週"
+
+schedules.monthly:
+  en: "Every month"
+  zh-CN: "每月"
+  zh-TW: "每月"
+
+schedules.day:
+  en: "On day %{day}"
+  zh-CN: "%{day} 日"
+  zh-TW: "%{day} 日"
+
+schedules.last_day:
+  en: "On the last day"
+  zh-CN: "最后一天"
+  zh-TW: "最後一天"
+
+schedules.daily_at:
+  en: "Every day at %{time}"
+  zh-CN: "每天 %{time}"
+  zh-TW: "每天 %{time}"
+
+schedules.workdays_at:
+  en: "Monday to Friday at %{time}"
+  zh-CN: "周一至周五 %{time}"
+  zh-TW: "週一至週五 %{time}"
+
+schedules.weekly_at:
+  en: "%{days} at %{time}"
+  zh-CN: "每%{days} %{time}"
+  zh-TW: "每%{days} %{time}"
+
+schedules.monthly_at:
+  en: "Every month on day %{day} at %{time}"
+  zh-CN: "每月 %{day} 日 %{time}"
+  zh-TW: "每月 %{day} 日 %{time}"
+
+schedules.last_day_at:
+  en: "On the last day of every month at %{time}"
+  zh-CN: "每月最后一天 %{time}"
+  zh-TW: "每月最後一天 %{time}"
+
+schedules.own_rule:
+  en: "By a rule of its own"
+  zh-CN: "特别的规律"
+  zh-TW: "特別的規律"
+
+schedules.next:
+  en: "Next: %{time}"
+  zh-CN: "下次：%{time}"
+  zh-TW: "下次：%{time}"
+
+schedules.paused:
+  en: "Paused"
+  zh-CN: "已暂停"
+  zh-TW: "已暫停"
+
+schedules.over:
+  en: "Over"
+  zh-CN: "已结束"
+  zh-TW: "已結束"
+
+schedules.was:
+  en: "Last: %{time}"
+  zh-CN: "上次：%{time}"
+  zh-TW: "上次：%{time}"
+
+schedules.ended:
+  en: "Over: %{count}"
+  zh-CN: "已结束：%{count}"
+  zh-TW: "已結束：%{count}"
+
+schedules.goes_on:
+  en: "“%{what}” is on"
+  zh-CN: "“%{what}”已开启"
+  zh-TW: "「%{what}」已開啟"
+
+schedules.run:
+  en: "Do it now"
+  zh-CN: "现在就做一次"
+  zh-TW: "現在就做一次"
+
+schedules.delete:
+  en: "Delete"
+  zh-CN: "删除"
+  zh-TW: "刪除"
+
+schedules.past:
+  en: "That time has passed. Pick one that is still to come."
+  zh-CN: "这个时间已经过了，请选一个还没到的时间。"
+  zh-TW: "這個時間已經過了，請選一個還沒到的時間。"

@@ -1,4 +1,4 @@
-// What a host has, kept current: its spaces and tasks, read once and then changed by what `Sync` tells. And what is said
+// What a host has, kept current: its spaces, tasks and schedules, read once and then changed by what `Sync` tells. And what is said
 // and done in the spaces, as it happens.
 
 import { DSH_VERSION } from "@appxshell/dsh-protocol";
@@ -7,6 +7,8 @@ import {
   type Activity,
   ListSpacesResponseSchema,
   type Memory,
+  type Schedule,
+  SchedulesSchema,
   type Space,
   type SpaceContents,
   type Step,
@@ -46,6 +48,8 @@ export interface Followed {
   spaces: () => Space[] | undefined;
   /** In no order. */
   tasks: () => Task[];
+  /** What is done at set times, as the host orders it. */
+  schedules: () => Schedule[];
   work: (spaceId: string) => Work;
   /** What the Bot that a task was handed to has begun last, while it is at it. */
   doing: (taskId: string) => Step | undefined;
@@ -65,6 +69,7 @@ export interface Followed {
 export function follow(host: Connection): Followed {
   const spaces = signal<Space[] | undefined>(undefined);
   const tasks = signal<Task[]>([]);
+  const schedules = signal<Schedule[]>([]);
   const works = signal<Record<string, Work>>({});
   const doing = signal<Record<string, Step | undefined>>({});
   const opened = signal(0);
@@ -83,6 +88,7 @@ export function follow(host: Connection): Followed {
     if (payload.case === "space") spaces.set(withSpace(spaces() ?? [], payload.value));
     else if (payload.case === "contents") for (const hear of contentsHearers) hear(payload.value);
     else if (payload.case === "memory") for (const hear of memoryHearers) hear(payload.value);
+    else if (payload.case === "schedules") schedules.set(payload.value.schedules);
     else if (payload.case === "activity") {
       const { spaceId, taskId, now } = payload.value;
       if (taskId !== "") {
@@ -119,10 +125,15 @@ export function follow(host: Connection): Followed {
       }
       opened.set(opened() + 1);
       // After the stream is open, so that no change falls in between.
-      const [readSpaces, readTasks] = await Promise.all([listSpaces(host), listTasks(host)]);
+      const [readSpaces, readTasks, readSchedules] = await Promise.all([
+        listSpaces(host),
+        listTasks(host),
+        listSchedules(host),
+      ]);
       if (stopped) return;
       spaces.set(readSpaces);
       tasks.set(readTasks);
+      schedules.set(readSchedules);
       trouble.set(undefined);
       wait = FIRST_RETRY;
       // Until it ends or breaks off, which `stop` makes it do.
@@ -149,6 +160,7 @@ export function follow(host: Connection): Followed {
     host,
     spaces,
     tasks,
+    schedules,
     work: (spaceId) => works()[spaceId] ?? IDLE,
     doing: (taskId) => doing()[taskId],
     opened,
@@ -202,6 +214,10 @@ function withSpace(spaces: Space[], space: Space): Space[] {
 
 async function listSpaces(host: Connection): Promise<Space[]> {
   return fromJson(ListSpacesResponseSchema, await host.call("ListSpaces", {}), LENIENT).spaces;
+}
+
+async function listSchedules(host: Connection): Promise<Schedule[]> {
+  return fromJson(SchedulesSchema, await host.call("ListSchedules", {}), LENIENT).schedules;
 }
 
 async function listTasks(host: Connection): Promise<Task[]> {

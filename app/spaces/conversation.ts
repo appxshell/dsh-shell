@@ -53,6 +53,8 @@ export interface Line {
   from: string;
   /** The Spaces that it was written from and to, when it is from one to another. */
   between?: BetweenSpaces;
+  /** Whether the lead was told it because it was time for it, and not by the person just then. */
+  scheduled?: boolean;
   text: string;
   /** What was handed over, which then is all there is to it. */
   files: HandedOver[];
@@ -201,6 +203,7 @@ export function lineOf({ messageId: id, taskId, role, parts, metadata }: Message
     // A lead speaks to a Bot as the person speaks to the lead.
     mine: role === Role.USER && handoff === undefined,
     from: nameOf(participant),
+    scheduled: metadata?.["dsh.scheduled"] !== undefined,
     ...(between !== undefined && { between: fromJson(BetweenSpacesSchema, between, LENIENT) }),
     text,
     files,

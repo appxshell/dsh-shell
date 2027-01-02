@@ -25,10 +25,14 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`${inSpace(request)}/mcpServers`, { method: "POST", body: JSON.stringify(request) }];
     case "CancelTask":
       return [`/tasks/${segment(request["id"])}:cancel`, { method: "POST", body: JSON.stringify(request) }];
+    case "CreateSchedule":
+      return ["/schedules", { method: "POST", body: JSON.stringify(request) }];
     case "CreateSpace":
       return ["/spaces", { method: "POST", body: JSON.stringify(request) }];
     case "DeleteMemory":
       return ["/memory:delete", { method: "POST", body: JSON.stringify(request) }];
+    case "DeleteSchedule":
+      return [schedule(request), { method: "DELETE" }];
     case "EditMemory":
       return ["/memory", { method: "POST", body: JSON.stringify(request) }];
     case "GetSpaceContents":
@@ -41,6 +45,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
     }
     case "ListMemory":
       return [`/memory?${query(request)}`];
+    case "ListSchedules":
+      return ["/schedules"];
     case "ListSpaces":
       return [`/spaces?${query(request)}`];
     case "ListSpaceTimeline": {
@@ -57,12 +63,18 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`${inSpace(request)}/skills/${segment(request["skillId"])}`, { method: "DELETE" }];
     case "RenderPreview":
       return [`/previews?${query(request)}`];
+    case "RunSchedule":
+      return [`${schedule(request)}/runs`, { method: "POST" }];
     case "SaveSkill":
       return [`${inSpace(request)}/skills`, { method: "POST", body: JSON.stringify(request) }];
     case "SendMessage":
       return ["/message:send", { method: "POST", body: JSON.stringify(request) }];
+    case "UpdateSchedule":
+      return [schedule(request), { method: "PATCH", body: JSON.stringify(request) }];
   }
 }
+
+const schedule = ({ scheduleId }: Request) => `/schedules/${segment(scheduleId)}`;
 
 const inSpace = ({ spaceId }: Request) => `/spaces/${segment(spaceId)}`;
 

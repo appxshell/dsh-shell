@@ -56,6 +56,7 @@ const NEWS = says("news", "trip", "The hotel has a room");
 
 function answer(method: Method, { spaceId }: Request): JsonValue {
   const id = typeof spaceId === "string" ? spaceId : "";
+  if (method === "ListSchedules") return {};
   if (method === "ListSpaces") return { spaces: empty ? SPACES.slice(0, 1) : SPACES };
   if (method === "ListTasks") return { tasks: empty ? [] : TASKS };
   if (method === "ListSpaceTimeline") return { messages: empty ? [] : [...(said[id] ?? [])] };

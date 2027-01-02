@@ -88,7 +88,7 @@ app/                  the DSH Shell app: one NSH app for every target
                       `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
                       the first question, pairing, the list of them and which one shows, `setup/`, what this
                       computer lacks for dsh, step by step, `contents/`, what a space has of its own: MCP servers and skills, `memory/`, what
-                      agents remember, and
+                      agents remember, `schedules/`, what is done at set times, and
                       `desktop/`, the app as a program of a desktop: its window, the menu bar or tray, quitting
                       and opening at login
   locales/            what the app says, in each language

@@ -1,9 +1,9 @@
 // What a space has to show for itself, beside the conversation or on a page of its own: what is being done in it, what it
-// came to, and what the person has put into it.
+// came to, what it does at set times, and what the person has put into it.
 
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Badge, Icon, ListGroup, ListRow, Text } from "xshell-ui";
+import { Badge, Button, Icon, ListGroup, ListRow, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { FileRow } from "../deliverables/DeliverableList";
@@ -12,6 +12,8 @@ import { inLocalTime } from "../deliverables/time";
 import { openBeside } from "../home/beside";
 import { pages } from "../home/places";
 import { ofSpace } from "../memory/memories";
+import { ScheduleList } from "../schedules/ScheduleList";
+import { State } from "../schedules/timing";
 import { badge, inOrder, title } from "../tasks/TaskList";
 import { DEFAULT_SPACE, leadName } from "./SpaceList";
 
@@ -23,11 +25,15 @@ const madeIn = ({ tasks }: Followed, id: string) => deliverablesOf(tasks()).filt
 
 /** The default space has nothing until something was done in it. */
 export const hasSomething = (followed: Followed, id: string) =>
-  id !== DEFAULT_SPACE || tasksIn(followed, id).length > 0;
+  id !== DEFAULT_SPACE ||
+  tasksIn(followed, id).length > 0 ||
+  followed.schedules().some(({ spaceId }) => spaceId === id);
 
 export function SpaceOverview(props: { followed: Followed; id: string }) {
   const tasks = () => inOrder(tasksIn(props.followed, props.id)).slice(0, MOST);
   const made = () => madeIn(props.followed, props.id).slice(0, MOST);
+  const scheduled = () =>
+    props.followed.schedules().filter(({ spaceId, state }) => spaceId === props.id && state !== State.ENDED);
   return (
     <Scroll class="flex-1" contentClass="gap-5 px-2 py-4">
       <View class="gap-1">
@@ -61,6 +67,20 @@ export function SpaceOverview(props: { followed: Followed; id: string }) {
             </Each>
           </ListGroup>
         </If>
+      </View>
+      <View class="items-start gap-1">
+        <Heading text={t("schedules.title")} />
+        <If when={scheduled().length > 0} else={<Nothing text={t("schedules.none_here")} />}>
+          <View class="self-stretch">
+            <ScheduleList followed={props.followed} schedules={scheduled()} label={t("schedules.title")} bare />
+          </View>
+        </If>
+        <Button
+          variant="ghost"
+          label={t("schedules.add")}
+          disabled={props.followed.trouble() !== undefined}
+          onPress={() => pages.push({ name: "schedule", spaceId: props.id })}
+        />
       </View>
       <ListGroup>
         <ListRow

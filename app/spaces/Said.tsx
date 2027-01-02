@@ -61,6 +61,11 @@ function Words(props: SaidProps) {
         }
       >
         <If when={mine()} else={<Theirs line={props.line} who={props.who} />}>
+          <If when={props.line.scheduled}>
+            <Text role="caption" tone="muted" style={{ userSelect: "none" }}>
+              {t("schedules.due")}
+            </Text>
+          </If>
           <If when={props.line.settled.length > 0} else={<Text>{props.line.text}</Text>}>
             <Each of={props.line.settled} key={({ asked }) => asked.id}>
               {(one) => <Answered settled={one()} />}
