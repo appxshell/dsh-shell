@@ -39,16 +39,25 @@ release.
 9. **Automated tests**: the host with a real dsh web and upstream's mock model, running one dispatch from step 5; the
    desktop walked by hand with screenshots; phone and web once link ships.
 
-What comes next, in this order (proposed 2027-01-02):
+What comes next, in this order (decided 2027-01-02):
 
-1. **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
-   the dsh of a host that was killed, and dsh's log.
-2. **Setting up dsh from the app**: installing dsh, our plugin, a model key.
-3. **Leading as a capability of the preset** ([domain](domain.md#presets-bots-and-capabilities)), in place of the separate
-   preset for a space's lead.
-4. **`roster_lookup`**: the SuperAgent and leads find who is good at what, from Agent Cards
-   ([tools](plugin.md#agent-tools)).
-5. **`send_to_space`**: the SuperAgent and leads post in another space.
+1. **The latest dsh**: 0.4.1-alpha.2, how the plugin loads its parts, and the two tests that change with it.
+2. **Leading and handing out work**: leading as a capability of every Bot's preset
+   ([domain](domain.md#presets-bots-and-capabilities)) in place of the separate preset for a space's lead, and upstream's
+   `subagent` in place of `dispatch_bot` ([why](plugin.md#agent-tools)).
+3. **Speaking in the app**: sending a message and seeing what is said in a space.
+4. **Answering decisions in the app**: questions and approvals, with questions that wait two minutes.
+5. **Opening a deliverable**: documents and pages previewed.
+6. **`send_to_space`, and the MCP servers and skills of a space**.
+
+Beside steps 2 to 5, because they don't touch the plugin:
+
+- **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
+  the dsh of a host that was killed, and dsh's log.
+- **Setting up dsh from the app**: installing dsh, our plugin, a model key, and saying that web searches are billed apart
+  from the model.
+
+After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 

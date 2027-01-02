@@ -110,8 +110,10 @@ it.
    (an upstream rule for subagents) and pass the question to the lead Bot.
 2. **Rewritten**: the plugin puts it in plain words, with which task it is for and what each answer does.
 3. **Notified**: the host asks the push relay to send a content-free notification; an open app shows it directly.
-4. **Handled**: your answer returns to the original request and the task carries on. An approval can be made standing,
-   which writes into the upstream permission preset.
+4. **Handled**: your answer returns to the original request and the task carries on. After two minutes without an answer to
+   a question, the agent goes on with what doesn't depend on it, but the decision stays and your answer still counts (decided
+   2027-01-02); an approval holds its action until you answer. An approval is for this once; to be asked less, you raise the
+   space's permission tier.
 5. **Withdrawn**: when its task is canceled or ends, it disappears and no longer notifies.
 
 ## A deliverable from handover to put away
@@ -151,6 +153,8 @@ SuperAgent, and whatever belongs to no matter of its own.
 - Work that needs folders, a repository or Bots that stay on it is a matter: the SuperAgent offers to open a space for
   it.
 - @-mentioning a Bot in the default Space asks the SuperAgent to hand the work to that Bot; the Bot doesn't join.
+- dsh's own interface can delete the session behind a space. The default Space then starts again with a new session; any
+  other space goes with its session (proposed 2027-01-02).
 
 ## What a space holds
 
@@ -163,7 +167,7 @@ connected, schedules, skills and MCP servers attached, a lead Bot running its me
 | GitHub repositories        | Connected repositories, each a folder on the host's machine: one main, the rest extra | The folders of the space's workspace, the main one first; issues and pull requests need a GitHub MCP server |
 | Schedules                  | Have the space do something on time; the result arrives as a message                  | schedule, targeting the space's root session                                                                |
 | Skills                     | Know-how for this matter, such as a release process, shared by members                | `.dsh/skills` and `.agents/skills` in a repository load by themselves; others are registered by the plugin  |
-| MCP servers and connectors | External tools for this matter, for this space's members only                         | Given to members by the plugin when it starts them (unverified, M0); connected accounts are machine-wide    |
+| MCP servers and connectors | External tools for this matter, for this space's members only                         | Given by the plugin to the lead and each member when they start; connected accounts are machine-wide        |
 | Members                    | One lead Bot and any number of member Bots                                            | The Team-mode root session and its subagents                                                                |
 | Task board                 | The work members split among themselves                                               | Agent Team task board                                                                                       |
 | Space notes                | Background, progress and decisions                                                    | The plugin                                                                                                  |
@@ -253,7 +257,8 @@ doesn't cover.
 2. Bots have their own memory: a Bot is a role that keeps evolving, remembering the experience of its role; the
    SuperAgent's memory is about you.
 3. Between Bots in a space, only handoffs, results and questions show; the details of the work fold away.
-4. Decisions never expire; they are withdrawn only when their task ends; notifications go out once.
+4. Decisions never expire, also when the agent has gone on without the answer; they are withdrawn only when their task ends;
+   notifications go out once.
 5. Round trips between spaces are capped: past a number of exchanges about the same thing, it stops and goes to the
    SuperAgent to ask you. The number is set while prototyping.
 6. Custom and built-in Bots share one roster; built-in ones are marked, can be copied and changed, and can't be
