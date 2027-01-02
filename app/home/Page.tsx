@@ -1,7 +1,7 @@
 // A page of the app: its title, the way back or to the settings, and below them what stands between the person and the
 // computer that the app shows, which is the same on every page. iOS and Android draw the header themselves.
 
-import { type JSX, safeAreaInsets, Scroll, View } from "nsh";
+import { context, type JSX, safeAreaInsets, Scroll, View } from "nsh";
 import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Icon, IconButton, Panel, Text } from "xshell-ui";
@@ -19,7 +19,39 @@ type PageProps = {
   testID?: string;
 };
 
+/** Set around a page that lies in the panel beside another one. */
+export const InPanel = context(false);
+
 export function Page(props: PageProps) {
+  // Where it is, it stays.
+  return InPanel() ? <Aside {...props} /> : <Whole {...props} />;
+}
+
+/** What is wrong with the computer is said on the page beside it. */
+function Aside(props: PageProps) {
+  return (
+    <View testID={props.testID} class="min-h-0 flex-1">
+      <View class="h-12 flex-row items-center gap-2 pr-2 pl-4">
+        <Text role="label" headingLevel={2} class="min-w-0 flex-1" numberOfLines={1}>
+          {props.title}
+        </Text>
+        <If when={props.onBack}>
+          {(close) => (
+            <IconButton
+              variant="ghost"
+              accessibilityLabel={t("close")}
+              icon={<Icon name="x" />}
+              onPress={() => close()()}
+            />
+          )}
+        </If>
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+function Whole(props: PageProps) {
   /** A sidebar has them in sight. */
   const settings = () => props.onBack === undefined && !hasSidebar();
   const Settings = () => (

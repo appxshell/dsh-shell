@@ -2,12 +2,13 @@
 // and done in the spaces, as it happens.
 
 import { DSH_VERSION } from "@appxshell/dsh-protocol";
-import { ListTasksResponseSchema, type Message, Role, type Task } from "@appxshell/dsh-protocol/a2a";
+import { ListTasksResponseSchema, type Message, Role, type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
 import {
   type Activity,
   ListSpacesResponseSchema,
   type Space,
   type SpaceContents,
+  type Step,
   type SyncFrame,
   SyncFrameSchema,
 } from "@appxshell/dsh-protocol/dsh";
@@ -27,6 +28,8 @@ export const LENIENT = { ignoreUnknownFields: true };
 /** What the lead of a space is doing. */
 export interface Work {
   working: boolean;
+  /** What it has begun last, until it says something. */
+  step?: Step;
   /** The message that it is saying, as far as it has come. */
   saying: string;
   /** Why its last answer broke off. Empty when it didn't. */
@@ -43,6 +46,8 @@ export interface Followed {
   /** In no order. */
   tasks: () => Task[];
   work: (spaceId: string) => Work;
+  /** What the Bot that a task was handed to has begun last, while it is at it. */
+  doing: (taskId: string) => Step | undefined;
   /** How often the stream has been opened. What was said while it wasn't has to be read. */
   opened: () => number;
   /** Hands on each message that is said from now on, in any space, until the function it returns is called. */
@@ -58,6 +63,7 @@ export function follow(host: Connection): Followed {
   const spaces = signal<Space[] | undefined>(undefined);
   const tasks = signal<Task[]>([]);
   const works = signal<Record<string, Work>>({});
+  const doing = signal<Record<string, Step | undefined>>({});
   const opened = signal(0);
   const hearers = new Set<(message: Message) => void>();
   const contentsHearers = new Set<(contents: SpaceContents) => void>();
@@ -73,18 +79,25 @@ export function follow(host: Connection): Followed {
     if (payload.case === "space") spaces.set(withSpace(spaces() ?? [], payload.value));
     else if (payload.case === "contents") for (const hear of contentsHearers) hear(payload.value);
     else if (payload.case === "activity") {
-      const { spaceId } = payload.value;
+      const { spaceId, taskId, now } = payload.value;
+      if (taskId !== "") {
+        if (now.case === "working") doing.set({ ...doing(), [taskId]: now.value.step });
+        return;
+      }
       setWork(spaceId, goingOn(works()[spaceId] ?? IDLE, payload.value));
     } else if (payload.case === "a2a" && payload.value.payload.case === "task") {
       const task = payload.value.payload.value;
-      tasks.set([...tasks().filter(({ id }) => id !== task.id), task]);
+      batch(() => {
+        tasks.set([...tasks().filter(({ id }) => id !== task.id), task]);
+        if (task.status?.state !== TaskState.WORKING) doing.set({ ...doing(), [task.id]: undefined });
+      });
     } else if (payload.case === "a2a" && payload.value.payload.case === "message") {
       const message = payload.value.payload.value;
       // At once, or what has grown would show twice, or not at all for a moment.
       batch(() => {
         const work = works()[message.contextId];
-        // What it hands over can come while it is saying something.
-        const isSaid = message.parts.some(({ content }) => content.case === "text");
+        // What it hands over, or hands on, can come while it is saying something.
+        const isSaid = isSpoken(message) && message.parts.some(({ content }) => content.case === "text");
         if (work && message.role === Role.AGENT && isSaid) setWork(message.contextId, { ...work, saying: "" });
         for (const hear of hearers) hear(message);
       });
@@ -120,6 +133,7 @@ export function follow(host: Connection): Followed {
     current.close();
     // The next stream begins with what each lead is doing then.
     works.set({});
+    doing.set({});
     if (stopped) return;
     timer = setTimeout(() => void run(), wait);
     wait = Math.min(wait * 2, LONGEST_RETRY);
@@ -131,6 +145,7 @@ export function follow(host: Connection): Followed {
     spaces,
     tasks,
     work: (spaceId) => works()[spaceId] ?? IDLE,
+    doing: (taskId) => doing()[taskId],
     opened,
     onMessage(hear) {
       hearers.add(hear);
@@ -149,10 +164,13 @@ export function follow(host: Connection): Followed {
   };
 }
 
+/** Whether somebody says something with it. The others stand for a task, or for work that is handed on. */
+export const isSpoken = ({ parts, metadata }: Message) => parts.length > 0 && metadata?.["dsh.handoff"] === undefined;
+
 function goingOn(work: Work, { now }: Activity): Work {
   switch (now.case) {
     case "working":
-      return { ...IDLE, working: true };
+      return { ...IDLE, working: true, ...(now.value.step && { step: now.value.step }) };
     case "saying":
       return { working: true, saying: work.saying + now.value, failure: "" };
     case "idle":

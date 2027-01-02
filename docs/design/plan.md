@@ -51,6 +51,9 @@ on the list of tasks. What was handed over opens in every version, with a previe
 Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)), and a space has MCP servers and
 skills of its own ([how](plugin.md#what-a-space-adds)).
 
+You open a task to its story, talk to the Bot that does it and stop it, and see every step that a lead took
+([what of it](interaction.md#task-details-and-activity)).
+
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 

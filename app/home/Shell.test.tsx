@@ -229,10 +229,11 @@ test("each place says what comes there while nothing is", async () => {
   await app.waitFor("id:draft");
 });
 
-test("a task opens the space that it is from", async () => {
+test("a task opens its story, and that leads to the space that it is from", async () => {
   const app = await opened(NARROW);
   await app.press(tab("Tasks"));
   await app.press("Book the hotel");
+  await app.press("role:button[Go to the Space]");
   await app.waitFor("Hello from trip");
 });
 

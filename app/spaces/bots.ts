@@ -8,6 +8,9 @@ export const GENERAL = "general";
 /** By their ids. The names are the ones they go by in what they say. */
 const NAMES: Record<string, string> = { general: "General Bot", researcher: "Researcher", writer: "Writer" };
 
+/** The same in every language. */
+export const SUPERAGENT = "SuperAgent";
+
 /** One that came with a newer plugin goes by its id. */
 export const botName = (id: string) => NAMES[id] ?? id;
 

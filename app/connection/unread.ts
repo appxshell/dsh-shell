@@ -6,10 +6,13 @@ import { ListSpaceTimelineResponseSchema, type Space } from "@appxshell/dsh-prot
 import { fromJson } from "@bufbuild/protobuf";
 import { cleanup, computed, effect, signal, Storage, untracked } from "nsh";
 
-import { type Followed, LENIENT } from "./follow";
+import { type Followed, isSpoken, LENIENT } from "./follow";
 
 /** The last message of each space, by the space's id. */
 type Last = Record<string, string>;
+
+/** How many of the latest messages are read to find one in which somebody says something. */
+const ENOUGH = 20;
 
 /** `computer` tells this host from the others, and `looking` the space that the person has before them. */
 export function unreadIn(followed: Followed, computer: string, looking: () => string | undefined) {
@@ -28,8 +31,8 @@ export function unreadIn(followed: Followed, computer: string, looking: () => st
     for (const { id: spaceId } of spaces) {
       try {
         // eslint-disable-next-line no-await-in-loop -- nobody waits for it, so it takes no more than one call at a time
-        const answer = await followed.host.call("ListSpaceTimeline", { spaceId, pageSize: 1, pageToken: "" });
-        const message = fromJson(ListSpaceTimelineResponseSchema, answer, LENIENT).messages.at(-1);
+        const answer = await followed.host.call("ListSpaceTimeline", { spaceId, pageSize: ENOUGH, pageToken: "" });
+        const message = fromJson(ListSpaceTimelineResponseSchema, answer, LENIENT).messages.findLast(isSpoken);
         if (message !== undefined) found[spaceId] = fromOthers(message);
       } catch {
         // The stream breaks off too, and it is read again after that.
@@ -51,7 +54,9 @@ export function unreadIn(followed: Followed, computer: string, looking: () => st
   effect(() => {
     if (followed.opened() > 0 && there()) untracked(() => void catchUp(followed.spaces() ?? []));
   });
-  const stop = followed.onMessage((message) => last.set({ ...last(), [message.contextId]: fromOthers(message) }));
+  const stop = followed.onMessage((message) => {
+    if (isSpoken(message)) last.set({ ...last(), [message.contextId]: fromOthers(message) });
+  });
   effect(() => {
     const spaceId = looking();
     if (spaceId === undefined) return;
