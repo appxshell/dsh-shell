@@ -38,7 +38,7 @@ async fn read<Response: DeserializeOwned>(dsh: &Dsh, method: &str, request: Valu
     serde_json::from_value(service::call(dsh, method, request).await.unwrap()).unwrap()
 }
 
-async fn spaces(dsh: &Dsh) -> Vec<Space> {
+pub async fn spaces(dsh: &Dsh) -> Vec<Space> {
     let listed: ListSpacesResponse = read(dsh, "ListSpaces", json!({})).await;
     listed.spaces
 }

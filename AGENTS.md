@@ -22,11 +22,12 @@ or later: dsh runs on nothing else.
   pairing code to scan or paste in the app; `status` says what is missing. It uses our relay unless `run` is given
   `--no-relay`.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
-  default Space is there from then on, in the project DSH Shell; a new session with the Space preset is another Space.
+  default Space is there from then on, in the project DSH Shell; a new session with a Bot's preset is another Space, which
+  that Bot leads.
 
 ## Working here
 
-- The plugin holds the SuperAgent, three Bots and one kind of Space, which a Bot leads, and implements the DSH
+- The plugin holds the SuperAgent and three Bots, each of which can lead a Space of the others, and implements the DSH
   protocol, which can only read so far; the host connects to dsh, signing in through the plugin, and carries the
   protocol to paired devices over link; the app holds the host on a desktop or pairs with one elsewhere, and shows spaces
   and tasks as they change. What M0 adds, and in

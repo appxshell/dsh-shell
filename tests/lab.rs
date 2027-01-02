@@ -319,7 +319,7 @@ impl Lab {
         let id = &workspace["workspaceId"];
         self.create(
             dsh,
-            json!({ "workspaceId": id, "agentPreset": "dsh-shell-space" }),
+            json!({ "workspaceId": id, "agentPreset": "dsh-shell-bot-general" }),
         )
         .await
     }

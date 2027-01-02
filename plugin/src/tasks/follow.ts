@@ -17,7 +17,8 @@ import type { AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-question
 import { approval, questions } from "../decisions/index.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
-import { botLedSpace, DEFAULT_SPACE, SPACE, SUPERAGENT_PRESET } from "../spaces/index.ts";
+import { type BotId, botOn } from "../roster/bots.ts";
+import { botLedSpace, DEFAULT_SPACE, SUPERAGENT_PRESET } from "../spaces/index.ts";
 import { HANDED_WORK } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
 
@@ -31,21 +32,21 @@ export function follow(ctx: Context, records: Records): void {
   // One after another, so that two versions of a file never get the same number.
   let copied = Promise.resolve();
 
-  /** The Space whose lead runs this session: the default one, or one of its own. None for any other session. */
-  function spaceOf(session: Session): string | undefined {
+  /** The Space whose lead runs this session, and the lead when it is a Bot. None for any other session. */
+  function spaceOf(session: Session): { id: string; lead?: BotId } | undefined {
     if (session.header.origin === "subagent") return undefined;
     const preset = presets.presetForSession(session);
-    if (preset === SUPERAGENT_PRESET) return DEFAULT_SPACE;
-    return preset === SPACE.preset ? session.id : undefined;
+    if (preset === SUPERAGENT_PRESET) return { id: DEFAULT_SPACE };
+    const lead = botOn(preset);
+    return lead === undefined ? undefined : { id: session.id, lead };
   }
 
   function leadOf(session: Session): LeadWork | undefined {
-    const spaceId = spaceOf(session);
-    if (spaceId === undefined) return undefined;
+    const space = spaceOf(session);
+    if (space === undefined) return undefined;
     const known = leads.get(session);
     if (known !== undefined) return known;
-    const bot = spaceId === DEFAULT_SPACE ? undefined : SPACE.lead;
-    const lead = new LeadWork(records, spaceId, bot, () => ctx.agents.get(session.id)?.status !== "running");
+    const lead = new LeadWork(records, space.id, space.lead, () => ctx.agents.get(session.id)?.status !== "running");
     leads.set(session, lead);
     return lead;
   }
@@ -56,7 +57,7 @@ export function follow(ctx: Context, records: Records): void {
    */
   function leadOfMember({ parentSessionId }: SubagentRunInfo): LeadWork | undefined {
     const session = ctx.agents.get(parentSessionId)?.session;
-    return session === undefined || spaceOf(session) === DEFAULT_SPACE ? undefined : leadOf(session);
+    return session === undefined || spaceOf(session)?.lead === undefined ? undefined : leadOf(session);
   }
 
   function handOver(lead: LeadWork, files: readonly PresentedFile[]): void {
@@ -72,9 +73,9 @@ export function follow(ctx: Context, records: Records): void {
 
   /** The first turn makes a session a Space: until then it could still become something else. */
   function showSpace(session: Session, title?: string): void {
-    const spaceId = spaceOf(session);
-    if (spaceId === undefined || spaceId === DEFAULT_SPACE) return;
-    if (title !== undefined || !records.hasSpace(spaceId)) records.saveSpace(botLedSpace(spaceId, title ?? ""));
+    const { id = "", lead } = spaceOf(session) ?? {};
+    if (lead === undefined) return;
+    if (title !== undefined || !records.hasSpace(id)) records.saveSpace(botLedSpace(id, lead, title ?? ""));
   }
 
   ctx.on("session/event", (session, event) => {
