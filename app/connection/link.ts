@@ -3,26 +3,45 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 import { Link } from "xshell-link-nsh";
 
-import { type Changes, type Connection, HostError, type Method } from "./index";
+import { type Changes, type Connection, HostError, type Method, type Request } from "./index";
 import { lines } from "./lines";
-
-const PATHS: Record<Method, string> = { ListSpaces: "/spaces", ListTasks: "/tasks" };
 
 /** The host on the computer that this device has joined as `host`. */
 export function linked(host: string): Connection {
   return {
     async call(method, request) {
-      const query = new URLSearchParams(Object.entries(request).map(([name, value]) => [name, String(value)]));
-      const answer = await get(host, `${PATHS[method]}?${query}`);
+      const answer = await ask(host, ...inHttp(method, request));
       return (await answer.json()) as JsonValue;
     },
     sync: () => sync(host),
   };
 }
 
+/** The address that the host has for a method, with the request in it or as its body. */
+function inHttp(method: Method, request: Request): [path: string, init?: RequestInit] {
+  switch (method) {
+    case "ListSpaces":
+      return [`/spaces?${query(request)}`];
+    case "ListSpaceTimeline": {
+      const { spaceId, ...page } = request;
+      return [`/spaces/${encodeURIComponent(inQuery(spaceId))}/timeline?${query(page)}`];
+    }
+    case "ListTasks":
+      return [`/tasks?${query(request)}`];
+    case "SendMessage":
+      return ["/message:send", { method: "POST", body: JSON.stringify(request) }];
+  }
+}
+
+function query(fields: Request): string {
+  return new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, inQuery(value)])).toString();
+}
+
+const inQuery = (value: JsonValue | undefined) => (typeof value === "string" ? value : JSON.stringify(value ?? ""));
+
 function sync(host: string): Changes {
   const stopping = new AbortController();
-  const opening = get(host, "/sync", stopping.signal).then(({ body }) => {
+  const opening = ask(host, "/sync", { signal: stopping.signal }).then(({ body }) => {
     const reader = body?.getReader();
     return lines(async () => (await reader?.read())?.value ?? null);
   });
@@ -35,8 +54,8 @@ function sync(host: string): Changes {
   };
 }
 
-async function get(host: string, path: string, signal?: AbortSignal): Promise<Response> {
-  const answer = await Link.fetch(host, path, { signal });
+async function ask(host: string, path: string, init?: RequestInit): Promise<Response> {
+  const answer = await Link.fetch(host, path, init);
   if (answer.ok) return answer;
   const refusal = (await answer.json().catch(() => null)) as { error?: { name: string; message: string } } | null;
   // link itself refuses without a word while the host is still starting.

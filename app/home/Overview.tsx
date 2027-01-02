@@ -9,6 +9,7 @@ import type { Connection } from "../connection/index";
 import { inWords } from "../connection/trouble";
 import { SpaceList } from "../spaces/SpaceList";
 import { TaskList } from "../tasks/TaskList";
+import { pages } from "./stack";
 
 type OverviewProps = {
   host: Connection;
@@ -17,8 +18,9 @@ type OverviewProps = {
 };
 
 export function Overview(props: OverviewProps) {
-  const { spaces, tasks, trouble, stop } = follow(props.host);
-  cleanup(stop);
+  const followed = follow(props.host);
+  const { spaces, tasks, trouble } = followed;
+  cleanup(followed.stop);
   return (
     <View class="gap-6">
       <If when={trouble() !== undefined && !props.quiet}>
@@ -33,7 +35,7 @@ export function Overview(props: OverviewProps) {
           <Text role="title" headingLevel={2}>
             {t("spaces.title")}
           </Text>
-          <SpaceList spaces={spaces() ?? []} />
+          <SpaceList spaces={spaces() ?? []} onOpen={({ id }) => pages.push({ name: "space", followed, id })} />
         </View>
         <View class="gap-2">
           <Text role="title" headingLevel={2}>

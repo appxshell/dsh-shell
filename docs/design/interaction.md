@@ -115,6 +115,17 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Bot            | What it covers, specialties with examples, accounts it needs, the spaces it is in, its memory, Edit                                                                                                       | `GetAgentCard`, `ListMemory`, `SaveBot`                |
 | Settings       | Default permission tier (four tiers), devices and pairing (drawn by DSH on link's calls), memory, notifications, host status                                                                              | `RegisterPush`, `GetHostInfo`, the memory methods      |
 
+### What is built
+
+Of the space screen, one for every space: the timeline with what you and the lead say, earlier pages as you scroll up, the
+lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top with what
+matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. Return sends. It opens from the
+list of spaces, over the first page. To come: cards for tasks, decisions and deliverables, mentions and files, the
+activity log, and the navigation above. Until decisions can be answered in the app, the line says to do it in dsh.
+
+Two things differ from the page above until there is a cache: what was read stays while the app is open and no longer, and
+the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.
+
 ### Style
 
 - Follows ui.xshell and the App X Shell brand: paper as the background, raised surfaces for cards, ink and muted ink for

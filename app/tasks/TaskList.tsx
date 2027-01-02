@@ -17,7 +17,7 @@ export function inOrder(tasks: Task[]): Task[] {
   return tasks.toSorted((one, other) => rank(one) - rank(other) || changed(other) - changed(one));
 }
 
-const needsYou = (state: TaskState | undefined) =>
+export const needsYou = (state: TaskState | undefined) =>
   state === TaskState.INPUT_REQUIRED || state === TaskState.AUTH_REQUIRED;
 
 function badge(state: TaskState | undefined): Pick<BadgeProps, "label" | "tone"> {
@@ -39,7 +39,7 @@ function badge(state: TaskState | undefined): Pick<BadgeProps, "label" | "tone">
   }
 }
 
-function title(task: Task): string {
+export function title(task: Task): string {
   return fromJson(TaskDetailsSchema, task.metadata?.["dsh.task"] ?? {}, { ignoreUnknownFields: true }).title;
 }
 

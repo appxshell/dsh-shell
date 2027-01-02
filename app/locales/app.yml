@@ -350,3 +350,53 @@ trouble.host_offline:
   en: "The computer can't be reached. Check that it is on and that DSH Shell is running there. Trying again."
   zh-CN: 连不上那台电脑。请确认它已开机，并且 DSH Shell 正在运行。正在重试。
   zh-TW: 連不上那部電腦。請確認它已開機，而且 DSH Shell 正在執行。正在重試。
+
+talk.message:
+  en: "Message"
+  zh-CN: 消息
+  zh-TW: 訊息
+
+talk.send:
+  en: "Send"
+  zh-CN: 发送
+  zh-TW: 傳送
+
+talk.back:
+  en: "Back"
+  zh-CN: 返回
+  zh-TW: 返回
+
+talk.empty:
+  en: "Say what you need. What takes longer is handed out, and comes back here."
+  zh-CN: 说说你需要什么。需要多花时间的事会派出去做，结果回到这里。
+  zh-TW: 說說你需要什麼。需要多花時間的事會派出去做，結果回到這裡。
+
+talk.example:
+  en: "What can you do for me?"
+  zh-CN: 你能帮我做什么？
+  zh-TW: 你能幫我做什麼？
+
+talk.not_sent:
+  en: "Not sent. Tap to retry"
+  zh-CN: 没有发出去，点一下重试
+  zh-TW: 沒有傳出去，點一下重試
+
+talk.needs_you:
+  en: "A task here waits for your answer. For now, answer it in dsh."
+  zh-CN: 这里有任务在等你回答，目前请在 dsh 里回答。
+  zh-TW: 這裡有任務在等你回答，目前請在 dsh 裡回答。
+
+talk.working:
+  en: "Working"
+  zh-CN: 正在处理
+  zh-TW: 正在處理
+
+talk.working_on:
+  en: "Working on “%{task}”"
+  zh-CN: "正在做“%{task}”"
+  zh-TW: "正在做「%{task}」"
+
+talk.broke_off:
+  en: "The answer broke off: %{why}"
+  zh-CN: "回答中断了：%{why}"
+  zh-TW: "回答中斷了：%{why}"
