@@ -131,7 +131,9 @@ export function SchedulePage(props: SchedulePageProps) {
             <Select
               testID="space"
               accessibilityLabel={t("schedules.where")}
-              items={(followed.spaces() ?? []).map((space) => ({ value: space.id, label: spaceName(space) }))}
+              items={(followed.spaces() ?? [])
+                .filter(({ archived }) => !archived)
+                .map((space) => ({ value: space.id, label: spaceName(space) }))}
               value={spaceId()}
               onChange={({ value }) => spaceId.set(value ?? DEFAULT_SPACE)}
             />

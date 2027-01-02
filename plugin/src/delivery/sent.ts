@@ -7,12 +7,14 @@ export interface Sent {
   id: string;
   to: string;
   text: string;
+  /** What the person said, when it was passed on for them. */
+  words?: string;
 }
 
 const SENT = "dshShellSent";
 
-export function noteOf({ id, to, text }: Sent): JsonValue {
-  return { [SENT]: { id, to, text } };
+export function noteOf({ id, to, text, words }: Sent): JsonValue {
+  return { [SENT]: { id, to, text, ...(words !== undefined && { words }) } };
 }
 
 export function sentIn(note: JsonValue | undefined): Sent | undefined {

@@ -46,7 +46,8 @@ export function apply(ctx: Context, { lead, member, board }: Config): void {
   const prompt: SystemPrompt = ctx.systemPrompt;
   prompt.variable(ROLE, ({ agent }) => (agent !== undefined && leads(agent) ? lead : member));
 
-  offerDelivery(ctx);
+  // Who leads without a board is the SuperAgent.
+  offerDelivery(ctx, !board);
   tieSchedules(ctx);
   // Members have a memory too: what a Bot learns is its own, wherever it works.
   offerMemory(ctx);

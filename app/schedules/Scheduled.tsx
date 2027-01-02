@@ -6,13 +6,18 @@ import { Button, Collapsible, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { pages } from "../home/places";
+import { isPutAway } from "../spaces/SpaceList";
 import { ScheduleList } from "./ScheduleList";
 import { State } from "./timing";
 
 /** `spaceId` is the space that only shows, if it is one. */
 export function Scheduled(props: { followed: Followed; spaceId?: string }) {
+  /** A space that is put away does nothing, and what it did at set times waits there. */
   const all = () =>
-    props.followed.schedules().filter(({ spaceId }) => props.spaceId === undefined || spaceId === props.spaceId);
+    props.followed
+      .schedules()
+      .filter(({ spaceId }) => props.spaceId === undefined || spaceId === props.spaceId)
+      .filter(({ spaceId }) => !isPutAway(props.followed, spaceId));
   const ended = () => all().filter(({ state }) => state === State.ENDED);
   const others = () => all().filter(({ state }) => state !== State.ENDED);
   return (

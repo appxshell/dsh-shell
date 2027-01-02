@@ -74,15 +74,6 @@ test("what was typed stays when it can't be made", async () => {
   expect(app.enabled("role:button[Create]")).toBe(true);
 });
 
-test("the settings say who works there, and in which folders", async () => {
-  const app = await opened();
-  await app.press("Trip to Kyoto");
-  await app.press("Tools and skills");
-  await app.waitFor("Led by General Bot");
-  expect(app.shows("With Researcher")).toBe(true);
-  expect(app.shows("Works in: Travel, Photos")).toBe(true);
-});
-
 test("going elsewhere leaves it, and the space that was open is there again", async () => {
   const app = await newSpace();
   await app.press("id:sidebar >> Tasks");

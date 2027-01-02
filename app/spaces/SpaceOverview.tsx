@@ -15,7 +15,7 @@ import { ofSpace } from "../memory/memories";
 import { ScheduleList } from "../schedules/ScheduleList";
 import { State } from "../schedules/timing";
 import { badge, inOrder, title } from "../tasks/TaskList";
-import { DEFAULT_SPACE, leadName } from "./SpaceList";
+import { DEFAULT_SPACE, isPutAway, leadName } from "./SpaceList";
 
 /** How many of each show. All of them are on the pages of their own. */
 const MOST = 20;
@@ -68,20 +68,22 @@ export function SpaceOverview(props: { followed: Followed; id: string }) {
           </ListGroup>
         </If>
       </View>
-      <View class="items-start gap-1">
-        <Heading text={t("schedules.title")} />
-        <If when={scheduled().length > 0} else={<Nothing text={t("schedules.none_here")} />}>
-          <View class="self-stretch">
-            <ScheduleList followed={props.followed} schedules={scheduled()} label={t("schedules.title")} bare />
-          </View>
-        </If>
-        <Button
-          variant="ghost"
-          label={t("schedules.add")}
-          disabled={props.followed.trouble() !== undefined}
-          onPress={() => pages.push({ name: "schedule", spaceId: props.id })}
-        />
-      </View>
+      <If when={!isPutAway(props.followed, props.id)}>
+        <View class="items-start gap-1">
+          <Heading text={t("schedules.title")} />
+          <If when={scheduled().length > 0} else={<Nothing text={t("schedules.none_here")} />}>
+            <View class="self-stretch">
+              <ScheduleList followed={props.followed} schedules={scheduled()} label={t("schedules.title")} bare />
+            </View>
+          </If>
+          <Button
+            variant="ghost"
+            label={t("schedules.add")}
+            disabled={props.followed.trouble() !== undefined}
+            onPress={() => pages.push({ name: "schedule", spaceId: props.id })}
+          />
+        </View>
+      </If>
       <ListGroup>
         <ListRow
           title={t("activity.open")}

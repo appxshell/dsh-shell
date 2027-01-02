@@ -1362,14 +1362,14 @@ trouble.only_here:
   zh-TW: "只有在那部電腦上的 DSH Shell 裡才能新增程式和資料夾。"
 
 contents.open:
-  en: "Tools and skills"
-  zh-CN: "工具和技能"
-  zh-TW: "工具和技能"
+  en: "Space settings"
+  zh-CN: "Space 设置"
+  zh-TW: "Space 設定"
 
 contents.open_means:
-  en: "What the Bots here have to work with"
-  zh-CN: "这里的 Bot 能用的东西"
-  zh-TW: "這裡的 Bot 能用的東西"
+  en: "Name, Bots, folders, tools and skills"
+  zh-CN: "名称、Bot、文件夹、工具和技能"
+  zh-TW: "名稱、Bot、資料夾、工具和技能"
 
 contents.title:
   en: "Settings of “%{space}”"
@@ -1585,26 +1585,6 @@ contents.save:
   en: "Save"
   zh-CN: "保存"
   zh-TW: "儲存"
-
-contents.led_by:
-  en: "Led by %{bot}"
-  zh-CN: "由 %{bot} 牵头"
-  zh-TW: "由 %{bot} 牽頭"
-
-contents.members:
-  en: "With %{bots}"
-  zh-CN: "成员：%{bots}"
-  zh-TW: "成員：%{bots}"
-
-contents.folders:
-  en: "Works in: %{folders}"
-  zh-CN: "使用的文件夹：%{folders}"
-  zh-TW: "使用的資料夾：%{folders}"
-
-contents.and:
-  en: ", "
-  zh-CN: "、"
-  zh-TW: "、"
 
 setup.title:
   en: "Set up this computer"
@@ -2140,3 +2120,118 @@ schedules.past:
   en: "That time has passed. Pick one that is still to come."
   zh-CN: "这个时间已经过了，请选一个还没到的时间。"
   zh-TW: "這個時間已經過了，請選一個還沒到的時間。"
+
+bots.general_name:
+  en: "General Bot"
+  zh-CN: "通用 Bot"
+  zh-TW: "通用 Bot"
+
+bots.researcher_name:
+  en: "Researcher"
+  zh-CN: "研究员"
+  zh-TW: "研究員"
+
+bots.writer_name:
+  en: "Writer"
+  zh-CN: "撰稿人"
+  zh-TW: "撰稿人"
+
+spaces.put_away:
+  en: "Put away (%{count})"
+  zh-CN: "已收起（%{count}）"
+  zh-TW: "已收起（%{count}）"
+
+put_away.note:
+  en: "This Space is put away. You can read everything in it, and nobody works here until you open it again."
+  zh-CN: "这个 Space 已收起。里面的内容都还能看，重新打开之前没有 Bot 在这里做事。"
+  zh-TW: "這個 Space 已收起。裡面的內容都還能看，重新開啟之前沒有 Bot 在這裡做事。"
+
+put_away.open_again:
+  en: "Open it again"
+  zh-CN: "重新打开"
+  zh-TW: "重新開啟"
+
+put_away.title:
+  en: "When the matter is over"
+  zh-CN: "这件事办完以后"
+  zh-TW: "這件事辦完以後"
+
+put_away.means:
+  en: "Put the Space away, and it no longer stands among the others. Everything in it stays, and you can open it again at any time."
+  zh-CN: "把 Space 收起来，它就不再和其他 Space 排在一起。里面的内容都会保留，随时可以重新打开。"
+  zh-TW: "把 Space 收起來，它就不再和其他 Space 排在一起。裡面的內容都會保留，隨時可以重新開啟。"
+
+put_away.do:
+  en: "Put this Space away"
+  zh-CN: "收起这个 Space"
+  zh-TW: "收起這個 Space"
+
+put_away.question:
+  en: "Put “%{space}” away?"
+  zh-CN: "收起“%{space}”？"
+  zh-TW: "收起「%{space}」？"
+
+put_away.question_means:
+  en: "Work that is going on in it stops, what is scheduled there is paused, and what waits for your decision is dropped. Everything else stays."
+  zh-CN: "里面正在做的事会停下，日程会暂停，等你决定的事会作废，其他内容都保留。"
+  zh-TW: "裡面正在做的事會停下，日程會暫停，等你決定的事會作廢，其他內容都保留。"
+
+put_away.confirm:
+  en: "Put away"
+  zh-CN: "收起"
+  zh-TW: "收起"
+
+change.rename:
+  en: "Rename"
+  zh-CN: "改名"
+  zh-TW: "改名"
+
+change.members:
+  en: "Who works here"
+  zh-CN: "谁在这里做事"
+  zh-TW: "誰在這裡做事"
+
+change.members_mean:
+  en: "Led by %{bot}. It brings in others itself when the work needs them. One that you take out stops its work here at once."
+  zh-CN: "牵头的是%{bot}，需要时它会自己叫上其他 Bot。你取消勾选的 Bot 会马上停下在这里的工作。"
+  zh-TW: "牽頭的是%{bot}，需要時它會自己叫上其他 Bot。你取消勾選的 Bot 會馬上停下在這裡的工作。"
+
+change.folders_mean:
+  en: "The Bots can read, change and add files in these folders. They ask you before they look anywhere else."
+  zh-CN: "Bot 可以查看、修改和添加这些文件夹里的文件，要看其他地方会先问你。"
+  zh-TW: "Bot 可以查看、修改和新增這些資料夾裡的檔案，要看其他地方會先問你。"
+
+change.known_folders_mean:
+  en: "From this device you can add folders that another Space works in already. Others are added in DSH Shell on the computer itself."
+  zh-CN: "在这台设备上可以添加其他 Space 已经在用的文件夹。要添加别的文件夹，请在那台电脑上的 DSH Shell 里操作。"
+  zh-TW: "在這部裝置上可以新增其他 Space 已經在用的資料夾。要新增別的資料夾，請在那部電腦上的 DSH Shell 裡操作。"
+
+change.no_known_folders:
+  en: "Folders are added in DSH Shell on the computer itself."
+  zh-CN: "要添加文件夹，请在那台电脑上的 DSH Shell 里操作。"
+  zh-TW: "要新增資料夾，請在那部電腦上的 DSH Shell 裡操作。"
+
+change.add:
+  en: "Add"
+  zh-CN: "添加"
+  zh-TW: "新增"
+
+change.add_what:
+  en: "Add “%{what}”"
+  zh-CN: "添加“%{what}”"
+  zh-TW: "新增「%{what}」"
+
+change.remove_folder_means:
+  en: "The folder and its files stay on the computer. The Bots here have to ask you before they look in it again."
+  zh-CN: "文件夹和里面的文件仍留在电脑上，这里的 Bot 再要查看时会先问你。"
+  zh-TW: "資料夾和裡面的檔案仍留在電腦上，這裡的 Bot 再要查看時會先問你。"
+
+talk.your_words:
+  en: "You said to your SuperAgent"
+  zh-CN: "你对 SuperAgent 说的"
+  zh-TW: "你對 SuperAgent 說的"
+
+contents.and:
+  en: ", "
+  zh-CN: "、"
+  zh-TW: "、"

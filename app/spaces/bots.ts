@@ -5,14 +5,21 @@ import { t } from "nsh/i18n";
 /** Who leads a space unless the person picks another. */
 export const GENERAL = "general";
 
-/** By their ids. The names are the ones they go by in what they say. */
-const NAMES: Record<string, string> = { general: "General Bot", researcher: "Researcher", writer: "Writer" };
+/** What the app calls each, by its id. The plugin tells the agents the same names. */
+const NAMES: Record<string, Parameters<typeof t>[0]> = {
+  general: "bots.general_name",
+  researcher: "bots.researcher_name",
+  writer: "bots.writer_name",
+};
 
 /** The same in every language. */
 export const SUPERAGENT = "SuperAgent";
 
-/** One that came with a newer plugin goes by its id. */
-export const botName = (id: string) => NAMES[id] ?? id;
+/** One that came with a newer plugin goes by the name that the plugin gives it, or else by its id. */
+export function botName(id: string, given = id): string {
+  const name = NAMES[id];
+  return name === undefined ? given : t(name);
+}
 
 /** Each Bot to pick from, with what it does. */
 export function bots(): { value: string; label: string; description: string }[] {

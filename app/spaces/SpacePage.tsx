@@ -21,8 +21,9 @@ import { converse, type Line } from "./conversation";
 import { setDraft, toWriteIn, written } from "./drafts";
 import { Greeting } from "./Greeting";
 import { Handoff } from "./Handoff";
+import { PutAwayFoot } from "./PutAway";
 import { Said } from "./Said";
-import { leadName, nameIn } from "./SpaceList";
+import { isPutAway, leadName, nameIn } from "./SpaceList";
 import { hasSomething } from "./SpaceOverview";
 
 /** What the lead is saying, as the last of the lines. */
@@ -101,7 +102,16 @@ export function SpacePage(props: SpacePageProps) {
       <View class="flex-1" style={{ paddingBottom: "env(keyboard-inset-height)" }}>
         <Status followed={followed} id={id} trouble={talk.trouble()} isEmpty={isEmpty()} onDecide={toEnd} />
         <If when={talk.lines() !== undefined} else={<Reading />}>
-          <If when={!isEmpty()} else={<Greeting id={id} onPick={(text) => (setDraft(id, text), input?.focus())} />}>
+          <If
+            when={!isEmpty()}
+            else={
+              isPutAway(followed, id) ? (
+                <View class="flex-1" />
+              ) : (
+                <Greeting id={id} onPick={(text) => (setDraft(id, text), input?.focus())} />
+              )
+            }
+          >
             <View class="flex-1" selectable>
               <List
                 ref={(ref) => (list = ref)}
@@ -155,13 +165,15 @@ export function SpacePage(props: SpacePageProps) {
             </View>
           </If>
         </If>
-        <Composer
-          draft={id}
-          label={t("talk.message")}
-          disabled={followed.trouble() !== undefined}
-          inputRef={(ref) => (input = ref)}
-          onSay={(text) => (void talk.say(text), toEnd())}
-        />
+        <If when={!isPutAway(followed, id)} else={<PutAwayFoot followed={followed} id={id} />}>
+          <Composer
+            draft={id}
+            label={t("talk.message")}
+            disabled={followed.trouble() !== undefined}
+            inputRef={(ref) => (input = ref)}
+            onSay={(text) => (void talk.say(text), toEnd())}
+          />
+        </If>
       </View>
     </Page>
   );

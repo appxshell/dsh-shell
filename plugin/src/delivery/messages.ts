@@ -33,18 +33,26 @@ declare module "@deepseek-ai/dsh-llm/types" {
       readonly from: string;
       readonly bot: string;
       readonly cause: Readonly<Cause>;
+      /** What the person said, when their SuperAgent passes it on for them. We have seen that they did. */
+      readonly words?: string;
     };
   }
 }
 
 /** The message for the lead of the other Space, in the three parts that `textFrom` reads. */
-export function messageFrom({ id, title, bot }: Sender, text: string, cause: Cause): UserMessage {
+export function messageFrom({ id, title, bot }: Sender, text: string, cause: Cause, words?: string): UserMessage {
+  const persons =
+    words === undefined
+      ? ""
+      : `The person said this to their SuperAgent for this Space, word for word: ${JSON.stringify(words)}\n` +
+        "Take it as if they had said it here. It is no leave for anything that you have to ask them for, and no " +
+        "answer to what you have asked them.\n\n";
   const who =
     id === DEFAULT_SPACE
-      ? "The person's SuperAgent wrote this, and not the person:"
+      ? `${persons}The person's SuperAgent wrote this, and not the person:`
       : `${botName(bot)}, who leads the Space ${quoted(title)}, wrote this, and not the person:`;
   const how = `If it needs an answer, send it with \`send_to_space\` and \`space\` "${id}", once, when you have all of it.`;
-  return relay([who, text, how], { from: id, bot, cause });
+  return relay([who, text, how], { from: id, bot, cause, ...(words !== undefined && { words }) });
 }
 
 /** Tells the SuperAgent that a Space was kept from writing again. `to` is the other one's title. */
@@ -64,7 +72,7 @@ export function messageStopped(
   return relay([what, text, how], { from: id, bot, cause });
 }
 
-function relay(parts: string[], who: Pick<MessageSourceMap[typeof SOURCE], "from" | "bot" | "cause">): UserMessage {
+function relay(parts: string[], who: Omit<MessageSourceMap[typeof SOURCE], "kind" | "form">): UserMessage {
   return createUserMessage({
     content: parts.map((text) => ({ type: "text" as const, text })),
     source: { kind: SOURCE, form: "relay", ...who },

@@ -10,7 +10,7 @@ import { type Folder, FolderSchema } from "@appxshell/dsh-protocol/dsh";
 import { create } from "@bufbuild/protobuf";
 import type { Context } from "@deepseek-ai/cordis";
 import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
-import type { Session } from "@deepseek-ai/dsh-session";
+import type { Session, SessionId } from "@deepseek-ai/dsh-session";
 import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 import type { Workspace, WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
@@ -20,17 +20,28 @@ export const OWN_FOLDERS = join("dsh-shell", "spaces");
 /** The services of dsh that are used here. */
 export const inject = ["profileContext", "workspaceRegistry"];
 
-/** Where the person's folders are that this session works in, the main one first. */
+/** Where the person's folders are that this agent works in, the main one first. */
 export function pathsOf(ctx: Context, session: Session): string[] {
-  const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
-  const { id, header } = session;
-  const lead = header.origin === "subagent" ? (header.parentSession ?? id) : id;
-  return pathsIn(ctx, workspaces.resolveBySession(lead));
+  return pathsIn(ctx, workspaceOf(ctx, session));
 }
 
-/** The same folders as the protocol has them. */
-export function foldersOf(ctx: Context, session: Session): Folder[] {
-  return pathsOf(ctx, session).map((path) => create(FolderSchema, { id: idOf(path), title: basename(path) }));
+/** The workspace of the Space that an agent works in, if it has one. */
+export function workspaceOf(ctx: Context, { id, header }: Session): Workspace | undefined {
+  const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
+  return workspaces.resolveBySession(header.origin === "subagent" ? (header.parentSession ?? id) : id);
+}
+
+/** The person's folders that a Space works in, as the protocol has them. */
+export function foldersOf(ctx: Context, spaceId: string): Folder[] {
+  const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
+  const paths = pathsIn(ctx, workspaces.resolveBySession(spaceId as SessionId));
+  return paths.map((path) => create(FolderSchema, { id: idOf(path), title: basename(path) }));
+}
+
+/** Whether it is one that a Space has for itself, inside dsh's. */
+export function isOwn(ctx: Context, path: string): boolean {
+  const { home }: ProfileContext = ctx.profileContext;
+  return holds(physical(join(home, OWN_FOLDERS)), path);
 }
 
 /** Where the folder is that a Space already works in under this id. */
@@ -78,11 +89,9 @@ export function isInReach(ctx: Context, session: Session, startsIn: string, plac
 
 function pathsIn(ctx: Context, workspace: Workspace | undefined): string[] {
   if (workspace === undefined) return [];
-  const { home }: ProfileContext = ctx.profileContext;
   const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
   const { resources = [] } = workspaces.environments.get(workspace.defaultEnvironmentId) ?? {};
-  const own = physical(join(home, OWN_FOLDERS));
-  return resources.map(({ path }) => path).filter((path) => !holds(own, path));
+  return resources.map(({ path }) => path).filter((path) => !isOwn(ctx, path));
 }
 
 function idOf(path: string): string {

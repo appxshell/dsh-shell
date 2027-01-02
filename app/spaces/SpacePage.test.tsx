@@ -98,4 +98,6 @@ test("what passes between spaces says who wrote it, and from or to where", async
   await app.waitFor("When do they leave?");
   expect(app.shows("SuperAgent, from “Chat”")).toBe(true);
   expect(app.shows("General Bot, to “Chat”")).toBe(true);
+  // What the person told their SuperAgent stands beside what it wrote.
+  expect(app.shows("id:persons-words >> Ask when they leave")).toBe(true);
 });

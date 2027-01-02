@@ -24,6 +24,9 @@ type Fields = Query<Map<String, Value>>;
 pub(crate) fn requests(service: Arc<Service>) -> Router {
     Router::new()
         .route("/spaces", get(list_spaces).post(create_space))
+        .route("/spaces/{id}", patch(update_space))
+        .route("/spaces/{id}/members", post(add_member))
+        .route("/spaces/{id}/members/{bot}", delete(remove_member))
         .route("/spaces/{id}/timeline", get(list_space_timeline))
         .route("/spaces/{id}/activity", get(list_space_activity))
         .route("/spaces/{id}/contents", get(get_space_contents))
@@ -60,13 +63,44 @@ async fn list_spaces(State(service): State<Arc<Service>>, Query(fields): Fields)
 
 async fn create_space(State(service): State<Arc<Service>>, body: String) -> Answer {
     let request = in_body(&body);
-    // A device that got into the wrong hands could otherwise have agents look into any folder here. Those that a Space
-    // works in already go by their ids.
-    let folders = request.get("folders").and_then(Value::as_array);
-    if folders.is_some_and(|folders| folders.iter().any(|folder| folder.get("path").is_some())) {
-        return Err(CallError::OnlyHere.into());
-    }
+    names_no_folder(&request["folders"])?;
     call(&service, "CreateSpace", request).await
+}
+
+async fn update_space(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    body: String,
+) -> Answer {
+    let request = in_space(&body, id);
+    names_no_folder(&request["folders"]["folders"])?;
+    call(&service, "UpdateSpace", request).await
+}
+
+/// A device that got into the wrong hands could otherwise have agents look into any folder here. Those that a Space works
+/// in already go by their ids.
+fn names_no_folder(folders: &Value) -> Result<(), CallError> {
+    let mut folders = folders.as_array().into_iter().flatten();
+    if folders.any(|folder| folder.get("path").is_some()) {
+        return Err(CallError::OnlyHere);
+    }
+    Ok(())
+}
+
+async fn add_member(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    body: String,
+) -> Answer {
+    call(&service, "AddMember", in_space(&body, id)).await
+}
+
+async fn remove_member(
+    State(service): State<Arc<Service>>,
+    Path((id, bot)): Path<(String, String)>,
+) -> Answer {
+    let request = json!({ "spaceId": id, "botId": bot });
+    call(&service, "RemoveMember", request).await
 }
 
 async fn list_space_timeline(

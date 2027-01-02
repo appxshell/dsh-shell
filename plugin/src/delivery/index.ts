@@ -14,6 +14,7 @@ import type { Records } from "../records/index.ts";
 import { dueIn } from "../schedules/due.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
+import { textOf } from "../tasks/index.ts";
 import { type Cause, messageFrom, messageStopped, type Sender, SOURCE } from "./messages.ts";
 import { type Sent, sentIn } from "./sent.ts";
 
@@ -41,15 +42,24 @@ export class Delivery {
   others(session: Session): { id: string; title: string }[] {
     const own = this.#spaceOf(session)?.id;
     if (own === undefined) return [];
-    return this.#records.spaces().filter(({ id }) => id !== own && id !== DEFAULT_SPACE);
+    return this.#records.spaces().filter(({ id, archived }) => id !== own && id !== DEFAULT_SPACE && !archived);
   }
 
-  /** Puts a message to the lead of another Space, for this lead. Throws what it is told when that can't be. */
-  async send({ session }: Agent, to: string, text: string): Promise<Sent> {
+  /**
+   * Puts a message to the lead of another Space, for this lead. Throws what it is told when that can't be. `words` are
+   * the person's, which the SuperAgent passes on with it.
+   */
+  async send({ session }: Agent, to: string, text: string, words?: string): Promise<Sent> {
     const from = this.#spaceOf(session);
     if (from === undefined) throw new Error("Only who leads a Space can write to another");
     if (to === from.id) throw new Error("That is this Space");
     if (text.trim() === "") throw new Error("The message says nothing");
+    if (words !== undefined && (from.id !== DEFAULT_SPACE || !(await hasSaid(session, words)))) {
+      throw new Error(
+        "The person hasn't said that here lately. Give their words exactly as they wrote them, or leave them out and " +
+          "write the message as your own",
+      );
+    }
     if (to === DEFAULT_SPACE && !(await waitsForAnswer(session))) {
       throw new Error(
         "Nobody writes to the person's own Space. Their SuperAgent looks in here by itself, and can be answered once " +
@@ -71,10 +81,10 @@ export class Delivery {
               "on, so end your turn, and write again only when you are told to",
       );
     }
-    const message = messageFrom(from, text, cause);
+    const message = messageFrom(from, text, cause, words);
     // Like what the person says, it waits until the lead is done with what it is at.
     agent.followup(message);
-    return { id: message.id, to, text };
+    return { id: message.id, to, text, ...(words !== undefined && { words }) };
   }
 
   #tellStopped(from: Sender, to: string, text: string, cause: Cause): void {
@@ -114,6 +124,25 @@ async function waitsForAnswer(session: Session): Promise<boolean> {
   }
   return false;
 }
+
+/** How far back the person's words count, in things that they said. What they want is said again after that. */
+const LATELY = 10;
+
+/** Whether the person typed this in one of the last things they said. An agent may break the lines elsewhere. */
+async function hasSaid(session: Session, words: string): Promise<boolean> {
+  const wanted = inOneLine(words);
+  if (wanted === "") return false;
+  let heard = 0;
+  for await (const event of backFrom(session, session.seq)) {
+    if (event.type !== "user/message" || event.data.source.kind !== "user") continue;
+    if (inOneLine(textOf(event.data.content)).includes(wanted)) return true;
+    heard += 1;
+    if (heard === LATELY) return false;
+  }
+  return false;
+}
+
+const inOneLine = (text: string) => text.trim().replaceAll(/\s+/g, " ");
 
 /** What made this lead write: the last thing that the person said here, or that another Space did. */
 async function causeOf(session: Session): Promise<Cause> {

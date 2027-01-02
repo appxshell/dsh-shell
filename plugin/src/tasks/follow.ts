@@ -9,23 +9,25 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
 import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
-import type { Session, SessionEvent } from "@deepseek-ai/dsh-session";
+import type { Session, SessionEvent, SessionId } from "@deepseek-ai/dsh-session";
 import type { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
 import type { SubagentRunEndInfo, SubagentRunInfo } from "@deepseek-ai/dsh-subagent";
 import type { PresentedFile } from "@deepseek-ai/dsh-tool-present/types";
+import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import { askedIn } from "../decisions/parts.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
-import { type BotId, botOn } from "../roster/bots.ts";
+import { botOn } from "../roster/bots.ts";
 import { dueIn } from "../schedules/due.ts";
 import type { Schedules } from "../schedules/index.ts";
 import { foldersOf, inject as KNOWS_FOLDERS } from "../spaces/folders.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
+import type { Members } from "../spaces/members.ts";
 import { spaceOf } from "../spaces/sessions.ts";
 import { handedOut, handedOver, inWordsOf, placeIn } from "../timeline/messages.ts";
 import { HandedWork } from "./handed-work.ts";
-import { textOf } from "./index.ts";
+import { hasEnded, stop, textOf } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
 
 /** The services of dsh that `follow` uses. */
@@ -44,11 +46,10 @@ export interface AtWork {
 interface Parts {
   records: Records;
   schedules: Schedules;
-  /** The sessions of the members that are only being put into their Space. */
-  joining: Set<string>;
+  members: Members;
 }
 
-export function follow(ctx: Context, { records, schedules, joining }: Parts): AtWork {
+export function follow(ctx: Context, { records, schedules, members }: Parts): AtWork {
   const { home }: ProfileContext = ctx.profileContext;
   const presets: AgentPresetRegistry = ctx.agentPresets;
   const projections: SessionProjectionRegistry = ctx.sessionProjections;
@@ -56,11 +57,11 @@ export function follow(ctx: Context, { records, schedules, joining }: Parts): At
   /** What the SuperAgent's Bots work on, by the sessions they do it in. */
   const handed = new Map<string, HandedWork>();
   /** The members at work, by the sessions of their leads. */
-  const members = new Map<string, Set<string>>();
+  const working = new Map<string, Set<string>>();
   // One after another, so that two versions of a file never get the same number.
   let copied = Promise.resolve();
 
-  const membersOf = (session: string): ReadonlySet<string> => members.get(session) ?? new Set();
+  const membersOf = (session: string): ReadonlySet<string> => working.get(session) ?? new Set();
 
   function leadOf(session: Session): LeadWork | undefined {
     const space = spaceOf(presets, session);
@@ -84,9 +85,9 @@ export function follow(ctx: Context, { records, schedules, joining }: Parts): At
     const bot = session && botOn(presets.presetForSession(session));
     const space = spaceOf(presets, lead);
     if (space?.id !== DEFAULT_SPACE) {
-      if (space !== undefined && bot !== undefined) showMember(space.id, bot);
-      if (joining.has(id)) return;
-      members.set(lead.id, new Set([...membersOf(lead.id), id]));
+      if (space !== undefined && bot !== undefined) members.show(space.id, id, bot);
+      if (members.isJoining(id)) return;
+      working.set(lead.id, new Set([...membersOf(lead.id), id]));
       leadOf(lead)?.begin();
       return;
     }
@@ -98,8 +99,8 @@ export function follow(ctx: Context, { records, schedules, joining }: Parts): At
   function finish(info: SubagentRunEndInfo): void {
     handed.get(info.id)?.finish(info);
     handed.delete(info.id);
-    if (joining.delete(info.id)) return;
-    members.get(info.parentSessionId)?.delete(info.id);
+    if (members.hasJoined(info.id)) return;
+    working.get(info.parentSessionId)?.delete(info.id);
     const lead = ctx.agents.get(info.parentSessionId)?.session;
     if (lead !== undefined && spaceOf(presets, lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
   }
@@ -134,17 +135,27 @@ export function follow(ctx: Context, { records, schedules, joining }: Parts): At
     const { id = "", lead } = spaceOf(presets, session) ?? {};
     if (lead === undefined) return;
     const before = records.space(id);
-    const folders = foldersOf(ctx, session);
+    const folders = foldersOf(ctx, id);
     const now = { ...(before ?? botLedSpace(id, lead, "", folders)), folders };
     if (title !== undefined) now.title = title;
     if (before === undefined || !equals(SpaceSchema, before, now)) records.saveSpace(now);
   }
 
-  function showMember(spaceId: string, bot: BotId): void {
-    const space = records.space(spaceId);
-    if (space === undefined || space.memberBotIds.includes(bot)) return;
-    records.saveSpace({ ...space, memberBotIds: [...space.memberBotIds, bot] });
+  /** The person has put a Space away or taken it out again, here or in dsh's own interface. */
+  function showArchived(id: string, archived: boolean): void {
+    const space = records.space(id);
+    if (space === undefined || space.archived === archived) return;
+    records.saveSpace({ ...space, archived });
+    if (!archived) return;
+    for (const task of records.tasks()) {
+      if (task.contextId === id && !hasEnded(task)) records.saveTask(stop(task, "aborted", "Its Space was put away"));
+    }
   }
+
+  const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
+  for (const { id } of records.spaces()) showArchived(id, workspaces.archivedSessionIds.includes(id as SessionId));
+  ctx.on("workspace/session-archived", ({ sessionId }) => showArchived(sessionId, true));
+  ctx.on("workspace/session-unarchiving", ({ sessionId }) => showArchived(sessionId, false));
 
   ctx.on("session/event", (session, event) => {
     if (event.type === "turn/start") {

@@ -9,7 +9,7 @@ import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 import { decisionIn, waitingIn } from "../decisions/parts.ts";
 import type { Records } from "../records/index.ts";
 import type { BotId } from "../roster/bots.ts";
-import { cardAt, cardOf } from "../timeline/messages.ts";
+import { askedFor, cardAt, cardOf } from "../timeline/messages.ts";
 import {
   cut,
   hasEnded,
@@ -183,7 +183,6 @@ function ended(task: Task, turn: TurnEndReason, result: string): Task {
 
 /** The first line of what was asked. */
 function titleOf(asked: Message | undefined): string {
-  const content = asked?.parts[0]?.content;
-  const [line = ""] = content?.case === "text" ? content.value.trim().split("\n", 1) : [];
+  const [line = ""] = asked === undefined ? [] : askedFor(asked).trim().split("\n", 1);
   return cut(line, TITLE_LENGTH);
 }

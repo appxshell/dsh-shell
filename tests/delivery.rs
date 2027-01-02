@@ -95,6 +95,7 @@ async fn a_space_that_is_closed_is_opened_and_answers() {
     let way = |from: &str, to: &str| BetweenSpaces {
         from_space_id: from.into(),
         to_space_id: to.into(),
+        persons_words: String::new(),
     };
     let expected = [
         ("When is it?", way(&shop, &party)),
@@ -175,6 +176,59 @@ async fn the_default_space_takes_an_answer_and_nothing_else() {
         "It is on Saturday at ten",
     ];
     assert_eq!(shown, expected, "the SuperAgent tells it in its own words");
+    dsh.stop().await;
+}
+
+#[tokio::test]
+async fn the_super_agent_passes_on_what_the_person_said_and_nothing_else_as_theirs() {
+    let pass_on = |words: &str, message: &str| {
+        let space = "<The party>";
+        call(
+            "send_to_space",
+            json!({ "space": space, "message": message, "persons_words": words }),
+        )
+    };
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the SuperAgent", "steps": [
+            { "after": "Milk", "answer": pass_on("Invite the whole street", "Do as they say") },
+            { "after": "The person hasn't said that", "answer": pass_on(" Move the party\nto Sunday ", "It is about the rain") },
+            { "answer": say("I told them") },
+        ] },
+        { "who": PARTY, "steps": [
+            { "answer": say("It is on Saturday") },
+            { "after": "The person said this to their SuperAgent for this Space, word for word", "answer":
+                call("send_to_space", json!({
+                    "space": "default", "message": "Done", "persons_words": "Move the party to Sunday",
+                })) },
+            { "answer": say("It is on Sunday now") },
+        ] },
+    ]))
+    .await;
+    let (dsh, _events) = lab.hold().await;
+    let mut frames = service::sync(&dsh).await.unwrap();
+    let mut party = open(&lab, &dsh, "writer", "The party").await;
+    let mut default = lab.default_space(&dsh).await;
+    default
+        .say(&dsh, "Milk is out. Move the party to Sunday, please")
+        .await;
+    let told = results(&mut default).await;
+    assert!(told[0].contains("hasn't said that here"), "{told:?}");
+    assert_eq!(told[1], "Delivered.");
+    heard(&mut frames, |message| {
+        text(&message.parts[0]) == "It is on Sunday now"
+    })
+    .await;
+    let refused = results(&mut party).await;
+    assert!(!refused[0].contains("Delivered"), "{refused:?}");
+
+    for space in ["default", &party.id] {
+        let messages = timeline(&dsh, space).await;
+        let [(message, between)] = &passed(&messages)[..] else {
+            panic!("one message: {messages:?}")
+        };
+        assert_eq!(*message, "It is about the rain");
+        assert_eq!(between.persons_words.trim(), "Move the party\nto Sunday");
+    }
     dsh.stop().await;
 }
 

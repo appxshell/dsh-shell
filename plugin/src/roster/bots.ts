@@ -7,6 +7,8 @@ import WRITER from "./writer.md" with { type: "text" };
 /** A professional role that keeps an agent to one field. */
 export interface Bot {
   name: string;
+  /** What it goes by in Chinese, simplified and traditional. Our app has the same. */
+  inChinese: string;
   /** Its field in one line, which the SuperAgent picks by. */
   covers: string;
   /** Work it is good at, in the words of a person who asks for it. */
@@ -31,6 +33,7 @@ const FILES = [
 export const BOTS: Readonly<Record<BotId, Bot>> = {
   general: {
     name: "General Bot",
+    inChinese: "通用 Bot",
     covers: "Takes on what is in no other Bot's field: planning, sorting things out, explaining",
     examples: ["Plan my move in March", "Which of these three offers fits me best?"],
     instructions: GENERAL,
@@ -38,6 +41,7 @@ export const BOTS: Readonly<Record<BotId, Bot>> = {
   },
   researcher: {
     name: "Researcher",
+    inChinese: "研究员, 研究員",
     covers: "Finds things out on the web and brings back an answer with its sources",
     examples: ["What are the visa rules for Tokyo next week?", "Compare these three vacuum cleaners"],
     instructions: RESEARCHER,
@@ -45,6 +49,7 @@ export const BOTS: Readonly<Record<BotId, Bot>> = {
   },
   writer: {
     name: "Writer",
+    inChinese: "撰稿人",
     covers: "Drafts, rewrites, shortens and translates texts from the facts it is given, as a file when that suits",
     examples: ["Write an invitation to our street party", "Make this mail shorter and kinder"],
     instructions: WRITER,

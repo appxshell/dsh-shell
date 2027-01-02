@@ -23,7 +23,7 @@ import { effect, signal } from "nsh";
 import { type Followed, LENIENT } from "../connection/follow";
 import type { Connection, Request } from "../connection/index";
 import { type Settled, settledIn } from "../tasks/decisions";
-import { SUPERAGENT } from "./bots";
+import { botName, SUPERAGENT } from "./bots";
 
 export interface HandedOver {
   /** What the host knows it by. */
@@ -217,6 +217,6 @@ function handedOnIn(handoff: JsonValue): HandedOn {
   return { to: to === undefined ? "" : nameOf(to), title, outcome };
 }
 
-function nameOf({ kind, displayName }: Participant): string {
-  return kind === Participant_Kind.SUPERAGENT ? SUPERAGENT : displayName;
+function nameOf({ kind, botId, displayName }: Participant): string {
+  return kind === Participant_Kind.SUPERAGENT ? SUPERAGENT : botName(botId, displayName);
 }

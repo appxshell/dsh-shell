@@ -20,7 +20,7 @@ use tempfile::TempDir;
 const PURPOSE: &str = "Open the shop on Saturday";
 
 /// A folder of the person's with a file in it. Not in the system's for temporary files, where anyone may look.
-fn folder(file: &str, words: &str) -> (TempDir, PathBuf) {
+pub fn folder(file: &str, words: &str) -> (TempDir, PathBuf) {
     let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let path = fs::canonicalize(folder.path()).unwrap();
     fs::write(path.join(file), words).unwrap();
@@ -28,11 +28,11 @@ fn folder(file: &str, words: &str) -> (TempDir, PathBuf) {
 }
 
 /// What the folder is called for the person.
-fn title(path: &std::path::Path) -> &str {
+pub fn title(path: &std::path::Path) -> &str {
     path.file_name().unwrap().to_str().unwrap()
 }
 
-async fn speak(dsh: &Dsh, space: &str, words: &str) {
+pub async fn speak(dsh: &Dsh, space: &str, words: &str) {
     let message = json!({
         "messageId": words, "contextId": space, "role": "ROLE_USER", "parts": [{ "text": words }],
     });
@@ -41,14 +41,14 @@ async fn speak(dsh: &Dsh, space: &str, words: &str) {
         .unwrap();
 }
 
-async fn said(dsh: &Dsh, space: &str) -> Vec<String> {
+pub async fn said(dsh: &Dsh, space: &str) -> Vec<String> {
     let request = json!({ "spaceId": space });
     let said: ListSpaceTimelineResponse = read(dsh, "ListSpaceTimeline", request).await;
     let texts = said.messages.iter().flat_map(|message| &message.parts);
     texts.map(text).map(String::from).collect()
 }
 
-fn says(words: &str) -> impl Fn(&Message) -> bool {
+pub fn says(words: &str) -> impl Fn(&Message) -> bool {
     move |message| {
         message
             .parts

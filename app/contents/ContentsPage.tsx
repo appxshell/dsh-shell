@@ -1,6 +1,7 @@
-// What a space has for the Bots that work in it, and for no others: tools that someone else made, and skills.
+// The settings of a space: what it is, and what it has for the Bots that work in it, and for no others: tools that someone
+// else made, and skills.
 
-import type { McpServer, Space } from "@appxshell/dsh-protocol/dsh";
+import type { McpServer } from "@appxshell/dsh-protocol/dsh";
 import { type JSX, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AlertDialog, Button, Card, ListGroup, ListRow, Skeleton, Text } from "xshell-ui";
@@ -10,7 +11,8 @@ import { inWords } from "../connection/trouble";
 import { Column, Page } from "../home/Page";
 import { pages } from "../home/places";
 import { Section } from "../home/Section";
-import { botName } from "../spaces/bots";
+import { ChangeFolders, ChangeMembers, ChangeName } from "../spaces/ChangeSpace";
+import { PutAway, PutAwayNote } from "../spaces/PutAway";
 import { nameIn } from "../spaces/SpaceList";
 import { contentsOf, removeServer, removeSkill, whyNot } from "./contents";
 
@@ -27,7 +29,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
   const leaving = signal<Leaving | null>(null);
   const space = () => followed.spaces()?.find((one) => one.id === id);
   const title = () => t("contents.title", { space: nameIn(followed, id) });
-  const away = () => followed.trouble() ?? trouble();
+  const isFixed = () => followed.trouble() !== undefined || trouble() !== undefined || space()?.archived !== false;
 
   const remove = async () => {
     try {
@@ -41,7 +43,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
       variant="ghost"
       label={t("computers.remove")}
       accessibilityLabel={t("contents.remove", { what: what.title })}
-      disabled={away() !== undefined}
+      disabled={isFixed()}
       onPress={() => leaving.set({ title: what.title, remove: how })}
     />
   );
@@ -55,7 +57,18 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
             </View>
           )}
         </If>
-        <If when={space()}>{(there) => <Place space={there()} />}</If>
+        <If when={space()?.archived}>
+          <PutAwayNote followed={followed} id={id} />
+        </If>
+        <If when={space()}>
+          {(there) => (
+            <If when={!there().archived}>
+              <ChangeName followed={followed} space={there()} />
+              <ChangeMembers followed={followed} space={there()} />
+              <ChangeFolders followed={followed} space={there()} />
+            </If>
+          )}
+        </If>
         <If when={now()} else={<Skeleton lines={3} />}>
           {(there) => (
             <>
@@ -63,7 +76,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
                 title={t("contents.servers")}
                 means={t("contents.servers_mean")}
                 add={t("contents.add_server")}
-                disabled={away() !== undefined}
+                disabled={isFixed()}
                 onAdd={() => pages.push({ name: "server", id })}
               >
                 <If when={there().mcpServers.length > 0}>
@@ -86,7 +99,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
                 title={t("contents.skills")}
                 means={t("contents.skills_mean")}
                 add={t("contents.add_skill")}
-                disabled={away() !== undefined}
+                disabled={isFixed()}
                 onAdd={() => pages.push({ name: "skill", id })}
               >
                 <If when={there().skills.length > 0}>
@@ -109,6 +122,9 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
             </>
           )}
         </If>
+        <If when={space()?.archived === false}>
+          <PutAway followed={followed} id={id} />
+        </If>
       </Column>
       <AlertDialog
         testID="remove-question"
@@ -122,23 +138,6 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
         onConfirm={remove}
       />
     </Page>
-  );
-}
-
-/** Who works in a space, and in which of the person's folders. */
-function Place(props: { space: Space }) {
-  const { leadBotId, memberBotIds, folders } = props.space;
-  const members = memberBotIds.map(botName).join(t("contents.and"));
-  return (
-    <Card testID="place" class="gap-1 p-(--space-container)">
-      <Text>{t("contents.led_by", { bot: botName(leadBotId) })}</Text>
-      <If when={members !== ""}>
-        <Text>{t("contents.members", { bots: members })}</Text>
-      </If>
-      <If when={folders.length > 0}>
-        <Text>{t("contents.folders", { folders: folders.map(({ title }) => title).join(t("contents.and")) })}</Text>
-      </If>
-    </Card>
   );
 }
 

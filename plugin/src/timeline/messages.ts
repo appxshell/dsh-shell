@@ -10,7 +10,7 @@ import {
   ScheduledSchema,
   type Space,
 } from "@appxshell/dsh-protocol/dsh";
-import { create, type MessageInitShape, toJson } from "@bufbuild/protobuf";
+import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
 import { timestampFromMs, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { SessionEvent } from "@deepseek-ai/dsh-session";
@@ -50,7 +50,7 @@ export function inWordsOf(space: Pick<Space, "id" | "leadBotId">, event: Session
   if (event.type === "user/message") {
     const { id, source, content } = event.data;
     if (source.kind === FROM_A_SPACE) {
-      const between = { fromSpaceId: source.from, toSpaceId: space.id };
+      const between = { fromSpaceId: source.from, toSpaceId: space.id, personsWords: source.words ?? "" };
       const init = { messageId: id, contextId: space.id, role: Role.AGENT, time };
       return inWords(init, textFrom(event.data), leadOf({ leadBotId: source.bot }), { between });
     }
@@ -71,11 +71,18 @@ export function inWordsOf(space: Pick<Space, "id" | "leadBotId">, event: Session
   if (event.type === "tool/result") {
     const sent = sentIn(event.data.meta);
     if (sent === undefined) return undefined;
-    const between = { fromSpaceId: space.id, toSpaceId: sent.to };
+    const between = { fromSpaceId: space.id, toSpaceId: sent.to, personsWords: sent.words ?? "" };
     const init = { messageId: sent.id, contextId: space.id, role: Role.AGENT, time };
     return inWords(init, [{ type: "text", text: sent.text }], leadOf(space), { between });
   }
   return undefined;
+}
+
+/** What the work is about that a message asks for: the person's own words, when they come with another Space's. */
+export function askedFor({ parts, metadata }: Message): string {
+  const { personsWords } = fromJson(BetweenSpacesSchema, metadata?.[BETWEEN] ?? {});
+  const content = parts[0]?.content;
+  return personsWords || (content?.case === "text" ? content.value : "");
 }
 
 /** The id of a message that dsh has none for: where what it tells is in the log of its session. */

@@ -153,7 +153,8 @@ in ours, and the whole command, with everything else it would run with one press
 card with the files, each of which opens in the version that it was then. A task is a card where it was taken on, with its Bot and what the Bot is at. What a lead
 hands to a member, and what comes back, is one line that opens to what was said with it. To come: mentions and files.
 What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
-yet, but you can tell its lead or the SuperAgent to write to it.
+yet, but you can tell its lead or the SuperAgent to write to it. What the SuperAgent passes on for you has your own words ahead
+of it, set apart, so that you see what was taken as said by you.
 Once answered, a decision stays among the messages as what was asked with what you said.
 
 #### Task details and activity
@@ -177,15 +178,21 @@ from the start and which folders it works in are one press away, for whoever wan
 others when it needs them, and has no folders of yours. The space opens as soon as it is made, with what you wrote as your first message and its
 lead at work on it. On the host's computer you pick folders with the system's own dialog; on any other device, from the names of those that
 spaces work in already, and the page says where to go for others. When it can't be made, the page says why and keeps what you typed.
-Its settings say who works there and in which folders. Changing either is to come.
 
-Of a space's settings: its MCP servers, called tools, and its skills, from the panel of every space but the default
-one. Adding tools takes a name, a program or an address, and keys, which are typed hidden. Before the button that adds them, the page
+A space's settings, from the panel of every space but the default one: its name, who works there, its folders, its MCP
+servers, called tools, and its skills. A press on a Bot puts it in or takes it out at once, and the page says that taking one out stops its work there. A
+folder goes after a question that says it stays on the computer. From another device you add only folders that other spaces have. Who leads stays.
+
+Adding tools takes a name, a program or an address, and keys, which are typed hidden. Before the button that adds them, the page
 says in plain words what that does: it runs someone else's program on your computer, which can do what you can there, or it sends
 what is worked on to someone else's service. You are asked before each use, unless you say that the tools only look things up.
 It is tried at once, and when it doesn't work, the page says why and keeps what you typed. On a device that isn't the host's computer
 there is no program to add, and the page says where there is. A skill is a name, when to use it, and what to do. Either is removed after
 a question. To come: changing a server without adding it again, whether it runs now, and the rest of a space's settings.
+
+Putting a space away is the last thing on that page, after a question that says what stops. What it does at set times is paused, and stays so until the person lets it go on. The space then folds under "Put away", below
+the others. It opens as before, with everything that was said and made in it; in place of the composer there is a line that says so and a button
+that opens the space again. Deleting one isn't offered: dsh's own interface does that.
 
 What is done at set times is under Tasks, Scheduled: in plain words how often and when, when it is next, and a switch that pauses it.
 What is over is folded below. One opens to what it is called, what to do and when, and can be done now or deleted there. The person

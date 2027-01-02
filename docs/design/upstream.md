@@ -52,6 +52,10 @@ Decided.
 
 ## Worth knowing
 
+- `workspaceRegistry.archiveSession` with `stopActivity` stops a session and its subagents, and no turn starts in it until
+  `unarchiveSession`. Both outlast a restart and have events.
+- A session stays in the folder that it began in when its workspace gets other folders, and may go on writing there; only
+  `workingDirectory.set` moves it.
 - Updating the task board doesn't wake members; the lead Bot sends a message when it assigns work, written into its
   preset's instructions.
 - A member that stops or fails doesn't release what it holds; the lead Bot takes it back.

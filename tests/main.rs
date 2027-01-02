@@ -1,6 +1,7 @@
 //! The plugin, the host and the programs against a real dsh that thinks with a scripted model.
 
 mod activity;
+mod changed_space;
 mod contents;
 mod decisions;
 mod deliverables;

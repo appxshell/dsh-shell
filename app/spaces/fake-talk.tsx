@@ -34,15 +34,16 @@ const between = (
   who: Record<string, string>,
   [from, to]: [string, string],
   text: string,
+  personsWords = "",
 ): JsonValue => ({
   messageId,
   contextId: "trip",
   role: "ROLE_AGENT",
   parts: [{ text }],
-  metadata: { "dsh.participant": who, "dsh.between": { fromSpaceId: from, toSpaceId: to } },
+  metadata: { "dsh.participant": who, "dsh.between": { fromSpaceId: from, toSpaceId: to, personsWords } },
 });
 const IN_TRIP = [
-  between("b1", { kind: "KIND_SUPERAGENT" }, ["default", "trip"], "When do they leave?"),
+  between("b1", { kind: "KIND_SUPERAGENT" }, ["default", "trip"], "When do they leave?", "Ask when they leave"),
   between("b2", { kind: "KIND_BOT", botId: "general", displayName: "General Bot" }, ["trip", "default"], "On Friday."),
 ];
 

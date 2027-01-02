@@ -23,6 +23,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
   switch (method) {
     case "AddMcpServer":
       return [`${inSpace(request)}/mcpServers`, { method: "POST", body: JSON.stringify(request) }];
+    case "AddMember":
+      return [`${inSpace(request)}/members`, { method: "POST", body: JSON.stringify(request) }];
     case "CancelTask":
       return [`/tasks/${segment(request["id"])}:cancel`, { method: "POST", body: JSON.stringify(request) }];
     case "CreateSchedule":
@@ -59,6 +61,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`/files?${query(request)}`];
     case "RemoveMcpServer":
       return [`${inSpace(request)}/mcpServers/${segment(request["serverId"])}`, { method: "DELETE" }];
+    case "RemoveMember":
+      return [`${inSpace(request)}/members/${segment(request["botId"])}`, { method: "DELETE" }];
     case "RemoveSkill":
       return [`${inSpace(request)}/skills/${segment(request["skillId"])}`, { method: "DELETE" }];
     case "RenderPreview":
@@ -71,6 +75,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return ["/message:send", { method: "POST", body: JSON.stringify(request) }];
     case "UpdateSchedule":
       return [schedule(request), { method: "PATCH", body: JSON.stringify(request) }];
+    case "UpdateSpace":
+      return [inSpace(request), { method: "PATCH", body: JSON.stringify(request) }];
   }
 }
 

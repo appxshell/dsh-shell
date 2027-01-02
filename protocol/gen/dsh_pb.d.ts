@@ -85,6 +85,14 @@ export declare type Space = Message<"xshell.dsh.v1.Space"> & {
    * @generated from field: repeated xshell.dsh.v1.Folder folders = 6;
    */
   folders: Folder[];
+
+  /**
+   * The person has put it away: nobody works in it, and nothing can be said in it until they take it out again. Never the
+   * default Space.
+   *
+   * @generated from field: bool archived = 7;
+   */
+  archived: boolean;
 };
 
 /**
@@ -163,6 +171,105 @@ export declare type CreateSpaceRequest = Message<"xshell.dsh.v1.CreateSpaceReque
  * Use `create(CreateSpaceRequestSchema)` to create a new message.
  */
 export declare const CreateSpaceRequestSchema: GenMessage<CreateSpaceRequest>;
+
+/**
+ * What it leaves out stays as it is.
+ *
+ * @generated from message xshell.dsh.v1.UpdateSpaceRequest
+ */
+export declare type UpdateSpaceRequest = Message<"xshell.dsh.v1.UpdateSpaceRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: optional string title = 2;
+   */
+  title?: string | undefined;
+
+  /**
+   * All that it works in from then on, the main one first.
+   *
+   * @generated from field: xshell.dsh.v1.FolderChoices folders = 3;
+   */
+  folders?: FolderChoices | undefined;
+
+  /**
+   * Puts it away, which stops all work in it, or takes it out again.
+   *
+   * @generated from field: optional bool archived = 4;
+   */
+  archived?: boolean | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.UpdateSpaceRequest.
+ * Use `create(UpdateSpaceRequestSchema)` to create a new message.
+ */
+export declare const UpdateSpaceRequestSchema: GenMessage<UpdateSpaceRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.FolderChoices
+ */
+export declare type FolderChoices = Message<"xshell.dsh.v1.FolderChoices"> & {
+  /**
+   * @generated from field: repeated xshell.dsh.v1.FolderChoice folders = 1;
+   */
+  folders: FolderChoice[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.FolderChoices.
+ * Use `create(FolderChoicesSchema)` to create a new message.
+ */
+export declare const FolderChoicesSchema: GenMessage<FolderChoices>;
+
+/**
+ * A Bot that has been there before goes on with what it knows of the Space.
+ *
+ * @generated from message xshell.dsh.v1.AddMemberRequest
+ */
+export declare type AddMemberRequest = Message<"xshell.dsh.v1.AddMemberRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string bot_id = 2;
+   */
+  botId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.AddMemberRequest.
+ * Use `create(AddMemberRequestSchema)` to create a new message.
+ */
+export declare const AddMemberRequestSchema: GenMessage<AddMemberRequest>;
+
+/**
+ * Stops what the Bot is at there, and keeps its lead from giving it more.
+ *
+ * @generated from message xshell.dsh.v1.RemoveMemberRequest
+ */
+export declare type RemoveMemberRequest = Message<"xshell.dsh.v1.RemoveMemberRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string bot_id = 2;
+   */
+  botId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RemoveMemberRequest.
+ * Use `create(RemoveMemberRequestSchema)` to create a new message.
+ */
+export declare const RemoveMemberRequestSchema: GenMessage<RemoveMemberRequest>;
 
 /**
  * @generated from message xshell.dsh.v1.FolderChoice
@@ -274,6 +381,14 @@ export declare type BetweenSpaces = Message<"xshell.dsh.v1.BetweenSpaces"> & {
    * @generated from field: string to_space_id = 2;
    */
   toSpaceId: string;
+
+  /**
+   * What the person said to their SuperAgent, word for word, when it passes that on for them. The other lead takes this
+   * as the person's word, and the message itself as the SuperAgent's.
+   *
+   * @generated from field: string persons_words = 3;
+   */
+  personsWords: string;
 };
 
 /**

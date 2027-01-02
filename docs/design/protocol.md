@@ -45,19 +45,16 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 
 ## Methods still to come
 
-| Method                                     | From                          | Does                                                      | Used by    |
-| ------------------------------------------ | ----------------------------- | --------------------------------------------------------- | ---------- |
-| `SendMessage`, in full                     | A2A                           | With files                                                | Space      |
-| `GetAgentCard`, `ListAgentCards`           | A2A; the list is an extension | Read cards                                                | Bot roster |
-| `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Change a space's title or folders, add and remove members | Space      |
-| `DraftBot`, `SaveBot`, `ArchiveBot`        | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster |
-| `RegisterPush`, `GetHostInfo`              | system                        | Push tokens, host status and version                      | Settings   |
+| Method                              | From                          | Does                                                 | Used by    |
+| ----------------------------------- | ----------------------------- | ---------------------------------------------------- | ---------- |
+| `SendMessage`, in full              | A2A                           | With files                                           | Space      |
+| `GetAgentCard`, `ListAgentCards`    | A2A; the list is an extension | Read cards                                           | Bot roster |
+| `DraftBot`, `SaveBot`, `ArchiveBot` | roster                        | The SuperAgent drafts a new Bot; the form only edits | Bot roster |
+| `RegisterPush`, `GetHostInfo`       | system                        | Push tokens, host status and version                 | Settings   |
 
 A2A's `SubscribeToTask` isn't among them: `Sync` tells every device of each task, whole, whenever it changes.
 
-`UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
-is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
-too.
+A method that deletes a space will refuse the default one, as those that [change one](../reference/protocol.md#changing-a-space) do.
 
 ## Events
 

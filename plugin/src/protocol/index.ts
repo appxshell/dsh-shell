@@ -18,8 +18,8 @@ import {
 } from "@appxshell/dsh-protocol/a2a";
 import {
   AddMcpServerRequestSchema,
+  AddMemberRequestSchema,
   CreateScheduleRequestSchema,
-  type CreateSpaceRequest,
   CreateSpaceRequestSchema,
   DeleteMemoryRequestSchema,
   DeleteScheduleRequestSchema,
@@ -41,6 +41,7 @@ import {
   OpenFileRequestSchema,
   OpenFileResponseSchema,
   RemoveMcpServerRequestSchema,
+  RemoveMemberRequestSchema,
   RemoveSkillRequestSchema,
   RenderPreviewRequestSchema,
   RenderPreviewResponseSchema,
@@ -56,6 +57,7 @@ import {
   type SyncFrame,
   SyncFrameSchema,
   UpdateScheduleRequestSchema,
+  UpdateSpaceRequestSchema,
 } from "@appxshell/dsh-protocol/dsh";
 import { create, type DescMessage, fromJson, type JsonValue, type MessageShape, toJson } from "@bufbuild/protobuf";
 import type { Context } from "@deepseek-ai/cordis";
@@ -76,8 +78,9 @@ import { SERVICE as MEMORY } from "../memory/tools.ts";
 import { Records } from "../records/index.ts";
 import { inject as TIMES, Schedules } from "../schedules/index.ts";
 import { SERVICE as SCHEDULES } from "../schedules/tools.ts";
-import { createSpace, inject as MAKES } from "../spaces/create.ts";
-import { DEFAULT_SPACE } from "../spaces/index.ts";
+import { DEFAULT_SPACE, inUse } from "../spaces/index.ts";
+import { inject as MANAGES, Manage } from "../spaces/manage.ts";
+import { inject as STAFFS, Members } from "../spaces/members.ts";
 import { inject as SETTLES, settleIn } from "../spaces/place.ts";
 import { Control, inject as CONTROLS } from "../tasks/control.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
@@ -119,7 +122,8 @@ export const inject = [
     ...EQUIPS,
     ...KEEPS,
     ...READS,
-    ...MAKES,
+    ...MANAGES,
+    ...STAFFS,
     ...SETTLES,
     ...CONTROLS,
     ...TIMES,
@@ -139,8 +143,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   schedules.changes.on("change", (now) => records.changes.emit("change", schedulesFrame(now)));
   ctx.provide(SCHEDULES, schedules);
   const bringTo = equip(ctx, contents);
-  const joining = new Set<string>();
-  const atWork = follow(ctx, { records, schedules, joining });
+  const members = new Members(ctx, records);
+  const atWork = follow(ctx, { records, schedules, members });
   const decisions = new Decisions(ctx, atWork.leadOf);
   const namesIn = (spaceId: string): Names => {
     const { mcpServers, skills } = contents.of(spaceId).contents;
@@ -156,8 +160,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const control = new Control(ctx, records, atWork);
   const files = new Files(ctx, () => records.tasks());
   ctx.provide(DELIVERY, new Delivery(ctx, records));
-  settleIn(ctx, records);
-  const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
+  settleIn(ctx);
+  const manage = new Manage(ctx, { records, timeline, members, schedules });
   await ctx.use(Protocol, {
     records,
     contents,
@@ -167,7 +171,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     decisions,
     control,
     timeline,
-    make,
+    manage,
     files,
   });
   return async () => {
@@ -177,6 +181,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
 const METHODS = [
   "AddMcpServer",
+  "AddMember",
   "CancelTask",
   "CreateSchedule",
   "CreateSpace",
@@ -194,12 +199,14 @@ const METHODS = [
   "ListTasks",
   "OpenFile",
   "RemoveMcpServer",
+  "RemoveMember",
   "RemoveSkill",
   "RenderPreview",
   "RunSchedule",
   "SaveSkill",
   "SendMessage",
   "UpdateSchedule",
+  "UpdateSpace",
 ] as const;
 
 interface Parts {
@@ -212,8 +219,7 @@ interface Parts {
   decisions: Decisions;
   control: Control;
   timeline: Timeline;
-  /** Makes a Space for a matter. */
-  make: (request: CreateSpaceRequest) => Promise<Space>;
+  manage: Manage;
   files: Files;
 }
 
@@ -227,12 +233,12 @@ class Protocol extends TypertRemoteService {
   private readonly decisions: Decisions;
   private readonly control: Control;
   private readonly timeline: Timeline;
-  private readonly make: Parts["make"];
+  private readonly manage: Manage;
   private readonly files: Files;
 
   constructor(
     ctx: Context,
-    { records, contents, memories, schedules, bringTo, decisions, control, timeline, make, files }: Parts,
+    { records, contents, memories, schedules, bringTo, decisions, control, timeline, manage, files }: Parts,
   ) {
     super(ctx, SERVICE);
     this.records = records;
@@ -243,7 +249,7 @@ class Protocol extends TypertRemoteService {
     this.decisions = decisions;
     this.control = control;
     this.timeline = timeline;
-    this.make = make;
+    this.manage = manage;
     this.files = files;
     for (const method of METHODS) offer(this, method, {});
     offer(this, "Sync", { mode: "stream" });
@@ -255,7 +261,19 @@ class Protocol extends TypertRemoteService {
   }
 
   async CreateSpace(request: JsonValue): Promise<JsonValue> {
-    return toJson(SpaceSchema, await this.make(parse(CreateSpaceRequestSchema, request)));
+    return toJson(SpaceSchema, await this.manage.create(parse(CreateSpaceRequestSchema, request)));
+  }
+
+  async UpdateSpace(request: JsonValue): Promise<JsonValue> {
+    return toJson(SpaceSchema, await this.manage.update(parse(UpdateSpaceRequestSchema, request)));
+  }
+
+  async AddMember(request: JsonValue): Promise<JsonValue> {
+    return toJson(SpaceSchema, await this.manage.addMember(parse(AddMemberRequestSchema, request)));
+  }
+
+  RemoveMember(request: JsonValue): JsonValue {
+    return toJson(SpaceSchema, this.manage.removeMember(parse(RemoveMemberRequestSchema, request)));
   }
 
   ListTasks(request: JsonValue): JsonValue {
@@ -375,7 +393,7 @@ class Protocol extends TypertRemoteService {
   }
 
   private async changed(spaceId: string, change: () => Promise<SpaceContents>): Promise<JsonValue> {
-    this.matter(spaceId);
+    inUse(this.matter(spaceId));
     const now = await change();
     await this.bringTo(spaceId);
     return toJson(SpaceContentsSchema, now);
@@ -394,7 +412,7 @@ class Protocol extends TypertRemoteService {
   }
 
   private async say(message: Message): Promise<void> {
-    const space = this.space(message.contextId);
+    const space = inUse(this.space(message.contextId));
     const text = wordsIn(message);
     const [about] = message.referenceTaskIds.map((id) => this.task(id));
     // What a lead did itself it goes on with in its Space, like with anything else.

@@ -453,6 +453,34 @@ async fn a_device_makes_a_space_in_no_folder_but_those_that_others_have() {
     while !texts(&space.turn().await, "assistant/message").contains(&"Open from ten".into()) {}
     let contents = phone.get(&format!("/spaces/{id}/contents")).await;
     assert_eq!(contents, json!({ "spaceId": id }));
+
+    // It changes one too, and again in no folder that it names.
+    let at = format!("/spaces/{id}");
+    let change = async |method: Method, path: String, body: Value| {
+        let answer = phone.send_body(method, &path, body.to_string()).await;
+        (answer.status().as_u16(), whole(answer).await)
+    };
+    let elsewhere = json!({ "folders": { "folders": [{ "path": lab.work() }] } });
+    let (status, refused) = change(Method::PATCH, at.clone(), elsewhere).await;
+    assert_eq!(status, 403);
+    assert_eq!(refused["error"]["name"], "dshOnlyHereError");
+    let (_, renamed) = change(
+        Method::PATCH,
+        at.clone(),
+        json!({ "title": "The big sign", "folders": {} }),
+    )
+    .await;
+    assert_eq!(renamed["title"], "The big sign");
+    assert_eq!(renamed["folders"], Value::Null);
+    let general = json!({ "botId": "general" });
+    let (_, joined) = change(Method::POST, format!("{at}/members"), general).await;
+    assert_eq!(joined["memberBotIds"], json!(["researcher", "general"]));
+    let gone = phone
+        .send(Method::DELETE, &format!("{at}/members/researcher"))
+        .await;
+    assert_eq!(whole(gone).await["memberBotIds"], json!(["general"]));
+    let (_, away) = change(Method::PATCH, at, json!({ "archived": true })).await;
+    assert_eq!(away["archived"], true);
     dsh.stop().await;
     host.stop().await;
 }
