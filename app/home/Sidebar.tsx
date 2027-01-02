@@ -2,10 +2,21 @@
 
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Badge, Icon, IconButton, type IconPrimitive, ListGroup, ListRow, Panel, Separator, Text } from "xshell-ui";
+import {
+  Badge,
+  Collapsible,
+  Icon,
+  IconButton,
+  type IconPrimitive,
+  ListGroup,
+  ListRow,
+  Panel,
+  Separator,
+  Text,
+} from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { DEFAULT_SPACE, spaceName } from "../spaces/SpaceList";
+import { DEFAULT_SPACE, spaceName, spacesInUse, spacesPutAway } from "../spaces/SpaceList";
 import { waitingIn } from "../tasks/TaskList";
 import type { Computer } from "./computer";
 import { CHAT, DELIVERABLES, TASKS } from "./icons";
@@ -17,7 +28,8 @@ const WIDTH = 240;
 type SidebarProps = { computer: Computer; followed: Followed; isNew: (spaceId: string) => boolean };
 
 export function Sidebar(props: SidebarProps) {
-  const others = () => (props.followed.spaces() ?? []).filter(({ id }) => id !== DEFAULT_SPACE);
+  const others = () => spacesInUse(props.followed) ?? [];
+  const putAway = () => spacesPutAway(props.followed);
   const waiting = () => waitingIn(props.followed.tasks());
   const isAt = (where: "tasks" | "deliverables") => place() === where && !inSettings();
   return (
@@ -85,6 +97,23 @@ export function Sidebar(props: SidebarProps) {
                 )}
               </Each>
             </ListGroup>
+          </If>
+          <If when={putAway().length > 0}>
+            <View class="px-1 pt-3">
+              <Collapsible testID="put-away" title={t("spaces.put_away", { count: String(putAway().length) })}>
+                <ListGroup accessibilityLabel={t("spaces.put_away", { count: String(putAway().length) })}>
+                  <Each of={putAway()} key={({ id }) => id}>
+                    {(space) => (
+                      <PlaceRow
+                        name={spaceName(space())}
+                        selected={openedSpace() === space().id}
+                        onPress={() => openSpace(space().id)}
+                      />
+                    )}
+                  </Each>
+                </ListGroup>
+              </Collapsible>
+            </View>
           </If>
         </Scroll>
         <Separator />

@@ -63,7 +63,7 @@ Spaces do things at set times: you set them up in the app or ask for them, and c
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 
-You change a space that is there, its name, its members and its folders, and put it away and take it out again. What you tell
+In its settings you change a space that is there, its name, its members and its folders, and put it away and take it out again. What you tell
 the SuperAgent for a space reaches its lead as your word ([how](plugin.md#messages-between-spaces)).
 
 Left of M0: @-mentions (step 5); and the walks by hand

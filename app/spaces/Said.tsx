@@ -112,6 +112,16 @@ function Theirs(props: Pick<SaidProps, "line" | "who">) {
           {props.who}
         </Text>
       </If>
+      <If when={props.line.between?.personsWords}>
+        {(words) => (
+          <View testID="persons-words" class="border-border border-l-2 pl-3">
+            <Text role="caption" tone="muted">
+              {t("talk.your_words")}
+            </Text>
+            <Text>{words()}</Text>
+          </View>
+        )}
+      </If>
       <If
         when={props.line.text !== ""}
         else={<Spinner size={14} tone="muted" accessibilityLabel={t("talk.working")} />}

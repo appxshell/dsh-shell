@@ -40,7 +40,8 @@ const host: Connection = {
 };
 
 function answer(method: Method, request: Request): JsonValue {
-  if (method === "ListSpaces") return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
+  if (method === "ListSpaces")
+    return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto", leadBotId: "general" }] };
   if (method.startsWith("List")) return {};
   if (method === "GetSpaceContents") return now();
   asked.set(JSON.stringify(request));

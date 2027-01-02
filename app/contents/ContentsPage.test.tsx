@@ -8,7 +8,7 @@ async function contents(options: Parameters<typeof open>[1] = {}) {
   else await app.press("role:tab[Spaces]");
   await app.press("Trip to Kyoto");
   await app.press("role:button[About this Space]");
-  await app.press("Tools and skills");
+  await app.press("Space settings");
   await app.waitFor("role:button[Add tools]");
   return app;
 }

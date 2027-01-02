@@ -27,6 +27,12 @@ export function leadName({ spaces }: Followed, id: string): string {
   return id === DEFAULT_SPACE ? SUPERAGENT : botName(spaces()?.find((one) => one.id === id)?.leadBotId ?? "");
 }
 
+/** Those for one matter each, which are all but the default one. `undefined` until they have been read. */
+const othersIn = ({ spaces }: Followed) => spaces()?.filter(({ id }) => id !== DEFAULT_SPACE);
+export const spacesInUse = (followed: Followed) => othersIn(followed)?.filter(({ archived }) => !archived);
+export const spacesPutAway = (followed: Followed) => othersIn(followed)?.filter(({ archived }) => archived) ?? [];
+export const isPutAway = (followed: Followed, id: string) => spacesPutAway(followed).some((space) => space.id === id);
+
 type SpaceListProps = {
   spaces: Space[];
   /** Whether somebody has said something there since the person looked. */
