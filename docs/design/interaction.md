@@ -126,8 +126,24 @@ room for your own words, or an action with what it would do. Return sends. It op
 first page. To come: cards for tasks and deliverables, mentions and files, the activity log, and the navigation above.
 Once answered, a decision isn't kept among the messages yet.
 
-Two things differ from the page above until there is a cache: what was read stays while the app is open and no longer, and
+Two things differ from the space screen above until there is a cache: what was read stays while the app is open and no longer, and
 the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.
+
+### The menu bar or tray
+
+Built, on a computer whose app is the host. Tried on Linux; macOS and Windows are unverified.
+
+- **The icon** is the product's mark, pale while dsh isn't ready. Beside it macOS shows how many tasks wait for the person.
+  Its menu says how this computer stands and how many wait, opens the window and quits. Answering the newest decision from
+  there is to come.
+- **Closing the window** hides it, with everything in it as it was. The icon, the Dock or opening the app again brings it
+  back. An app that isn't the host has nothing to go on with: it ends with its window, but on macOS stays in the Dock.
+- **Quitting** asks first when a task is being worked on or a lead is answering, from wherever it is chosen. A question
+  that the lead no longer waits for doesn't count: it can still be answered after the next start.
+- **Opening at login** is a switch in the app, under "This app", and off until the person turns it on. The system keeps the
+  setting. The window opens with the app, since the system doesn't tell an app that it was opened at login.
+- **GNOME shows no tray** without an extension. The app says that opening it again brings the window back, and has a button to
+  quit.
 
 ### Style
 

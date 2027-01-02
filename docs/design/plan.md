@@ -20,8 +20,9 @@ release.
    way, and the SDK for whatever the web API lacks.
 4. **The desktop app holds the host**: install steps when dsh is missing, an API key on first use; closing the window
    closes only the interface, quitting from the menu bar or tray stops it
-   ([how](../specs/2027-01-01-host-in-the-app.md)). Built: the app holds the host, says what is missing and lets a phone in.
-   Left: the menu bar or tray, and the install steps.
+   ([how](../specs/2027-01-01-host-in-the-app.md)). Built: the app holds the host, says what is missing, lets a phone in, and
+   behaves as a desktop app: menu bar or tray, a question before quitting stops work, opening at login, and the dsh of a host
+   that was killed is taken over. Left: the install steps.
 5. **Upstream capabilities**: the dsh plugin's skeleton with the SuperAgent and one space (a Team-mode root session, a
    lead Bot and two members); verify that the plugin dispatches members you pick, @-mentions work, task board progress
    is readable, a member's question reaches Needs you through the lead Bot, the plugin carries messages between two
@@ -49,12 +50,8 @@ What comes next, in this order (decided 2027-01-02):
 1. **Opening a deliverable**: documents and pages previewed.
 2. **`send_to_space`, and the MCP servers and skills of a space**.
 
-Beside step 1, because they don't touch the plugin:
-
-- **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
-  the dsh of a host that was killed, and dsh's log.
-- **Setting up dsh from the app**: installing dsh, our plugin, a model key, and saying that web searches are billed apart
-  from the model.
+Beside step 1, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
+model key, and saying that web searches are billed apart from the model.
 
 After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
 

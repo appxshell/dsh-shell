@@ -6,6 +6,7 @@
   "nsh": ">=0.12.0",
   "appearance": "system",
   "theme": "theme.json",
+  "singleInstance": true,
   "window": {
     "title": "DSH Shell",
     "defaultSize": { "width": 1100, "height": 720 },

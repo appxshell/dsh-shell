@@ -20,6 +20,7 @@ import {
 } from "../computers/this-computer";
 import { CAN_HOST } from "../connection/here";
 import { linked } from "../connection/link";
+import { AppSettings } from "../desktop/AppSettings";
 import { Here, shortStatus } from "./Here";
 import { Overview } from "./Overview";
 
@@ -119,6 +120,9 @@ function Computers() {
           <PairComputer onPaired={pick} />
         </If>
       </View>
+      <If when={CAN_HOST}>
+        <AppSettings />
+      </If>
     </View>
   );
 }

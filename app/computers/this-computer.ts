@@ -32,6 +32,9 @@ export const unanswered = () => answer() === null;
 /** Whether a joined host is this computer, which the app shows as such. */
 export const isThisComputer = (id: string) => current().state !== "unused" && id === identity();
 
+/** Whether this app is the host here, or about to be: then others use it too. */
+export const isHost = ({ state }: ThisComputer) => state === "starting" || state === "host";
+
 /** Goes on with what the person chose before. The app's client has been started by then. */
 export async function resume() {
   if (answer() === "here") await start();

@@ -83,8 +83,9 @@ app/                  the DSH Shell app: one NSH app for every target
     host/             `dsh-host-nsh`: the host as a module for TSX, on desktops only
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
                       deliverables, bots, settings; and `home/`, what a host shows first,
-                      `connection/`, how the app reaches a host, and `computers/`, this computer and the joined ones:
-                      the first start, pairing and the list of them
+                      `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
+                      the first start, pairing and the list of them, and `desktop/`, the app as a program of a
+                      desktop: its window, the menu bar or tray, quitting and opening at login
   locales/            what the app says, in each language
 host/                 the host: `dsh-host`, a Rust library
   src/dsh/            finding, starting, signing in to and talking to dsh
@@ -123,7 +124,7 @@ docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, s
 
 **dsh connection** (`host/src/dsh/`): how the host reaches dsh web, and the only code that knows its wire format.
 It carries dsh's JSON and our plugin's without reading it
-_Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it), connect (the
+_Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it; also one that a killed host left), connect (the
 dsh web that is already running, found and signed in to through our plugin)
 
 **Model** (`tests/`): what dsh calls for completions in tests

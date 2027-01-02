@@ -445,3 +445,73 @@ talk.broke_off:
   en: "The answer broke off: %{why}"
   zh-CN: "回答中断了：%{why}"
   zh-TW: "回答中斷了：%{why}"
+
+desktop.title:
+  en: "This app"
+  zh-CN: "这个应用"
+  zh-TW: "這個應用程式"
+
+desktop.open:
+  en: "Open DSH Shell"
+  zh-CN: "打开 DSH Shell"
+  zh-TW: "開啟 DSH Shell"
+
+desktop.waiting:
+  en: "Needs you: %{count}"
+  zh-CN: "等你处理：%{count}"
+  zh-TW: "等你處理：%{count}"
+
+desktop.quit:
+  en: "Quit DSH Shell"
+  zh-CN: "退出 DSH Shell"
+  zh-TW: "結束 DSH Shell"
+
+desktop.quit_question:
+  en: "Quit while work is under way?"
+  zh-CN: "还有事情在办，要退出吗？"
+  zh-TW: "還有事情在辦，要結束嗎？"
+
+desktop.quit_means:
+  en: "Quitting stops it, and your other devices can't use this computer until you open DSH Shell again. What was said and made so far is kept."
+  zh-CN: "退出后，正在办的事会停下；重新打开 DSH Shell 之前，你的其他设备也用不了这台电脑。已经说过和做好的都会留着。"
+  zh-TW: "結束後，正在辦的事會停下；重新開啟 DSH Shell 之前，你的其他裝置也用不了這部電腦。已經說過和做好的都會留著。"
+
+desktop.quit_anyway:
+  en: "Quit"
+  zh-CN: "退出"
+  zh-TW: "結束"
+
+desktop.stays_in_menu_bar:
+  en: "With the window closed, DSH Shell goes on in the menu bar, so that tasks and your other devices can too."
+  zh-CN: "关掉窗口后，DSH Shell 会留在菜单栏继续运行，任务不会停，你的其他设备也能接着用。"
+  zh-TW: "關掉視窗後，DSH Shell 會留在選單列繼續執行，任務不會停，你的其他裝置也能接著用。"
+
+desktop.stays_in_tray:
+  en: "With the window closed, DSH Shell goes on in the tray, so that tasks and your other devices can too. Open the app again to get the window back."
+  zh-CN: "关掉窗口后，DSH Shell 会留在托盘继续运行，任务不会停，你的其他设备也能接着用。再打开一次应用，窗口就会回来。"
+  zh-TW: "關掉視窗後，DSH Shell 會留在系統匣繼續執行，任務不會停，你的其他裝置也能接著用。再開啟一次應用程式，視窗就會回來。"
+
+desktop.at_login:
+  en: "Open when I log in"
+  zh-CN: "登录电脑时自动打开"
+  zh-TW: "登入電腦時自動開啟"
+
+desktop.at_login_means:
+  en: "Your other devices can then use this computer without you opening the app first."
+  zh-CN: "这样不用先打开应用，你的其他设备就能用这台电脑。"
+  zh-TW: "這樣不用先開啟應用程式，你的其他裝置就能用這部電腦。"
+
+desktop.login_to_allow:
+  en: "The system wants you to allow it first. Turn on DSH Shell in its settings, under the login items."
+  zh-CN: "系统要你先允许。请在系统设置的“登录项”里打开 DSH Shell。"
+  zh-TW: "系統要你先允許。請在系統設定的「登入項目」裡開啟 DSH Shell。"
+
+desktop.login_unavailable:
+  en: "Only an installed DSH Shell can open by itself."
+  zh-CN: "只有安装好的 DSH Shell 才能自动打开。"
+  zh-TW: "只有安裝好的 DSH Shell 才能自動開啟。"
+
+desktop.login_failed:
+  en: "The system refused: %{why}"
+  zh-CN: "系统没有同意：%{why}"
+  zh-TW: "系統沒有同意：%{why}"

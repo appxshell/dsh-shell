@@ -1,9 +1,10 @@
-import { mount, platform } from "nsh";
-import { Application, Window } from "nsh/desktop";
+import { mount } from "nsh";
+import { Window } from "nsh/desktop";
 import { applyTheme } from "xshell-ui";
 
-import { leave } from "./computers/this-computer";
+import { leave, thisComputer } from "./computers/this-computer";
 import { CAN_HOST } from "./connection/here";
+import { Desktop } from "./desktop/Desktop";
 import { Home, start } from "./home/Home";
 import { Pages } from "./home/Pages";
 
@@ -13,24 +14,17 @@ applyTheme(undefined, {
 });
 void start();
 
-if (CAN_HOST) {
-  const quit = async () => {
-    try {
-      await leave();
-    } finally {
-      Application.quit();
-    }
-  };
-  Application.on("quitRequest", quit);
-  // macOS keeps the app in the Dock without a window; elsewhere it ends with its last one.
-  if (platform.os !== "macos") {
-    Application.setQuitMode("explicit");
-    Application.on("lastWindowClosed", quit);
-  }
-}
-
 mount(() => (
-  <Window id="main">
-    <Pages home={Home} />
-  </Window>
+  <If
+    when={CAN_HOST}
+    else={
+      <Window id="main">
+        <Pages home={Home} />
+      </Window>
+    }
+  >
+    <Desktop computer={thisComputer()} leave={leave}>
+      <Pages home={Home} />
+    </Desktop>
+  </If>
 ));
