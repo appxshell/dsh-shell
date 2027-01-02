@@ -1,5 +1,6 @@
 //! The plugin, the host and the programs against a real dsh that thinks with a scripted model.
 
+mod activity;
 mod contents;
 mod decisions;
 mod deliverables;
@@ -15,4 +16,5 @@ mod protocol;
 mod setup;
 mod space;
 mod superagent;
+mod tasks;
 mod timeline;

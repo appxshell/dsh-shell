@@ -8,7 +8,7 @@
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { Artifact, Message as Message$1, StreamResponse } from "./a2a_pb";
+import type { Artifact, Message as Message$1, StreamResponse, TaskState } from "./a2a_pb";
 
 /**
  * Describes the file dsh.proto.
@@ -301,6 +301,18 @@ export declare type TaskDetails = Message<"xshell.dsh.v1.TaskDetails"> & {
    * @generated from field: string bot_id = 2;
    */
   botId: string;
+
+  /**
+   * The message on its Space's timeline that stands for it. Empty for a task from before tasks had one.
+   *
+   * @generated from field: string message_id = 3;
+   */
+  messageId: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp started_at = 4;
+   */
+  startedAt?: Timestamp | undefined;
 };
 
 /**
@@ -308,6 +320,40 @@ export declare type TaskDetails = Message<"xshell.dsh.v1.TaskDetails"> & {
  * Use `create(TaskDetailsSchema)` to create a new message.
  */
 export declare const TaskDetailsSchema: GenMessage<TaskDetails>;
+
+/**
+ * Work that a lead hands to a Bot, or a Bot hands back to its lead: Message.metadata["dsh.handoff"]. The message's
+ * participant is the one who hands it on, and its text what they say with it.
+ *
+ * @generated from message xshell.dsh.v1.Handoff
+ */
+export declare type Handoff = Message<"xshell.dsh.v1.Handoff"> & {
+  /**
+   * @generated from field: xshell.dsh.v1.Participant to = 1;
+   */
+  to?: Participant | undefined;
+
+  /**
+   * What the work is, in words the person understands. Empty when more is said about work that is under way, and when
+   * work is handed back.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * How it ended, when it is handed back.
+   *
+   * @generated from field: lf.a2a.v1.TaskState outcome = 3;
+   */
+  outcome: TaskState;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Handoff.
+ * Use `create(HandoffSchema)` to create a new message.
+ */
+export declare const HandoffSchema: GenMessage<Handoff>;
 
 /**
  * A question for the person, or an action for them to approve: Part.metadata["dsh.decision"] on the parts of the status
@@ -996,8 +1042,9 @@ export declare const ListSpaceTimelineRequestSchema: GenMessage<ListSpaceTimelin
  */
 export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpaceTimelineResponse"> & {
   /**
-   * What the person and the lead said, what Spaces wrote to each other, what the lead handed over and what the person
-   * decided, in that order.
+   * What the person and the lead said, what Spaces wrote to each other, what the lead handed over, what the person
+   * decided, what passed between the lead and its members, and a message without parts for each task, in the order it
+   * happened.
    *
    * @generated from field: repeated lf.a2a.v1.Message messages = 1;
    */
@@ -1018,8 +1065,242 @@ export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpace
 export declare const ListSpaceTimelineResponseSchema: GenMessage<ListSpaceTimelineResponse>;
 
 /**
- * What the lead of a Space is doing now. Nothing keeps it: Sync tells it as it happens, and first of all to whoever joins
- * in the middle.
+ * Something that the lead of a Space did, or that the person allowed it or refused. Nothing in it is meant to be run or
+ * opened: it says what happened.
+ *
+ * @generated from message xshell.dsh.v1.Step
+ */
+export declare type Step = Message<"xshell.dsh.v1.Step"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 2;
+   */
+  at?: Timestamp | undefined;
+
+  /**
+   * @generated from field: xshell.dsh.v1.Step.Kind kind = 3;
+   */
+  kind: Step_Kind;
+
+  /**
+   * @generated from field: string about = 4;
+   */
+  about: string;
+
+  /**
+   * @generated from field: string whom = 5;
+   */
+  whom: string;
+
+  /**
+   * It was tried, and didn't work out.
+   *
+   * @generated from field: bool failed = 6;
+   */
+  failed: boolean;
+
+  /**
+   * Set when this isn't the step itself, but the person's leave for it, or their refusal.
+   *
+   * @generated from field: xshell.dsh.v1.Answer.Verdict verdict = 7;
+   */
+  verdict: Answer_Verdict;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Step.
+ * Use `create(StepSchema)` to create a new message.
+ */
+export declare const StepSchema: GenMessage<Step>;
+
+/**
+ * @generated from enum xshell.dsh.v1.Step.Kind
+ */
+export enum Step_Kind {
+  /**
+   * Used a tool that none of the others stands for. `whom` is the tool's name.
+   *
+   * @generated from enum value: KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * `about` is what it searched for.
+   *
+   * @generated from enum value: KIND_SEARCHED_WEB = 1;
+   */
+  SEARCHED_WEB = 1,
+
+  /**
+   * `about` is the address, without what comes after its path.
+   *
+   * @generated from enum value: KIND_READ_PAGE = 2;
+   */
+  READ_PAGE = 2,
+
+  /**
+   * `about` is the file's name, here and where else it is about a file.
+   *
+   * @generated from enum value: KIND_READ_FILE = 3;
+   */
+  READ_FILE = 3,
+
+  /**
+   * @generated from enum value: KIND_SEARCHED_FILES = 4;
+   */
+  SEARCHED_FILES = 4,
+
+  /**
+   * @generated from enum value: KIND_WROTE_FILE = 5;
+   */
+  WROTE_FILE = 5,
+
+  /**
+   * `about` is what it is for, in the agent's words, or else the command.
+   *
+   * @generated from enum value: KIND_RAN_COMMAND = 6;
+   */
+  RAN_COMMAND = 6,
+
+  /**
+   * A tool of an MCP server. `whom` is what the person calls the server, and `about` the tool.
+   *
+   * @generated from enum value: KIND_USED_TOOL = 7;
+   */
+  USED_TOOL = 7,
+
+  /**
+   * `about` is what the person calls the skill.
+   *
+   * @generated from enum value: KIND_USED_SKILL = 8;
+   */
+  USED_SKILL = 8,
+
+  /**
+   * Changed the Space's task board. `about` is the entry, when it is new.
+   *
+   * @generated from enum value: KIND_PLANNED = 9;
+   */
+  PLANNED = 9,
+
+  /**
+   * Gave a Bot work, or told it more. `whom` is the Bot, here and where else it is about one.
+   *
+   * @generated from enum value: KIND_HANDED_WORK = 10;
+   */
+  HANDED_WORK = 10,
+
+  /**
+   * @generated from enum value: KIND_STOPPED_WORK = 11;
+   */
+  STOPPED_WORK = 11,
+
+  /**
+   * @generated from enum value: KIND_GOT_WORK_BACK = 12;
+   */
+  GOT_WORK_BACK = 12,
+
+  /**
+   * `whom` is the other Space's title. Empty when it has none, or is the default one.
+   *
+   * @generated from enum value: KIND_WROTE_TO_SPACE = 13;
+   */
+  WROTE_TO_SPACE = 13,
+
+  /**
+   * `about` is the first question.
+   *
+   * @generated from enum value: KIND_ASKED = 14;
+   */
+  ASKED = 14,
+
+  /**
+   * @generated from enum value: KIND_HANDED_OVER = 15;
+   */
+  HANDED_OVER = 15,
+
+  /**
+   * Its turn broke off. `about` is why.
+   *
+   * @generated from enum value: KIND_BROKE_OFF = 16;
+   */
+  BROKE_OFF = 16,
+
+  /**
+   * The person stopped it. Or `whom` was stopped, by the person or by the lead.
+   *
+   * @generated from enum value: KIND_WAS_STOPPED = 17;
+   */
+  WAS_STOPPED = 17,
+}
+
+/**
+ * Describes the enum xshell.dsh.v1.Step.Kind.
+ */
+export declare const Step_KindSchema: GenEnum<Step_Kind>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpaceActivityRequest
+ */
+export declare type ListSpaceActivityRequest = Message<"xshell.dsh.v1.ListSpaceActivityRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * 50 when it is 0, 100 at most.
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * The next_page_token of the page before, for what was done earlier. The latest when empty.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpaceActivityRequest.
+ * Use `create(ListSpaceActivityRequestSchema)` to create a new message.
+ */
+export declare const ListSpaceActivityRequestSchema: GenMessage<ListSpaceActivityRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpaceActivityResponse
+ */
+export declare type ListSpaceActivityResponse = Message<"xshell.dsh.v1.ListSpaceActivityResponse"> & {
+  /**
+   * The latest first.
+   *
+   * @generated from field: repeated xshell.dsh.v1.Step steps = 1;
+   */
+  steps: Step[];
+
+  /**
+   * Empty when nothing was done earlier.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpaceActivityResponse.
+ * Use `create(ListSpaceActivityResponseSchema)` to create a new message.
+ */
+export declare const ListSpaceActivityResponseSchema: GenMessage<ListSpaceActivityResponse>;
+
+/**
+ * What the lead of a Space is doing now, or the Bot that it handed a task to. Nothing keeps it: Sync tells it as it
+ * happens, and first of all to whoever joins in the middle.
  *
  * @generated from message xshell.dsh.v1.Activity
  */
@@ -1057,6 +1338,13 @@ export declare type Activity = Message<"xshell.dsh.v1.Activity"> & {
     value: Activity_Idle;
     case: "idle";
   } | { case: undefined; value?: undefined };
+
+  /**
+   * The task, when it is the Bot doing that one and not the lead. Of a Bot only `working` with a step is told.
+   *
+   * @generated from field: string task_id = 5;
+   */
+  taskId: string;
 };
 
 /**
@@ -1069,6 +1357,12 @@ export declare const ActivitySchema: GenMessage<Activity>;
  * @generated from message xshell.dsh.v1.Activity.Working
  */
 export declare type Activity_Working = Message<"xshell.dsh.v1.Activity.Working"> & {
+  /**
+   * What it has just begun, when it is something that can be told.
+   *
+   * @generated from field: xshell.dsh.v1.Step step = 1;
+   */
+  step?: Step | undefined;
 };
 
 /**

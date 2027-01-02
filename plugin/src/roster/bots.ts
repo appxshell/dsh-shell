@@ -70,6 +70,11 @@ export function botOn(preset: string | null): BotId | undefined {
   return preset === FORMER_LEAD_PRESET ? "general" : BOT_IDS.find((id) => presetOf(id) === preset);
 }
 
+/** The Bot that a lead started under this name, which is the Bot's own, or that and a number. */
+export function botCalled(name: string): BotId | undefined {
+  return BOT_IDS.find((id) => name === id || name.startsWith(`${id}-`));
+}
+
 /** What a Bot is called. One that an older or newer version of the plugin knew goes by its id. */
 export function botName(id: string): string {
   return BOT_IDS.includes(id as BotId) ? BOTS[id as BotId].name : id;

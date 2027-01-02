@@ -6,7 +6,7 @@ use std::fs;
 use crate::{
     lab::{Events, Lab, Session, link, stands},
     link::{Phone, paired},
-    protocol::{added, call, heard, say, until},
+    protocol::{added, call, heard, is_work, say, until},
 };
 use dsh_host::{
     Host,
@@ -310,6 +310,7 @@ async fn what_is_handed_over_is_a_message_on_the_timeline() {
     let said: Vec<_> = read
         .messages
         .iter()
+        .filter(|message| !is_work(message))
         .map(|message| match message.parts[0].content.as_ref().unwrap() {
             Content::Text(text) | Content::Url(text) => text.as_str(),
             other => panic!("{other:?}"),
@@ -324,6 +325,6 @@ async fn what_is_handed_over_is_a_message_on_the_timeline() {
         "Here is the new one",
     ];
     assert_eq!(said, expected);
-    assert_eq!(read.messages[1], told, "the same as it was told");
+    assert!(read.messages.contains(&told), "the same as it was told");
     handing.stop().await;
 }

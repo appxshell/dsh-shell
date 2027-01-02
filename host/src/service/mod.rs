@@ -27,12 +27,14 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 14] = [
+const METHODS: [&str; 16] = [
     "AddMcpServer",
+    "CancelTask",
     "CreateSpace",
     "GetSpaceContents",
     "GetTask",
     "ListDeliverables",
+    "ListSpaceActivity",
     "ListSpaceTimeline",
     "ListSpaces",
     "ListTasks",
@@ -44,9 +46,10 @@ const METHODS: [&str; 14] = [
     "SendMessage",
 ];
 /// The plugin's own refusals, by A2A's names for them or ours. Any other is one of dsh's, which apps don't know.
-const REFUSALS: [&str; 10] = [
+const REFUSALS: [&str; 11] = [
     "ContentTypeNotSupportedError",
     "InvalidParamsError",
+    "TaskNotCancelableError",
     "TaskNotFoundError",
     "UnsupportedOperationError",
     "dshFolderNotAllowedError",

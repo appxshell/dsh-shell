@@ -15,8 +15,8 @@ import {
   TaskState,
   TaskStatusSchema,
 } from "@appxshell/dsh-protocol/a2a";
-import { Decision_Kind, TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
-import { create, toJson } from "@bufbuild/protobuf";
+import { Decision_Kind, type TaskDetails, TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
+import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
@@ -29,7 +29,7 @@ import type { BotId } from "../roster/bots.ts";
 const DETAILS = "dsh.task";
 
 /** What upstream's reasons to stop come to. The others, of which plugins can add more, all mean that it failed. */
-const END_STATES: Partial<Record<string, TaskState>> = {
+export const END_STATES: Partial<Record<string, TaskState>> = {
   completed: TaskState.COMPLETED,
   aborted: TaskState.CANCELED,
   refusal: TaskState.REJECTED,
@@ -45,22 +45,31 @@ export interface Work {
   bot?: BotId;
   /** In words the person understands. */
   title: string;
+  /** The message that stands for it on its Space's timeline. */
+  messageId: string;
 }
 
 /** The task of work that has just started. */
-export function open({ id = randomUUID(), spaceId, bot, title }: Work): Task {
+export function open({ id = randomUUID(), spaceId, bot, title, messageId }: Work): Task {
+  const startedAt = timestampNow();
+  const details = create(TaskDetailsSchema, { title, botId: bot ?? "", messageId, startedAt });
   return create(TaskSchema, {
     id,
     contextId: spaceId,
     status: { state: TaskState.WORKING, timestamp: timestampNow() },
-    metadata: { [DETAILS]: toJson(TaskDetailsSchema, create(TaskDetailsSchema, { title, botId: bot ?? "" })) },
+    metadata: { [DETAILS]: toJson(TaskDetailsSchema, details) },
   });
 }
 
-/** The same task once more was asked for in it, maybe going on from `earlier` tasks. */
-export function told(task: Task, text: string, earlier: string[] = []): Task {
-  const asked = { ...message(task, Role.USER, [textPart(text)]), referenceTaskIds: earlier };
-  return { ...task, history: [...task.history, asked] };
+export function detailsOf({ metadata }: Task): TaskDetails {
+  return fromJson(TaskDetailsSchema, metadata?.[DETAILS] ?? {}, { ignoreUnknownFields: true });
+}
+
+/** The same task with what was just said or done in it, maybe going on from `earlier` tasks. */
+export function told(task: Task, messages: Message[], earlier: string[] = []): Task {
+  if (messages.length === 0) return task;
+  const own = messages.map((one) => ({ ...one, taskId: task.id, referenceTaskIds: earlier }));
+  return { ...task, history: [...task.history, ...own] };
 }
 
 /** The same task while it waits for the person, and what for. */
@@ -81,9 +90,13 @@ export function produced(task: Task, artifact: Artifact): Task {
 
 /** The same task once its Bot has stopped, for whatever reason. `detail` is the account of it, when there is one. */
 export function end(task: Task, { stopReason, lastAssistantMessage = [] }: SubagentRunEndInfo, detail?: string): Task {
-  const text = textOf(lastAssistantMessage);
-  const artifact = create(ArtifactSchema, { artifactId: randomUUID(), parts: [textPart(text)] });
-  return stop({ ...task, artifacts: text.trim() === "" ? [] : [artifact] }, stopReason, detail);
+  return stop(withResult(task, textOf(lastAssistantMessage)), stopReason, detail);
+}
+
+/** The same task with what it came to in words, when there are any. */
+export function withResult(task: Task, text: string): Task {
+  if (text.trim() === "") return task;
+  return produced(task, create(ArtifactSchema, { artifactId: randomUUID(), parts: [textPart(text)] }));
 }
 
 /** What the model or dsh said when it broke off a turn. */
@@ -122,6 +135,12 @@ export function hasEnded({ status }: Task): boolean {
 /** The words among the blocks that upstream makes a message of. */
 export function textOf(content: readonly ContentBlock[]): string {
   return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
+}
+
+/** A text with at most this many characters. By character as people see them, so that none is cut in half. */
+export function cut(text: string, most: number): string {
+  const characters = [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment);
+  return characters.length > most ? `${characters.slice(0, most - 1).join("")}…` : text;
 }
 
 export function textPart(value: string): Part {
