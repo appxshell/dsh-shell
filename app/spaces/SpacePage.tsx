@@ -38,12 +38,23 @@ export function SpacePage(props: { followed: Followed; id: string; draft?: strin
     const said = talk.lines() ?? [];
     const { saying } = followed.work(id);
     if (saying === "") return said;
-    const from = id === DEFAULT_SPACE ? SUPERAGENT : (said.findLast(({ mine }) => !mine)?.from ?? "");
+    const own = said.findLast(({ mine, between }) => !mine && between?.toSpaceId !== id);
+    const from = id === DEFAULT_SPACE ? SUPERAGENT : (own?.from ?? "");
     return [
       ...said,
       { id: GROWING, mine: false, from, text: saying, files: [], settled: [], state: "said", growing: true },
     ];
   });
+  const titleOf = (other: string) => {
+    const found = followed.spaces()?.find((one) => one.id === other);
+    return found === undefined ? t("spaces.untitled") : spaceName(found);
+  };
+  /** Who said it, and where from or to when it passed between Spaces. */
+  const who = ({ from, between }: Line) => {
+    if (between === undefined) return from;
+    if (between.toSpaceId === id) return t("talk.from_space", { who: from, space: titleOf(between.fromSpaceId) });
+    return t("talk.to_space", { who: from, space: titleOf(between.toSpaceId) });
+  };
   /** What the panel keeps clear of, unless the keyboard covers it. */
   const homeIndicator = () => (keyboardFrame().height > 0 ? 0 : insets().bottom);
   const canSay = () => followed.trouble() === undefined && draft().trim() !== "";
@@ -80,6 +91,7 @@ export function SpacePage(props: { followed: Followed; id: string; draft?: strin
               {(line) => (
                 <Said
                   line={line()}
+                  who={who(line())}
                   onAgain={() => void talk.sayAgain(line())}
                   onOpen={(url) => pages.push({ name: "deliverable", followed, url })}
                 />

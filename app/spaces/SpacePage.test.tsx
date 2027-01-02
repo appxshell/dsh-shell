@@ -85,7 +85,15 @@ test("while dsh is away, what was said stays and nothing can be sent", async () 
 
 test("a space in which nothing was said offers a first thing to say", async () => {
   const app = await open("./fake-talk.tsx", { platform: "macos" });
-  await app.press("Trip to Kyoto");
+  await app.press("Nothing yet");
   await app.press("role:button[What can you do for me?]");
   expect(app.value("id:draft")).toBe("What can you do for me?");
+});
+
+test("what passes between spaces says who wrote it, and from or to where", async () => {
+  const app = await open("./fake-talk.tsx", { platform: "macos" });
+  await app.press("Trip to Kyoto");
+  await app.waitFor("When do they leave?");
+  expect(app.shows("SuperAgent, from “Chat”")).toBe(true);
+  expect(app.shows("General Bot, to “Chat”")).toBe(true);
 });

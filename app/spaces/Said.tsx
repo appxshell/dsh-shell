@@ -17,7 +17,13 @@ import type { Line } from "./conversation";
  */
 const MARKDOWN = { html: false, images: false } as const;
 
-type SaidProps = { line: Line & { growing?: boolean }; onAgain: () => void; onOpen: (url: string) => void };
+/** `who` is who said it, in words. */
+type SaidProps = {
+  line: Line & { growing?: boolean };
+  who: string;
+  onAgain: () => void;
+  onOpen: (url: string) => void;
+};
 
 export function Said(props: SaidProps) {
   return (
@@ -53,7 +59,7 @@ function Words(props: SaidProps) {
           (props.line.state === "said" ? "" : " opacity-60")
         }
       >
-        <If when={mine()} else={<Theirs line={props.line} />}>
+        <If when={mine()} else={<Theirs line={props.line} who={props.who} />}>
           <If when={props.line.settled.length > 0} else={<Text>{props.line.text}</Text>}>
             <Each of={props.line.settled} key={({ asked }) => asked.id}>
               {(one) => <Answered settled={one()} />}
@@ -91,13 +97,13 @@ function answerOf({ answer: { verdict, selected }, words }: Settled): string {
   return [...selected, words].filter((given) => given !== "").join(", ") || t("decide.skipped");
 }
 
-function Theirs(props: { line: Line & { growing?: boolean } }) {
+function Theirs(props: Pick<SaidProps, "line" | "who">) {
   return (
     <>
-      <If when={props.line.from !== ""}>
+      <If when={props.who !== ""}>
         {/* Not part of what is said, so a copy leaves it out. */}
         <Text role="caption" tone="muted" style={{ userSelect: "none" }}>
-          {props.line.from}
+          {props.who}
         </Text>
       </If>
       <TextView

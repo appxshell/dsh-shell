@@ -2,6 +2,8 @@
 
 import { type Message, MessageSchema, Role, SendMessageRequestSchema } from "@appxshell/dsh-protocol/a2a";
 import {
+  type BetweenSpaces,
+  BetweenSpacesSchema,
   ListSpaceTimelineResponseSchema,
   type Participant,
   Participant_Kind,
@@ -25,6 +27,8 @@ export interface Line {
   mine: boolean;
   /** Who said it, when that is a Bot or the SuperAgent. */
   from: string;
+  /** The Spaces that it was written from and to, when it is from one to another. */
+  between?: BetweenSpaces;
   text: string;
   /** What was handed over, which then is all there is to it. */
   files: HandedOver[];
@@ -139,6 +143,7 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
 function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
   const text = parts.flatMap(({ content }) => (content.case === "text" ? [content.value] : [])).join("\n\n");
   const participant = fromJson(ParticipantSchema, metadata?.["dsh.participant"] ?? {}, LENIENT);
+  const between = metadata?.["dsh.between"];
   const files = parts.flatMap(({ content, filename: name }) =>
     content.case === "url" ? [{ url: content.value, name }] : [],
   );
@@ -146,6 +151,7 @@ function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
     id,
     mine: role === Role.USER,
     from: nameOf(participant),
+    ...(between !== undefined && { between: fromJson(BetweenSpacesSchema, between, LENIENT) }),
     text,
     files,
     settled: settledIn(parts),

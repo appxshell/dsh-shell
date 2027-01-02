@@ -28,6 +28,24 @@ const LATEST = [
 ];
 const EARLIER = [message("m1", "ROLE_USER", "Hi there"), message("m2", "ROLE_AGENT", "Good morning")];
 
+/** What the trip's lead and the SuperAgent wrote to each other, as the trip shows it. */
+const between = (
+  messageId: string,
+  who: Record<string, string>,
+  [from, to]: [string, string],
+  text: string,
+): JsonValue => ({
+  messageId,
+  contextId: "trip",
+  role: "ROLE_AGENT",
+  parts: [{ text }],
+  metadata: { "dsh.participant": who, "dsh.between": { fromSpaceId: from, toSpaceId: to } },
+});
+const IN_TRIP = [
+  between("b1", { kind: "KIND_SUPERAGENT" }, ["default", "trip"], "When do they leave?"),
+  between("b2", { kind: "KIND_BOT", botId: "general", displayName: "General Bot" }, ["trip", "default"], "On Friday."),
+];
+
 const waiting: ((frame: JsonValue | undefined) => void)[] = [];
 const frames: (JsonValue | undefined)[] = [];
 const tell = (frame: JsonValue | undefined) => {
@@ -84,7 +102,13 @@ const host: Connection = {
 function answer(method: Method, request: Request): JsonValue {
   switch (method) {
     case "ListSpaces":
-      return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
+      return {
+        spaces: [
+          { id: "default" },
+          { id: "trip", title: "Trip to Kyoto", leadBotId: "general" },
+          { id: "new", title: "Nothing yet" },
+        ],
+      };
     case "ListTasks":
       return { tasks: [] };
     case "ListSpaceTimeline":
@@ -98,7 +122,7 @@ function answer(method: Method, request: Request): JsonValue {
 }
 
 function timeline({ spaceId, pageToken }: Request): JsonValue {
-  if (spaceId !== "default") return { messages: [] };
+  if (spaceId !== "default") return { messages: spaceId === "trip" ? IN_TRIP : [] };
   return pageToken === "" ? { messages: LATEST, nextPageToken: "earlier" } : { messages: EARLIER };
 }
 
