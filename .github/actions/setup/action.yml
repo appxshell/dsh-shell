@@ -1,0 +1,56 @@
+name: Setup
+description: What every job of the checks runs on, after its checkout. Linux, macOS and Windows.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    # dsh runs on nothing else, and not every runner brings a version that it takes.
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
+    # The version and components are in rust-toolchain.toml.
+    - name: Setup Rust
+      shell: bash
+      run: rustup toolchain install
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    # The CLI is installed, never built; its version is engines.nsh in package.json.
+    - name: Read the NSH version
+      id: nsh-version
+      shell: bash
+      run: echo "version=$(bun -p "require('./package.json').engines.nsh")" >> "$GITHUB_OUTPUT"
+
+    - name: Setup NSH
+      uses: native-shell/setup-nsh@v1
+      with:
+        version: ${{ steps.nsh-version.outputs.version }}
+
+    # What the app and its camera are built with on Linux, and a screen that nobody sees.
+    - name: Install what Linux lacks
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang libgstreamer-plugins-base1.0-dev libgstreamer1.0-dev libgtk-4-dev xvfb
+
+    # Nobody debugs on a runner, and without it builds are faster and their cache is half as large.
+    - name: Leave out debug information
+      shell: bash
+      run: echo "CARGO_PROFILE_DEV_DEBUG=0" >> "$GITHUB_ENV"
+
+    # NSH keeps what it has compiled for the app in a folder of its own.
+    - name: Cache Rust builds
+      uses: Swatinem/rust-cache@v2
+      with:
+        cache-directories: ~/.nsh/cache
+        cache-on-failure: true
