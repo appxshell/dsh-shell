@@ -113,7 +113,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Preview        | Version switcher, which task it came from, Ask for changes, Download                                                                                                                                      | `GetDeliverable`, `RenderPreview`, `OpenFile`          |
 | Bot roster     | Each Bot's specialties; New Bot (asks the SuperAgent)                                                                                                                                                     | `ListAgentCards`                                       |
 | Bot            | What it covers, specialties with examples, accounts it needs, the spaces it is in, its memory, Edit                                                                                                       | `GetAgentCard`, `ListMemory`, `SaveBot`                |
-| Settings       | Default permission tier (four tiers), devices and pairing (link's own connection screens), memory, notifications, host status                                                                             | `RegisterPush`, `GetHostInfo`, the memory methods      |
+| Settings       | Default permission tier (four tiers), devices and pairing (drawn by DSH on link's calls), memory, notifications, host status                                                                              | `RegisterPush`, `GetHostInfo`, the memory methods      |
 
 ### Style
 

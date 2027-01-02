@@ -39,9 +39,9 @@ link decides how devices connect and who each device is; DSH decides what they s
   ones.
 - **Notifications for decisions** are not link's: DSH sends them, from the first release. We run a small push relay
   holding the Apple and Google push credentials; the host sends only a content-free "something needs you", and the
-  phone fetches the details over link. The host stores push tokens by link device identity; `xshell-link-rust` reports
-  revocations with the device's identity, and the host deletes that device's token. People who run their own Link
-  Relay still use our push relay, because push credentials can only be ours.
+  phone fetches the details over link. The host stores push tokens by link device identity, and deletes those of devices
+  no longer on link's list, which it reads on every start and whenever `xshell-link-rust` signals a change. People who
+  run their own Link Relay still use our push relay, because push credentials can only be ours.
 - **Host and link details** (who manages devices, the key on headless Linux, per-device state, the host API, stream
   numbers) are on [host.md](host.md#agreed-with-link).
 - **Other people joining a space later**: discussed with link when it needs hosts to connect to each other;
