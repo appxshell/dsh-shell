@@ -5,7 +5,7 @@ import { Decision_Kind } from "@appxshell/dsh-protocol/dsh";
 import { computed, View } from "nsh";
 import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
-import { Button, Card, ListGroup, Text } from "xshell-ui";
+import { Button, Card, ListGroup, Spinner, Text } from "xshell-ui";
 
 import { FileRow } from "../deliverables/DeliverableList";
 import { actionOf, type Asked, type Settled, Verdict } from "../tasks/decisions";
@@ -106,12 +106,17 @@ function Theirs(props: Pick<SaidProps, "line" | "who">) {
           {props.who}
         </Text>
       </If>
-      <TextView
-        class="text-(length:--text-body) leading-(--text-body--line-height)"
-        markdown={props.line.text}
-        options={{ ...MARKDOWN, streaming: props.line.growing === true }}
-        links="open"
-      />
+      <If
+        when={props.line.text !== ""}
+        else={<Spinner size={14} tone="muted" accessibilityLabel={t("talk.working")} />}
+      >
+        <TextView
+          class="text-(length:--text-body) leading-(--text-body--line-height)"
+          markdown={props.line.text}
+          options={{ ...MARKDOWN, streaming: props.line.growing === true }}
+          links="open"
+        />
+      </If>
     </>
   );
 }

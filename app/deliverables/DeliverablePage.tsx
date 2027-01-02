@@ -1,16 +1,16 @@
 // One deliverable: what it looks like, in any version, and what the person can do with it.
 
 import { computed, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Button, Select, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
-import { PageHeader } from "../home/PageHeader";
-import { speakIn } from "../home/stack";
+import { Page } from "../home/Page";
+import { speakIn } from "../home/places";
+import { COLUMN } from "../home/room";
+import { nameIn } from "../spaces/SpaceList";
 import { title } from "../tasks/TaskList";
-import { placeOf } from "./DeliverableList";
 import { type Deliverable, deliverablesOf, type Version } from "./deliverables";
 import { TooLarge } from "./files";
 import { Preview } from "./Preview";
@@ -25,19 +25,17 @@ export function DeliverablePage(props: { followed: Followed; url: string; onBack
   );
   const version = computed(() => deliverable()?.versions.find(({ url }) => url === picked()));
   return (
-    <NavPage title={version()?.name ?? ""} header={<PageHeader title={version()?.name ?? ""} onBack={props.onBack} />}>
-      <View testID="deliverable" class="bg-background flex-1">
-        <If when={deliverable()}>
-          {(there) => (
-            <About followed={followed} deliverable={there()} url={picked()} onPick={(url) => picked.set(url)} />
-          )}
-        </If>
-        {/* Another version is another file, which begins at its own start. */}
-        <Each of={version() === undefined ? [] : [version() as Version]} key={({ url }) => url}>
-          {(one) => <Preview host={followed.host} version={one()} />}
-        </Each>
-      </View>
-    </NavPage>
+    <Page testID="deliverable" title={version()?.name ?? ""} onBack={props.onBack}>
+      <If when={deliverable()}>
+        {(there) => (
+          <About followed={followed} deliverable={there()} url={picked()} onPick={(url) => picked.set(url)} />
+        )}
+      </If>
+      {/* Another version is another file, which begins at its own start. */}
+      <Each of={version() === undefined ? [] : [version() as Version]} key={({ url }) => url}>
+        {(one) => <Preview host={followed.host} version={one()} />}
+      </Each>
+    </Page>
   );
 }
 
@@ -51,14 +49,16 @@ function About(props: AboutProps) {
     props.deliverable.versions.find(({ url }) => url === props.url) ?? props.deliverable.versions[0];
   const origin = () => {
     const task = followed.tasks().find(({ id }) => id === version().taskId);
-    const place = placeOf(followed, props.deliverable);
-    return task === undefined ? place : t("deliverables.origin", { place, task: title(task) });
+    const place = nameIn(followed, props.deliverable.spaceId);
+    // A space is often called what was first asked in it.
+    const isNamed = task !== undefined && title(task) !== place;
+    return isNamed ? t("deliverables.origin", { place, task: title(task) }) : place;
   };
   const items = () => props.deliverable.versions.map((one) => ({ value: one.url, label: versionInWords(one) }));
 
   const change = () => {
     const draft = t("deliverables.about", { name: version().name, number: String(version().number) });
-    speakIn(followed, props.deliverable.spaceId, draft);
+    speakIn(props.deliverable.spaceId, draft);
   };
   const download = async () => {
     result.set(undefined);
@@ -70,47 +70,49 @@ function About(props: AboutProps) {
     }
   };
   return (
-    <View class="border-border gap-3 border-b px-4 py-3">
-      <View class="gap-1">
-        <If when={version().description !== ""}>
-          <Text>{version().description}</Text>
+    <View class="border-border border-b px-4 py-3">
+      <View class={COLUMN + " gap-3"}>
+        <View class="gap-1">
+          <If when={version().description !== ""}>
+            <Text>{version().description}</Text>
+          </If>
+          <Text role="caption" tone="muted">
+            {origin()}
+          </Text>
+        </View>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <If
+            when={items().length > 1}
+            else={
+              <Text role="caption" tone="muted" class="flex-1">
+                {inLocalTime(version().deliveredAt)}
+              </Text>
+            }
+          >
+            <Select
+              testID="version"
+              class="min-w-48 flex-1"
+              accessibilityLabel={t("deliverables.which_version")}
+              items={items()}
+              value={props.url}
+              onChange={({ value }) => value !== null && props.onPick(value)}
+            />
+          </If>
+          <If when={CAN_SAVE}>
+            <Button label={t("deliverables.save")} disabled={followed.trouble() !== undefined} onPress={download} />
+          </If>
+          <Button variant="primary" label={t("deliverables.change")} onPress={change} />
+        </View>
+        <If when={result()}>
+          {(said) => (
+            <View accessibilityLiveRegion="polite">
+              <Text role="caption" tone={said().failed ? "destructive" : "muted"}>
+                {said().text}
+              </Text>
+            </View>
+          )}
         </If>
-        <Text role="caption" tone="muted">
-          {origin()}
-        </Text>
       </View>
-      <View class="flex-row flex-wrap items-center gap-2">
-        <If
-          when={items().length > 1}
-          else={
-            <Text role="caption" tone="muted" class="flex-1">
-              {inLocalTime(version().deliveredAt)}
-            </Text>
-          }
-        >
-          <Select
-            testID="version"
-            class="min-w-48 flex-1"
-            accessibilityLabel={t("deliverables.which_version")}
-            items={items()}
-            value={props.url}
-            onChange={({ value }) => value !== null && props.onPick(value)}
-          />
-        </If>
-        <If when={CAN_SAVE}>
-          <Button label={t("deliverables.save")} disabled={followed.trouble() !== undefined} onPress={download} />
-        </If>
-        <Button variant="primary" label={t("deliverables.change")} onPress={change} />
-      </View>
-      <If when={result()}>
-        {(said) => (
-          <View accessibilityLiveRegion="polite">
-            <Text role="caption" tone={said().failed ? "destructive" : "muted"}>
-              {said().text}
-            </Text>
-          </View>
-        )}
-      </If>
     </View>
   );
 }

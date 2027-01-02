@@ -6,7 +6,7 @@ import { t } from "nsh/i18n";
 import { AlertDialog } from "xshell-ui";
 
 import { isHost, type ThisComputer } from "../computers/this-computer";
-import { shortStatus } from "../home/Here";
+import { shortStatus } from "../setup/status";
 import { trayOf } from "./tray";
 import { followWork } from "./work";
 
@@ -65,7 +65,7 @@ export function Desktop(props: DesktopProps) {
   cleanup(() => Tray.set(null));
 
   return (
-    <Window id="main" closeOnPress={false} onClosePress={close}>
+    <Window id="main" restoreBounds closeOnPress={false} onClosePress={close}>
       {props.children}
       <AlertDialog
         testID="quit-question"

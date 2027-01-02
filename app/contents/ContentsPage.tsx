@@ -1,17 +1,17 @@
 // What a space has for the Bots that work in it, and for no others: tools that someone else made, and skills.
 
 import type { McpServer, Space } from "@appxshell/dsh-protocol/dsh";
-import { type JSX, Scroll, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
+import { type JSX, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AlertDialog, Button, Card, ListGroup, ListRow, Skeleton, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
-import { PageHeader } from "../home/PageHeader";
-import { pages } from "../home/stack";
+import { Column, Page } from "../home/Page";
+import { pages } from "../home/places";
+import { Section } from "../home/Section";
 import { botName } from "../spaces/bots";
-import { spaceName } from "../spaces/SpaceList";
+import { nameIn } from "../spaces/SpaceList";
 import { contentsOf, removeServer, removeSkill, whyNot } from "./contents";
 
 /** What the person is asked about before it goes. */
@@ -26,10 +26,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
   const { now, trouble } = contentsOf(followed, id);
   const leaving = signal<Leaving | null>(null);
   const space = () => followed.spaces()?.find((one) => one.id === id);
-  const title = () => {
-    const there = space();
-    return t("contents.title", { space: there === undefined ? t("spaces.untitled") : spaceName(there) });
-  };
+  const title = () => t("contents.title", { space: nameIn(followed, id) });
   const away = () => followed.trouble() ?? trouble();
 
   const remove = async () => {
@@ -49,12 +46,14 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
     />
   );
   return (
-    <NavPage title={title()} header={<PageHeader title={title()} onBack={props.onBack} />}>
-      <Scroll testID="contents" class="bg-background flex-1" contentClass="gap-6 p-4">
-        <If when={away() !== undefined}>
-          <View accessibilityLiveRegion="polite">
-            <Text tone="destructive">{inWords(away())}</Text>
-          </View>
+    <Page title={title()} onBack={props.onBack}>
+      <Column testID="contents">
+        <If when={followed.trouble() === undefined ? trouble() : undefined}>
+          {(why) => (
+            <View accessibilityLiveRegion="polite">
+              <Text tone="destructive">{inWords(why())}</Text>
+            </View>
+          )}
         </If>
         <If when={space()}>{(there) => <Place space={there()} />}</If>
         <If when={now()} else={<Skeleton lines={3} />}>
@@ -65,7 +64,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
                 means={t("contents.servers_mean")}
                 add={t("contents.add_server")}
                 disabled={away() !== undefined}
-                onAdd={() => pages.push({ name: "server", followed, id })}
+                onAdd={() => pages.push({ name: "server", id })}
               >
                 <If when={there().mcpServers.length > 0}>
                   <Card>
@@ -88,7 +87,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
                 means={t("contents.skills_mean")}
                 add={t("contents.add_skill")}
                 disabled={away() !== undefined}
-                onAdd={() => pages.push({ name: "skill", followed, id })}
+                onAdd={() => pages.push({ name: "skill", id })}
               >
                 <If when={there().skills.length > 0}>
                   <Card>
@@ -99,7 +98,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
                             title={skill().title}
                             subtitle={skill().description}
                             trailing={removal(skill(), () => removeSkill(followed.host, id, skill().id))}
-                            onPress={() => pages.push({ name: "skill", followed, id, skill: skill() })}
+                            onPress={() => pages.push({ name: "skill", id, skill: skill() })}
                           />
                         )}
                       </Each>
@@ -110,7 +109,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
             </>
           )}
         </If>
-      </Scroll>
+      </Column>
       <AlertDialog
         testID="remove-question"
         open={leaving() !== null}
@@ -122,7 +121,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
         destructive
         onConfirm={remove}
       />
-    </NavPage>
+    </Page>
   );
 }
 
@@ -155,16 +154,12 @@ type PartProps = {
 
 function Part(props: PartProps) {
   return (
-    <View class="gap-2">
-      <Text role="title" headingLevel={2}>
-        {props.title}
-      </Text>
-      <Text tone="muted">{props.means}</Text>
+    <Section title={props.title} about={props.means}>
       {props.children}
       <View class="flex-row">
         <Button label={props.add} disabled={props.disabled} onPress={props.onAdd} />
       </View>
-    </View>
+    </Section>
   );
 }
 

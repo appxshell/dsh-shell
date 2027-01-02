@@ -1,9 +1,8 @@
 import { expect, open, test } from "nsh/test";
 
-/** The conversation with the SuperAgent, opened from the list. */
+/** The conversation with the SuperAgent, which the app opens with. */
 async function talk(options: Parameters<typeof open>[1] = {}) {
   const app = await open("./fake-talk.tsx", { platform: "macos", ...options });
-  await app.press("Chat");
   await app.waitFor("Is it far?");
   return app;
 }
@@ -14,7 +13,7 @@ const say = async (app: Awaited<ReturnType<typeof talk>>, text: string) => {
 };
 
 for (const platform of ["macos", "ios"] as const) {
-  test(`on ${platform} a space opens from the list with what was said in it`, async () => {
+  test(`on ${platform} the app opens with what was said`, async () => {
     const app = await talk({ platform });
     expect(app.shows("About two hours.")).toBe(true);
     expect(app.shows("SuperAgent")).toBe(true);
@@ -30,13 +29,6 @@ test("what was said before comes as the person scrolls up", async () => {
   expect(app.shows("Note 0")).toBe(true);
 });
 
-test("the page closes again", async () => {
-  const app = await talk();
-  await app.press("role:button[Back]");
-  await app.waitFor("Trip to Kyoto");
-  expect(app.shows("id:draft")).toBe(false);
-});
-
 test("what is said shows at once, and the answer as it comes", async () => {
   const app = await talk();
   await say(app, "Plan a trip");
@@ -49,6 +41,14 @@ test("what is said shows at once, and the answer as it comes", async () => {
   expect(app.shows("Where to?")).toBe(false);
   expect(app.count("text:Plan a trip")).toBe(1);
   await app.waitFor("id:status", { state: "gone" });
+});
+
+test("while it thinks of an answer, there is a place for it", async () => {
+  const app = await talk();
+  await say(app, "Plan a trip");
+  await app.waitFor("id:theirs >> label:Working");
+  await app.waitFor("Where to?");
+  expect(app.shows("id:theirs >> label:Working")).toBe(false);
 });
 
 test("the return key sends", async () => {
@@ -84,14 +84,16 @@ test("while dsh is away, what was said stays and nothing can be sent", async () 
 });
 
 test("a space in which nothing was said offers a first thing to say", async () => {
-  const app = await open("./fake-talk.tsx", { platform: "macos" });
+  const app = await talk();
+  await app.press("role:tab[Spaces]");
   await app.press("Nothing yet");
   await app.press("role:button[What can you do for me?]");
   expect(app.value("id:draft")).toBe("What can you do for me?");
 });
 
 test("what passes between spaces says who wrote it, and from or to where", async () => {
-  const app = await open("./fake-talk.tsx", { platform: "macos" });
+  const app = await talk();
+  await app.press("role:tab[/^Spaces/]");
   await app.press("Trip to Kyoto");
   await app.waitFor("When do they leave?");
   expect(app.shows("SuperAgent, from “Chat”")).toBe(true);

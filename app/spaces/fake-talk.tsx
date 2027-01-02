@@ -2,12 +2,12 @@
 // of its spaces as the first. What it does depends on what is said to it.
 
 import type { JsonValue } from "@bufbuild/protobuf";
-import { mount, Scroll } from "nsh";
+import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { type Changes, type Connection, HostError, type Method, type Request } from "../connection/index";
-import { Overview } from "../home/Overview";
-import { Pages } from "../home/Pages";
+import { computerWith } from "../home/fake-computer";
+import { Shell } from "../home/Shell";
 
 const VERSIONS = { versions: { dsh: "v1", a2a: "1.0" } };
 
@@ -143,12 +143,6 @@ function withId(frame: JsonValue | undefined, messageId: string): JsonValue | un
 
 mount(() => (
   <Window id="main">
-    <Pages
-      home={() => (
-        <Scroll class="flex-1">
-          <Overview host={host} />
-        </Scroll>
-      )}
-    />
+    <Shell computer={computerWith(host)} />
   </Window>
 ));

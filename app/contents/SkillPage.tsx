@@ -1,13 +1,12 @@
 // Writing a skill for a space, or changing one.
 
 import type { Skill } from "@appxshell/dsh-protocol/dsh";
-import { Scroll, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
+import { signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Field, FieldDescription, FieldLabel, Input, Text, Textarea } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { PageHeader } from "../home/PageHeader";
+import { Column, Page } from "../home/Page";
 import { saveSkill, whyNot } from "./contents";
 
 export function SkillPage(props: { followed: Followed; id: string; skill?: Skill; onBack: () => void }) {
@@ -35,14 +34,8 @@ export function SkillPage(props: { followed: Followed; id: string; skill?: Skill
     }
   };
   return (
-    <NavPage title={heading()} header={<PageHeader title={heading()} onBack={props.onBack} />}>
-      <Scroll
-        testID="skill"
-        class="bg-background flex-1"
-        contentClass="gap-5 p-4"
-        keyboardShouldPersistTaps="handled"
-        style={{ paddingBottom: "env(keyboard-inset-height)" }}
-      >
+    <Page title={heading()} onBack={props.onBack}>
+      <Column testID="skill">
         <Field>
           <FieldLabel>{t("contents.name")}</FieldLabel>
           <Input testID="name" value={title()} onChange={({ value }) => title.set(value)} />
@@ -73,7 +66,7 @@ export function SkillPage(props: { followed: Followed; id: string; skill?: Skill
           disabled={!complete() || trouble() !== undefined}
           onPress={save}
         />
-      </Scroll>
-    </NavPage>
+      </Column>
+    </Page>
   );
 }

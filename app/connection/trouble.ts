@@ -17,9 +17,13 @@ export function inWords(error: unknown): string {
         return t("trouble.only_here");
     }
   }
-  const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "ERR_LINK_NOT_PAIRED") return t("trouble.not_paired");
-  // Whatever broke off is tried again, and the host's name has a badge that says whether it can be reached.
-  if (typeof code === "string") return t("trouble.host_offline");
+  if (isNotPaired(error)) return t("trouble.not_paired");
+  // Whatever broke off is tried again, and the host's name says whether it can be reached.
+  if (typeof codeOf(error) === "string") return t("trouble.host_offline");
   return error instanceof Error ? error.message : String(error);
 }
+
+/** Whether the computer has taken this device off its list. */
+export const isNotPaired = (error: unknown) => codeOf(error) === "ERR_LINK_NOT_PAIRED";
+
+const codeOf = (error: unknown) => (error instanceof Error && "code" in error ? error.code : undefined);

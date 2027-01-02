@@ -2,12 +2,12 @@
 // name is "Broken". A phone isn't the computer that the host is on.
 
 import type { JsonValue } from "@bufbuild/protobuf";
-import { mount, platform, Scroll, signal, Text, View } from "nsh";
+import { mount, platform, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { type Changes, type Connection, HostError, type Method, type Request } from "../connection/index";
-import { Overview } from "../home/Overview";
-import { Pages } from "../home/Pages";
+import { computerWith } from "../home/fake-computer";
+import { Shell } from "../home/Shell";
 
 interface Kept {
   mcpServers: Request[];
@@ -74,13 +74,7 @@ function change(method: Method, request: Request) {
 mount(() => (
   <Window id="main">
     <View class="flex-1">
-      <Pages
-        home={() => (
-          <Scroll class="flex-1">
-            <Overview host={host} />
-          </Scroll>
-        )}
-      />
+      <Shell computer={computerWith(host)} />
       <Text testID="asked">{asked()}</Text>
     </View>
   </Window>

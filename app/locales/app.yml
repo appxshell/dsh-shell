@@ -5,6 +5,36 @@ about:
   zh-CN: 基于 DeepSeek Harness 构建，并非 DeepSeek 官方产品。
   zh-TW: 以 DeepSeek Harness 打造，並非 DeepSeek 官方產品。
 
+nav.places:
+  en: "Places"
+  zh-CN: "位置"
+  zh-TW: "位置"
+
+nav.new:
+  en: "New"
+  zh-CN: "有新消息"
+  zh-TW: "有新訊息"
+
+nav.computer:
+  en: "%{name} · %{state}"
+  zh-CN: "%{name} · %{state}"
+  zh-TW: "%{name} · %{state}"
+
+settings.title:
+  en: "Settings"
+  zh-CN: "设置"
+  zh-TW: "設定"
+
+host.connecting:
+  en: "Connecting to %{name}…"
+  zh-CN: "正在连接%{name}…"
+  zh-TW: "正在連接%{name}…"
+
+first.what:
+  en: "Say what you need. Your own agents do it on your computer and bring you the result."
+  zh-CN: "说出你要办的事，智能体就在你的电脑上办好，把结果交给你。"
+  zh-TW: "說出你要辦的事，智慧體就在你的電腦上辦好，把結果交給你。"
+
 first.here_means:
   en: "DSH Shell works with the dsh on this computer. Your phone can use it too, while this app is open."
   zh-CN: "DSH Shell 使用这台电脑上的 dsh。这个应用开着的时候，你的手机也能用它。"
@@ -85,6 +115,16 @@ here.failed:
   zh-CN: "DSH Shell 无法使用这台电脑：%{why}"
   zh-TW: "DSH Shell 無法使用這部電腦：%{why}"
 
+here.failed_title:
+  en: "This computer can't be used yet"
+  zh-CN: "这台电脑暂时用不了"
+  zh-TW: "這部電腦暫時用不了"
+
+here.again:
+  en: "Try again"
+  zh-CN: "再试一次"
+  zh-TW: "再試一次"
+
 here.stop:
   en: "Stop using it"
   zh-CN: "停止使用"
@@ -104,6 +144,16 @@ code.create:
   en: "Add a device"
   zh-CN: "添加设备"
   zh-TW: "新增裝置"
+
+code.title:
+  en: "Your other devices"
+  zh-CN: "你的其他设备"
+  zh-TW: "你的其他裝置"
+
+code.means:
+  en: "A phone or another computer can use this computer's DSH Shell, from wherever it is."
+  zh-CN: "让手机或另一台电脑随时随地使用这台电脑上的 DSH Shell。"
+  zh-TW: "讓手機或另一部電腦隨時隨地使用這部電腦上的 DSH Shell。"
 
 code.qr:
   en: "QR code of the pairing code"
@@ -155,6 +205,11 @@ pair.pair:
   zh-CN: "配对"
   zh-TW: "配對"
 
+pair.again:
+  en: "Pair again"
+  zh-CN: "重新配对"
+  zh-TW: "重新配對"
+
 scan.aim:
   en: "Point the camera at the QR code on the computer"
   zh-CN: "将相机对准电脑上的二维码"
@@ -179,6 +234,16 @@ computers.title:
   en: "My computers"
   zh-CN: "我的电脑"
   zh-TW: "我的電腦"
+
+computers.means:
+  en: "The app shows what the chosen computer has."
+  zh-CN: "应用显示所选电脑上的内容。"
+  zh-TW: "應用程式顯示所選電腦上的內容。"
+
+computers.add:
+  en: "Connect another computer"
+  zh-CN: "连接另一台电脑"
+  zh-TW: "連接另一部電腦"
 
 computers.remove:
   en: "Remove"
@@ -214,6 +279,11 @@ presence.connecting:
   en: "Connecting…"
   zh-CN: "正在连接…"
   zh-TW: "正在連線…"
+
+presence.online:
+  en: "Online"
+  zh-CN: "在线"
+  zh-TW: "在線"
 
 presence.direct:
   en: "Online · Direct · %{round_trip} ms"
@@ -401,6 +471,31 @@ bots.writer:
   zh-CN: "写作、改写、精简和翻译文字"
   zh-TW: "寫作、改寫、精簡和翻譯文字"
 
+spaces.none:
+  en: "No Spaces yet"
+  zh-CN: "还没有 Space"
+  zh-TW: "還沒有 Space"
+
+spaces.none_means:
+  en: "A matter that goes on for longer gets a Space of its own, where a Bot leads the work."
+  zh-CN: "持续时间长的事可以有自己的 Space，由一个 Bot 牵头来做。"
+  zh-TW: "持續時間長的事可以有自己的 Space，由一個 Bot 牽頭來做。"
+
+about_space.title:
+  en: "About this Space"
+  zh-CN: "这个 Space 的情况"
+  zh-TW: "這個 Space 的情況"
+
+about_space.of:
+  en: "About “%{space}”"
+  zh-CN: "“%{space}”的情况"
+  zh-TW: "「%{space}」的情況"
+
+about_space.no_tasks:
+  en: "Nothing has been handed out here yet."
+  zh-CN: "这里还没有派出去的任务。"
+  zh-TW: "這裡還沒有派出去的任務。"
+
 tasks.title:
   en: "Tasks"
   zh-CN: 任务
@@ -410,6 +505,41 @@ tasks.none:
   en: "No tasks yet"
   zh-CN: 还没有任务
   zh-TW: 還沒有任務
+
+tasks.none_means:
+  en: "What takes longer than an answer shows up here while it is being done."
+  zh-CN: "不能马上答完的事，会在这里显示进展。"
+  zh-TW: "不能馬上答完的事，會在這裡顯示進展。"
+
+tasks.ask:
+  en: "Ask for something"
+  zh-CN: "说一件要办的事"
+  zh-TW: "說一件要辦的事"
+
+tasks.all:
+  en: "All"
+  zh-CN: "全部"
+  zh-TW: "全部"
+
+tasks.which:
+  en: "Which tasks"
+  zh-CN: "显示哪些任务"
+  zh-TW: "顯示哪些任務"
+
+tasks.needs_you_count:
+  en: "Needs you: %{count}"
+  zh-CN: "需要你：%{count}"
+  zh-TW: "需要你：%{count}"
+
+tasks.ended:
+  en: "Ended: %{count}"
+  zh-CN: "已结束：%{count}"
+  zh-TW: "已結束：%{count}"
+
+tasks.none_waiting:
+  en: "Nothing here right now."
+  zh-CN: "这里暂时没有任务。"
+  zh-TW: "這裡暫時沒有任務。"
 
 tasks.needs_you:
   en: "Needs you"
@@ -596,10 +726,40 @@ talk.empty:
   zh-CN: 说说你需要什么。需要多花时间的事会派出去做，结果回到这里。
   zh-TW: 說說你需要什麼。需要多花時間的事會派出去做，結果回到這裡。
 
-talk.example:
+talk.example.what:
   en: "What can you do for me?"
   zh-CN: 你能帮我做什么？
   zh-TW: 你能幫我做什麼？
+
+talk.greeting:
+  en: "What can I do for you?"
+  zh-CN: "有什么要办的？"
+  zh-TW: "有什麼要辦的？"
+
+talk.greeting_space:
+  en: "What is to be done here?"
+  zh-CN: "这里要办什么？"
+  zh-TW: "這裡要辦什麼？"
+
+talk.examples:
+  en: "Examples"
+  zh-CN: "例子"
+  zh-TW: "例子"
+
+talk.example.look_up:
+  en: "Look up the visa rules for Tokyo and put them on one page"
+  zh-CN: "查一查去东京的签证规定，整理成一页"
+  zh-TW: "查一查去東京的簽證規定，整理成一頁"
+
+talk.example.tidy:
+  en: "Look through my Downloads folder and suggest how to tidy it"
+  zh-CN: "看看我的“下载”文件夹，建议怎么整理"
+  zh-TW: "看看我的「下載」資料夾，建議怎麼整理"
+
+talk.example.prepare:
+  en: "Help me prepare an outline for a meeting"
+  zh-CN: "帮我准备一份会议提纲"
+  zh-TW: "幫我準備一份會議提綱"
 
 talk.not_sent:
   en: "Not sent. Tap to retry"
@@ -706,15 +866,15 @@ deliverables.none:
   zh-CN: "为你做好的文档和网页会出现在这里。"
   zh-TW: "為你做好的文件和網頁會出現在這裡。"
 
+deliverables.none_yet:
+  en: "No deliverables yet"
+  zh-CN: "还没有产物"
+  zh-TW: "還沒有產物"
+
 deliverables.none_such:
   en: "Nothing like that yet."
   zh-CN: "还没有这样的产物。"
   zh-TW: "還沒有這樣的產物。"
-
-deliverables.all:
-  en: "All %{count}"
-  zh-CN: "全部 %{count} 个"
-  zh-TW: "全部 %{count} 個"
 
 deliverables.handed_over:
   en: "%{who} made this for you"
@@ -847,9 +1007,14 @@ trouble.only_here:
   zh-TW: "只有在那部電腦上的 DSH Shell 裡才能新增程式和資料夾。"
 
 contents.open:
-  en: "Settings"
-  zh-CN: "设置"
-  zh-TW: "設定"
+  en: "Tools and skills"
+  zh-CN: "工具和技能"
+  zh-TW: "工具和技能"
+
+contents.open_means:
+  en: "What the Bots here have to work with"
+  zh-CN: "这里的 Bot 能用的东西"
+  zh-TW: "這裡的 Bot 能用的東西"
 
 contents.title:
   en: "Settings of “%{space}”"
@@ -1085,6 +1250,26 @@ contents.and:
   en: ", "
   zh-CN: "、"
   zh-TW: "、"
+
+setup.title:
+  en: "Set up this computer"
+  zh-CN: "把这台电脑准备好"
+  zh-TW: "把這部電腦準備好"
+
+setup.means:
+  en: "Three steps, once. Your agents then work here, with DeepSeek's model."
+  zh-CN: "只需做一次，共三步。之后你的智能体就在这台电脑上工作，使用 DeepSeek 的模型。"
+  zh-TW: "只需做一次，共三步。之後你的智慧體就在這部電腦上工作，使用 DeepSeek 的模型。"
+
+setup.key_title:
+  en: "Model key"
+  zh-CN: "模型密钥"
+  zh-TW: "模型金鑰"
+
+setup.key_means:
+  en: "dsh uses it to ask DeepSeek's model, and your DeepSeek account pays."
+  zh-CN: "dsh 用它调用 DeepSeek 的模型，费用由你的 DeepSeek 账户支付。"
+  zh-TW: "dsh 用它呼叫 DeepSeek 的模型，費用由你的 DeepSeek 帳戶支付。"
 
 setup.step:
   en: "Step %{step} of 3"

@@ -1,43 +1,44 @@
 // A space: what was said in it, what its lead is doing, and a place to say something.
 
 import { TaskState } from "@appxshell/dsh-protocol/a2a";
-import type { Space } from "@appxshell/dsh-protocol/dsh";
-import { cleanup, computed, keyboardFrame, List, type ListRef, safeAreaInsets, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
+import { cleanup, computed, effect, type InputRef, List, type ListRef, platform, safeAreaInsets, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Panel, Skeleton, Spinner, Text, Textarea } from "xshell-ui";
+import { Button, Icon, IconButton, Panel, Skeleton, Spinner, Text, Textarea } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
-import { PageHeader } from "../home/PageHeader";
-import { pages } from "../home/stack";
+import { PANEL } from "../home/icons";
+import { Page } from "../home/Page";
+import { openedSpace, pages } from "../home/places";
+import { COLUMN, footInset } from "../home/room";
 import { Decisions } from "../tasks/Decisions";
-import { needsYou, title } from "../tasks/TaskList";
+import { needsYou, title, waitingIn } from "../tasks/TaskList";
 import { converse, type Line, SUPERAGENT } from "./conversation";
+import { draftOf, setDraft, toWriteIn, written } from "./drafts";
+import { Greeting } from "./Greeting";
 import { Said } from "./Said";
-import { DEFAULT_SPACE, spaceName } from "./SpaceList";
+import { DEFAULT_SPACE, nameIn } from "./SpaceList";
+import { hasSomething } from "./SpaceOverview";
 
 /** What the lead is saying, as the last of the lines. */
 const GROWING = "growing";
 
-export function SpacePage(props: { followed: Followed; id: string; draft?: string; onBack: () => void }) {
+type SpacePageProps = { followed: Followed; id: string; onBack?: () => void; onAbout: () => void };
+
+export function SpacePage(props: SpacePageProps) {
   // Both stay the same for as long as the page is there.
   const { followed, id } = props;
   const talk = converse(followed, id);
   cleanup(talk.stop);
-  const draft = signal(props.draft ?? "");
   const insets = safeAreaInsets();
   let list: ListRef | undefined;
+  let input: InputRef | undefined;
 
-  const space = computed<Space | undefined>(() => followed.spaces()?.find((one) => one.id === id));
-  const name = () => {
-    const now = space();
-    return now === undefined ? "" : spaceName(now);
-  };
   const lines = computed<(Line & { growing?: boolean })[]>(() => {
     const said = talk.lines() ?? [];
-    const { saying } = followed.work(id);
-    if (saying === "") return said;
+    const { working, saying } = followed.work(id);
+    // While it waits for an answer it has nothing to say, and the question is what the person should see.
+    if (!working || (saying === "" && waitingIn(followed.tasks(), id) > 0)) return said;
     const own = said.findLast(({ mine, between }) => !mine && between?.toSpaceId !== id);
     const from = id === DEFAULT_SPACE ? SUPERAGENT : (own?.from ?? "");
     return [
@@ -45,101 +46,129 @@ export function SpacePage(props: { followed: Followed; id: string; draft?: strin
       { id: GROWING, mine: false, from, text: saying, files: [], settled: [], state: "said", growing: true },
     ];
   });
-  const titleOf = (other: string) => {
-    const found = followed.spaces()?.find((one) => one.id === other);
-    return found === undefined ? t("spaces.untitled") : spaceName(found);
-  };
+  const titleOf = (other: string) => nameIn(followed, other) || t("spaces.untitled");
   /** Who said it, and where from or to when it passed between Spaces. */
   const who = ({ from, between }: Line) => {
     if (between === undefined) return from;
     if (between.toSpaceId === id) return t("talk.from_space", { who: from, space: titleOf(between.fromSpaceId) });
     return t("talk.to_space", { who: from, space: titleOf(between.toSpaceId) });
   };
-  /** What the panel keeps clear of, unless the keyboard covers it. */
-  const homeIndicator = () => (keyboardFrame().height > 0 ? 0 : insets().bottom);
+  /** Whether the one before says already who it is from. */
+  const isFollowUp = (at: number) => {
+    const [before, line] = [lines()[at - 1], lines()[at]];
+    return before !== undefined && line !== undefined && !before.mine && !line.mine && who(before) === who(line);
+  };
+  const draft = () => draftOf(id);
   const canSay = () => followed.trouble() === undefined && draft().trim() !== "";
   const say = () => {
     if (!canSay()) return;
     void talk.say(draft().trim());
-    draft.set("");
+    setDraft(id, "");
     list?.scrollToEnd({ animated: true });
   };
-  const settings = () =>
-    id === DEFAULT_SPACE ? undefined : (
-      <Button
-        variant="ghost"
-        label={t("contents.open")}
-        onPress={() => pages.push({ name: "contents", followed, id })}
-      />
-    );
+  /** Nothing was said, and nothing waits either. */
+  const isEmpty = () => talk.lines()?.length === 0 && lines().length === 0 && tasksIn(followed, id).length === 0;
+
+  const isOpen = computed(() => openedSpace() === id);
+  effect(() => {
+    // On a phone that would bring up the keyboard, so there only when the person is about to write.
+    if (toWriteIn() === id) written();
+    else if (!isOpen() || !platform.desktop) return;
+    input?.focus();
+  });
   return (
-    <NavPage
-      title={name()}
-      header={<PageHeader title={name()} onBack={props.onBack} trailing={settings()} />}
-      headerRight={settings()}
+    <Page
+      testID="space"
+      title={nameIn(followed, id)}
+      onBack={props.onBack}
+      trailing={
+        hasSomething(followed, id) ? (
+          <IconButton
+            variant="ghost"
+            accessibilityLabel={t("about_space.title")}
+            icon={<Icon paths={PANEL} />}
+            onPress={props.onAbout}
+          />
+        ) : undefined
+      }
     >
-      <View testID="space" class="bg-background flex-1" style={{ paddingBottom: "env(keyboard-inset-height)" }}>
+      <View class="flex-1" style={{ paddingBottom: "env(keyboard-inset-height)" }}>
         <Status followed={followed} id={id} trouble={talk.trouble()} />
-        <If when={talk.lines() !== undefined} else={<Skeleton lines={3} class="m-4" />}>
-          <View class="flex-1" selectable>
-            <List
-              ref={(ref) => (list = ref)}
-              class="flex-1"
-              contentClass="gap-2 p-4"
-              each={lines()}
-              keyExtractor={(line) => line.id}
-              estimatedItemSize={56}
-              alignment="bottom"
-              keyboardDismissMode="interactive"
-              keyboardShouldPersistTaps="handled"
-              onLoadMoreAtStart={() => void talk.readEarlier()}
-              footer={
-                <View class="gap-2">
-                  <Decisions followed={followed} tasks={tasksIn(followed, id)} />
-                </View>
-              }
-              empty={<Empty onPick={(text) => draft.set(text)} />}
-            >
-              {(line) => (
-                <Said
-                  line={line()}
-                  who={who(line())}
-                  onAgain={() => void talk.sayAgain(line())}
-                  onOpen={(url) => pages.push({ name: "deliverable", followed, url })}
-                />
-              )}
-            </List>
-          </View>
+        <If when={talk.lines() !== undefined} else={<Reading />}>
+          <If when={!isEmpty()} else={<Greeting id={id} onPick={(text) => (setDraft(id, text), input?.focus())} />}>
+            <View class="flex-1" selectable>
+              <List
+                ref={(ref) => (list = ref)}
+                class="flex-1"
+                contentClass="gap-3 p-4"
+                each={lines()}
+                keyExtractor={(line) => line.id}
+                estimatedItemSize={56}
+                alignment="bottom"
+                keyboardDismissMode="interactive"
+                keyboardShouldPersistTaps="handled"
+                onLoadMoreAtStart={() => void talk.readEarlier()}
+                footer={
+                  <View class={COLUMN + " gap-3"}>
+                    <Decisions followed={followed} tasks={tasksIn(followed, id)} />
+                  </View>
+                }
+              >
+                {(line, index) => (
+                  <View class={COLUMN}>
+                    <Said
+                      line={line()}
+                      who={isFollowUp(index()) ? "" : who(line())}
+                      onAgain={() => void talk.sayAgain(line())}
+                      onOpen={(url) => pages.push({ name: "deliverable", url })}
+                    />
+                  </View>
+                )}
+              </List>
+            </View>
+          </If>
         </If>
         <Panel edge="bottom">
-          <View class="flex-row items-end gap-2 px-4 pt-3" style={{ paddingBottom: 12 + homeIndicator() }}>
-            <Textarea
-              testID="draft"
-              class="flex-1"
-              accessibilityLabel={t("talk.message")}
-              placeholder={t("talk.message")}
-              submitBehavior="submit"
-              returnKeyType="send"
-              disabled={followed.trouble() !== undefined}
-              value={draft()}
-              onChange={({ value }) => draft.set(value)}
-              onSubmit={say}
-            />
-            <Button variant="primary" label={t("talk.send")} disabled={!canSay()} onPress={say} />
+          <View class="px-4 pt-3" style={{ paddingBottom: 12 + footInset(insets()) }}>
+            <View class={COLUMN + " flex-row items-end gap-2"}>
+              <Textarea
+                testID="draft"
+                class="flex-1"
+                inputRef={(ref) => (input = ref)}
+                accessibilityLabel={t("talk.message")}
+                placeholder={t("talk.message")}
+                submitBehavior="submit"
+                returnKeyType="send"
+                disabled={followed.trouble() !== undefined}
+                value={draft()}
+                onChange={({ value }) => setDraft(id, value)}
+                onSubmit={say}
+              />
+              <Button variant="primary" label={t("talk.send")} disabled={!canSay()} onPress={say} />
+            </View>
           </View>
         </Panel>
       </View>
-    </NavPage>
+    </Page>
   );
 }
+
+const Reading = () => (
+  <View class="flex-1 p-4">
+    <View class={COLUMN}>
+      <Skeleton lines={3} />
+    </View>
+  </View>
+);
 
 const tasksIn = ({ tasks }: Followed, spaceId: string) => tasks().filter(({ contextId }) => contextId === spaceId);
 
 /** What is going on, or wrong, in one line. Nothing when nothing is. */
 function Status(props: { followed: Followed; id: string; trouble: unknown }) {
   const now = computed<{ text: string; tone: "muted" | "warning" | "destructive"; busy?: boolean } | undefined>(() => {
-    const trouble = props.followed.trouble() ?? props.trouble;
-    if (trouble !== undefined) return { text: inWords(trouble), tone: "destructive" };
+    // Why the whole computer can't be reached is said above, on every page.
+    if (props.followed.trouble() !== undefined) return undefined;
+    if (props.trouble !== undefined) return { text: inWords(props.trouble), tone: "destructive" };
     const tasks = tasksIn(props.followed, props.id);
     if (tasks.some(({ status }) => needsYou(status?.state))) return { text: t("talk.needs_you"), tone: "warning" };
     const { working, failure } = props.followed.work(props.id);
@@ -152,27 +181,18 @@ function Status(props: { followed: Followed; id: string; trouble: unknown }) {
     <View accessibilityLiveRegion="polite">
       <If when={now()}>
         {(said) => (
-          <View class="flex-row items-center gap-2 px-4 pt-3">
-            <If when={said().busy}>
-              <Spinner size={12} tone="muted" />
-            </If>
-            <Text testID="status" role="caption" tone={said().tone} class="flex-1">
-              {said().text}
-            </Text>
+          <View class="px-4 pt-3">
+            <View class={COLUMN + " flex-row items-center gap-2"}>
+              <If when={said().busy}>
+                <Spinner size={12} tone="muted" />
+              </If>
+              <Text testID="status" role="caption" tone={said().tone} class="flex-1">
+                {said().text}
+              </Text>
+            </View>
           </View>
         )}
       </If>
-    </View>
-  );
-}
-
-function Empty(props: { onPick: (text: string) => void }) {
-  return (
-    <View class="items-center gap-3 p-6">
-      <Text tone="muted" class="text-center">
-        {t("talk.empty")}
-      </Text>
-      <Button label={t("talk.example")} onPress={() => props.onPick(t("talk.example"))} />
     </View>
   );
 }

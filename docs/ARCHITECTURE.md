@@ -83,10 +83,11 @@ app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
     host/             `dsh-host-nsh`: the host as a module for TSX, on desktops only
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
-                      deliverables, bots, settings; and `home/`, what a host shows first,
+                      deliverables, bots, settings; and `home/`, where the app starts, its places, how one gets
+                      from one to another, and what every page has around it,
                       `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
-                      the first start, pairing and the list of them, `setup/`, what this computer lacks for dsh,
-                      step by step, `contents/`, what a space has of its own: MCP servers and skills, and
+                      the first question, pairing, the list of them and which one shows, `setup/`, what this
+                      computer lacks for dsh, step by step, `contents/`, what a space has of its own: MCP servers and skills, and
                       `desktop/`, the app as a program of a desktop: its window, the menu bar or tray, quitting
                       and opening at login
   locales/            what the app says, in each language

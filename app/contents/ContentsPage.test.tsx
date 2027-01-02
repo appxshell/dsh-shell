@@ -3,8 +3,12 @@ import { expect, open, test } from "nsh/test";
 /** What is in the trip's Space, opened from the list. */
 async function contents(options: Parameters<typeof open>[1] = {}) {
   const app = await open("./fake-contents.tsx", { platform: "macos", ...options });
+  // On a phone the system has the tabs.
+  if (options?.platform === "ios") await app.nativeEvent("id:tabs", "change", 2);
+  else await app.press("role:tab[Spaces]");
   await app.press("Trip to Kyoto");
-  await app.press("role:button[Settings]");
+  await app.press("role:button[About this Space]");
+  await app.press("Tools and skills");
   await app.waitFor("role:button[Add tools]");
   return app;
 }
@@ -22,13 +26,6 @@ async function fillIn(app: App, name = "Maps", key = "hush") {
   await app.type("id:secret-name", "MAPS_KEY");
   await app.type("id:secret-value", key);
 }
-
-test("the default space has no settings", async () => {
-  const app = await open("./fake-contents.tsx", { platform: "macos" });
-  await app.press("Chat");
-  await app.waitFor("id:draft");
-  expect(app.shows("role:button[Settings]")).toBe(false);
-});
 
 test("tools are added once the person has read what that means", async () => {
   const app = await contents();

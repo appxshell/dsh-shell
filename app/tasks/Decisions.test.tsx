@@ -1,18 +1,27 @@
 import { expect, open, test } from "nsh/test";
 
-const opened = async (options: Parameters<typeof open>[1] = {}) => {
+/** In the space with the SuperAgent, where only the first of the tasks is. */
+const inSpace = async (options: Parameters<typeof open>[1] = {}) => {
   const app = await open("./fake-decisions.tsx", { platform: "macos", ...options });
+  await app.waitFor("Open the shop, please");
   await app.waitFor("Which day?");
   return app;
 };
 
-/** The same, in the space with the SuperAgent, where only the first of the tasks is. */
-const inSpace = async (options: Parameters<typeof open>[1] = {}) => {
-  const app = await opened(options);
-  await app.press("Chat");
-  await app.waitFor("Open the shop, please");
-  await app.waitFor("Which day?");
+/** On the list of all tasks. */
+const opened = async () => {
+  const app = await inSpace();
+  await app.press("role:tab[/^Tasks/]");
+  await app.waitFor("Write the sign");
   return app;
+};
+
+/** What the host has heard, as the title of a task that has ended. */
+const heard = async (app: Awaited<ReturnType<typeof inSpace>>, what: string) => {
+  await app.press("role:tab[/^Tasks/]");
+  await app.waitFor("text:/^Ended/");
+  await app.press("text:/^Ended/");
+  await app.waitFor(`Heard ${what}`);
 };
 
 /** On the last of the three cards. */
@@ -23,6 +32,8 @@ for (const platform of ["macos", "ios"] as const) {
     const app = await inSpace({ platform });
     expect(app.shows("Something at the end of this page waits for your decision")).toBe(true);
     expect(app.shows("The sign goes outside")).toBe(false);
+    // It waits, and isn't thinking of something to say.
+    expect(app.shows("label:Working")).toBe(false);
     expect(app.enabled("role:button[Answer]")).toBe(false);
     await app.press("Saturday");
     await app.press("Neighbours");
@@ -42,8 +53,7 @@ test("the host hears which options were picked", async () => {
   await app.press("Friends");
   await app.press("role:button[Answer]");
   await app.waitFor("id:decision", { state: "gone" });
-  await app.press("role:button[Back]");
-  await app.waitFor("Heard one/day Saturday, one/who Neighbours Friends");
+  await heard(app, "one/day Saturday, one/who Neighbours Friends");
 });
 
 test("the person's own words take the place of an option, or stand beside several", async () => {
@@ -54,8 +64,7 @@ test("the person's own words take the place of an option, or stand beside severa
   await app.type("label:Who comes? Or say it in your own words", "the baker");
   await app.press("role:button[Answer]");
   await app.waitFor("id:decision", { state: "gone" });
-  await app.press("role:button[Back]");
-  await app.waitFor("Heard one/day Sunday, one/who Friends the baker");
+  await heard(app, "one/day Sunday, one/who Friends the baker");
 });
 
 test("questions can be skipped", async () => {
@@ -63,8 +72,7 @@ test("questions can be skipped", async () => {
   await app.press("role:button[Skip]");
   await app.waitFor("id:decision", { state: "gone" });
   await app.waitFor("Skipped");
-  await app.press("role:button[Back]");
-  await app.waitFor("Heard one/day");
+  await heard(app, "one/day");
 });
 
 for (const [button, verdict] of [
@@ -85,7 +93,7 @@ for (const [button, verdict] of [
     expect(details()).toContain("reason: escalate sandbox to danger-full-access: The sign goes outside");
     await app.press(`role:button[${button}]`);
     await app.waitFor("Why: The sign goes outside", { state: "gone" });
-    await app.waitFor(`Heard two ${verdict}`);
+    await heard(app, `two ${verdict}`);
   });
 }
 
@@ -96,7 +104,7 @@ test("an answer that couldn't be sent stays, says so, and can be sent again", as
   await send();
   await app.waitFor("Not sent. Try again.");
   await send();
-  await app.waitFor("Heard three Lose this");
+  await heard(app, "three Lose this");
 });
 
 test("one that another device has answered meanwhile just goes", async () => {

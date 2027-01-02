@@ -7,7 +7,7 @@ import { type JoinedHost, Link } from "xshell-link-nsh";
 import { AlertDialog, Button, Card, Icon, ListGroup, ListRow } from "xshell-ui";
 
 import { failureInWords } from "./failures";
-import { presenceInWords } from "./PresenceBadge";
+import { presenceInWords } from "./presence";
 
 type ComputerListProps = {
   /** This one, when the person uses its dsh. */

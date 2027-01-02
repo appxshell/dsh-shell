@@ -5,20 +5,20 @@ import { Application, Menu, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { Button, Card, ListGroup, ListRow, Switch, Text } from "xshell-ui";
 
-import { isHost, thisComputer } from "../computers/this-computer";
+import { Section } from "../home/Section";
 
-export function AppSettings() {
+/** `staysOpen` when closing the window doesn't end the app, since others use its host. */
+export function AppSettings(props: { staysOpen: boolean }) {
   return (
-    <View testID="app-settings" class="gap-2">
-      <Text role="title" headingLevel={2}>
-        {t("desktop.title")}
-      </Text>
+    <Section testID="app-settings" title={t("desktop.title")}>
       <AtLogin />
-      <If when={isHost(thisComputer())}>
+      <If when={props.staysOpen}>
         <Text tone="muted">{t(platform.os === "macos" ? "desktop.stays_in_menu_bar" : "desktop.stays_in_tray")}</Text>
-        <Button label={t("desktop.quit")} onPress={() => Menu.perform("quit")} />
+        <View class="flex-row">
+          <Button label={t("desktop.quit")} onPress={() => Menu.perform("quit")} />
+        </View>
       </If>
-    </View>
+    </Section>
   );
 }
 
