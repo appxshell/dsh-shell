@@ -5,12 +5,11 @@ design uses only upstream interfaces tried on the published build or read in its
 [upstream.md](upstream.md#what-was-verified)). That the plugin implements the protocol is decided, and so is what this page
 marks as decided; the rest is proposed.
 
-Decided (2027-01-02), after comparing the plugin with dsh 0.4.1-alpha.2; the code is still to follow:
+Decided (2027-01-02), after comparing the plugin with dsh 0.4.1-alpha.2:
 
-- The SuperAgent and lead Bots hand out work with the same tool, upstream's `subagent`. Our `dispatch_bot` goes
-  ([why](#agent-tools)).
+- The SuperAgent and lead Bots hand out work with the same tool, upstream's `subagent` ([why](#agent-tools)). Built.
 - A question waits two minutes for you. Then the agent goes on with what doesn't depend on it, and your answer still
-  counts whenever it comes ([flow 7](#key-flows)). An approval waits for as long as it takes.
+  counts whenever it comes ([flow 7](#key-flows)). An approval waits for as long as it takes. Still to come.
 - Our presets stay on the native tool registry and don't use upstream's Agent Mode, until the two are compared with a real
   model.
 
@@ -28,28 +27,27 @@ whether it leads, and, later, carries messages between spaces and keeps the memo
 
 ## Modules
 
-| Module         | Does                                                                                                                                       | Built so far, in `plugin/src/`                                              | Upstream it uses                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: the methods that read, and `Sync` without numbers              | The plugin's Remote methods; `sessionController` for speaking                 |
-| Records        | What the methods answer from, in memory and in dsh's storage; tells every change; drops a space whose session was deleted                  | `records/`: spaces and tasks                                                | `storageDomain`, `workspace/session-deleted`                                  |
-| Roster         | The SuperAgent, and built-in and custom Bots; registers each as one upstream preset, with the row for leading in it; builds its Agent Card | `roster/`: the SuperAgent, three Bots and a space's lead, without cards     | `agentPresets.register`                                                       |
-| Leading        | Tells each agent, when it is created, whether it leads: instructions, tools, Team mode, what the space adds                                | Team mode, in `spaces/`                                                     | `agent/created`, `systemPrompt`, `tools.restrict`, `agentTeams`               |
-| Spaces         | The default Space and all others: workspaces, root sessions, members the person adds, a new session when the default Space's topic changes | `spaces/`: makes the default Space, the one other kind of space there is    | `workspaceRegistry`, `sessionController`, `subagents.startActivation`         |
-| Tasks          | Records work between cards as A2A tasks and moves them with upstream events                                                                | `tasks/`: work handed to a Bot, and the work of each lead                   | `agent/status`, `subagent/start` and `subagent/end`; the session's own events |
-| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back, whichever interface you answer in                              | `decisions/`: shows them; the answer still goes through dsh's own interface | `user-questions/request`, `approval/request`, `userQuestions.answer`          |
-| Deliverables   | Copies a version on every `present` and builds the `Deliverable`                                                                           | `deliverables/`                                                             | The `deliverables/presented` session event                                    |
-| Agent tools    | `dispatch_bot`, until upstream's `subagent` replaces it; the tools below then belong to the module they are for                            | `agent-tools/`: `dispatch_bot`                                              | `tools.register`                                                              |
-| Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                    | `sign-in/`                                                                  | `connection:authentication`, `webServer`                                      |
-| Memory         | The three memories: into each agent's context; tools to remember and forget                                                                |                                                                             | `systemPrompt.context`, `tools.register`                                      |
-| Delivery       | `send_to_space`: messages between spaces and the SuperAgent in spaces, with our own message source                                         |                                                                             | `sessionController.resolveAgent`, agents' `steer`; an extended message source |
-| Schedules      | Only ties upstream's schedules to the space's current root session and shows them                                                          |                                                                             | schedule                                                                      |
+| Module         | Does                                                                                                                                       | Built so far, in `plugin/src/`                                                                             | Upstream it uses                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: the methods that read, and `Sync` without numbers                                             | The plugin's Remote methods; `sessionController` for speaking                 |
+| Records        | What the methods answer from, in memory and in dsh's storage; tells every change; drops a space whose session was deleted                  | `records/`: spaces and tasks                                                                               | `storageDomain`, `workspace/session-deleted`                                  |
+| Roster         | The SuperAgent, and built-in and custom Bots; registers each as one upstream preset, with the row for leading in it; builds its Agent Card | `roster/`: the SuperAgent and three Bots, without cards                                                    | `agentPresets.register`                                                       |
+| Leading        | Tells each agent, when it is created, whether it leads: instructions, tools, Team mode, what the space adds                                | `leading/`: all but what the space adds                                                                    | `agent/created`, `systemPrompt`, `tools.restrict`, `agentTeams`               |
+| Spaces         | The default Space and all others: workspaces, root sessions, members the person adds, a new session when the default Space's topic changes | `spaces/`: makes the default Space; any other is there once a session on a Bot's preset has its first turn | `workspaceRegistry`, `sessionController`, `subagents.startActivation`         |
+| Tasks          | Records work between cards as A2A tasks and moves them with upstream events                                                                | `tasks/`: work handed to a Bot, and the work of each lead                                                  | `agent/status`, `subagent/start` and `subagent/end`; the session's own events |
+| Decisions      | Turns questions and approvals into `Decision`s and passes your answer back, whichever interface you answer in                              | `decisions/`: shows them; the answer still goes through dsh's own interface                                | `user-questions/request`, `approval/request`, `userQuestions.answer`          |
+| Deliverables   | Copies a version on every `present` and builds the `Deliverable`                                                                           | `deliverables/`                                                                                            | The `deliverables/presented` session event                                    |
+| Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                    | `sign-in/`                                                                                                 | `connection:authentication`, `webServer`                                      |
+| Memory         | The three memories: into each agent's context; tools to remember and forget                                                                |                                                                                                            | `systemPrompt.context`, `tools.register`                                      |
+| Delivery       | `send_to_space`: messages between spaces and the SuperAgent in spaces, with our own message source                                         |                                                                                                            | `sessionController.resolveAgent`, agents' `steer`; an extended message source |
+| Schedules      | Only ties upstream's schedules to the space's current root session and shows them                                                          |                                                                                                            | schedule                                                                      |
 
 `index.ts` loads the parts that watch and serve: the roster, sign-in, the default Space and the protocol entry. From
 0.4.1-alpha.2 on, awaiting a plugin fails while a service it needs isn't there yet, so a part that only waits must not be
 reported as one that can't start; `settle()` tells the two apart.
 
-Files that presets name are loaded by dsh, so each is built as a file of its own. Today those are `agent-tools/` and Team
-mode. `leading/` replaces both, and `agent-tools/` goes.
+Files that presets name are loaded by dsh, so each is built as a file of its own. There is one, `leading/`. A tool of ours
+belongs to the module it is for.
 
 ## Where data lives
 
@@ -66,8 +64,8 @@ All business data stays in dsh; the host keeps none.
 
 1. **Create a space**: a workspace of dsh for this space alone, with its folders, or one empty folder of its own when it
    has none; in it a root session with the lead Bot's preset, Team mode on; the space recorded, a space change pushed.
-   No lead chosen means the General Bot. Built so far: one kind of space with a fixed lead and members. Every root
-   session on the preset `dsh-shell-space` is one from its first turn, is recorded then, and has Team mode on. The
+   No lead chosen means the General Bot. Built so far: every root session on a Bot's preset is a space from its first
+   turn, led by that Bot with all others as members, is recorded then, and has Team mode on. The
    default Space isn't created by anyone (built): once dsh has started, the plugin makes a workspace with an empty folder
    and a session on the SuperAgent's preset, unless they are there. Every root session on the preset
    `dsh-shell-superagent` is in it.
@@ -84,11 +82,11 @@ All business data stays in dsh; the host keeps none.
    itself, with upstream's subagent tool, each once, and sends them messages after that.
 5. **The SuperAgent hands work to a Bot**: with upstream's `subagent` tool it picks a Bot from the roster (or the one you
    named), names the work in your words, and writes the whole request, because a Bot doesn't see the space. The Bot runs as a
-   subagent under the default Space's root session, and the plugin opens a task when it hears `subagent/start`. You and
-   the SuperAgent can go on talking. When the subagent ends, for whatever reason, the task ends with it (completed, failed,
+   subagent under the default Space's root session, and the plugin opens a task when it hears `subagent/start`, titled with
+   the tool's `description`. You and the SuperAgent can go on talking. When the subagent ends, for whatever reason, the task ends with it (completed, failed,
    canceled or rejected), and upstream gives the SuperAgent the result, which starts its turn. A follow-up goes to the same
    Bot by message; that is a new run, and a new task that refers to the earlier one. When dsh stops while a Bot works, the
-   result is lost and the task fails (flow 10). Built so far with our own `dispatch_bot` and a message of ours.
+   result is lost and the task fails (flow 10). Built.
 6. **Across spaces**: the SuperAgent or a lead Bot uses `send_to_space`; the plugin opens the other root session if it
    isn't loaded (`sessionController.resolveAgent`) and posts into it, with a source naming the space and sender; the other
    lead's reply comes back the same way. Upstream has a tool that sends to any session, but it knows no spaces, would reach
@@ -150,8 +148,13 @@ runs, because the plugin already opens tasks by itself.
   asking you, for `present` and for starting members; in a subagent it gives only how to work for a lead. Upstream can
   register tools and instructions for one agent. The SuperAgent, leading the default Space, gets the roster's Bots to hand
   work to, without Team mode. The row chooses when dsh tells that the agent was created (`agent/created`), which is before its
-  first turn; a member's tools for leading are taken away then. Tried on 2027-01-02 with a scripted model. Built so far:
-  the lead of the one kind of space has a preset of its own, `dsh-shell-space`, which goes.
+  first turn; a member's tools for leading are taken away then. Built, but for what a space adds. Three things to know:
+  - A session can still change its preset until its first turn, and dsh doesn't tell that its agent was created again. So a
+    preset gives every agent what a lead has, and the row takes it from members, whose preset never changes.
+  - Upstream's tools for messages tell every agent, in required context, to report with `send_message`. Members don't have
+    it, so the row takes that away too: a member's last message is its report.
+  - Before, the lead of every space had a preset of its own, `dsh-shell-space`. dsh can't change the preset of a session that
+    has begun, so it stays registered, hidden from the picker, as the General Bot, and the spaces from then go on.
 - Our tools are only for who leads, the SuperAgent included; members use only upstream's.
 - A lead is told its members, both in the instructions and as the only presets its subagent tool takes. Upstream's
   notes on Team and on subagents don't reach our agents, whose instructions are the whole system prompt, so the lead's

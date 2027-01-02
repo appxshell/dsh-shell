@@ -18,22 +18,13 @@ import {
 import { TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, toJson } from "@bufbuild/protobuf";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
-import type { SubagentResult } from "@deepseek-ai/dsh-subagent";
+import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
+import type { SubagentRunEndInfo } from "@deepseek-ai/dsh-subagent";
 
 import type { BotId } from "../roster/bots.ts";
 
 /** Where a task's metadata holds its `TaskDetails`. */
 const DETAILS = "dsh.task";
-
-/** Says so inside dsh, from the agent's part of the plugin to the one that keeps the records. */
-export const HANDED_WORK = "dsh-shell/handed-work";
-
-declare module "@deepseek-ai/cordis" {
-  interface Events {
-    /** Work that was handed to a Bot has started or come to an end. */
-    [HANDED_WORK](task: Task): void;
-  }
-}
 
 /** What upstream's reasons to stop come to. The others, of which plugins can add more, all mean that it failed. */
 const END_STATES: Partial<Record<string, TaskState>> = {
@@ -45,24 +36,29 @@ const END_STATES: Partial<Record<string, TaskState>> = {
 const ENDED = new Set([TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELED, TaskState.REJECTED]);
 
 export interface Work {
+  /** A new one when there is none. */
+  id?: string;
   spaceId: string;
   /** Who does it. The SuperAgent itself when there is none. */
   bot?: BotId;
   /** In words the person understands. */
   title: string;
-  /** What was asked for. */
-  instructions: string;
 }
 
 /** The task of work that has just started. */
-export function open({ spaceId, bot, title, instructions }: Work): Task {
-  const task = create(TaskSchema, {
-    id: randomUUID(),
+export function open({ id = randomUUID(), spaceId, bot, title }: Work): Task {
+  return create(TaskSchema, {
+    id,
     contextId: spaceId,
     status: { state: TaskState.WORKING, timestamp: timestampNow() },
     metadata: { [DETAILS]: toJson(TaskDetailsSchema, create(TaskDetailsSchema, { title, botId: bot ?? "" })) },
   });
-  return { ...task, history: [message(task, Role.USER, [textPart(instructions)])] };
+}
+
+/** The same task once more was asked for in it, maybe going on from `earlier` tasks. */
+export function told(task: Task, text: string, earlier: string[] = []): Task {
+  const asked = { ...message(task, Role.USER, [textPart(text)]), referenceTaskIds: earlier };
+  return { ...task, history: [...task.history, asked] };
 }
 
 /** The same task while it waits for the person, and what for. */
@@ -81,11 +77,16 @@ export function produced(task: Task, artifact: Artifact): Task {
   return { ...task, artifacts: [...task.artifacts, artifact] };
 }
 
-/** The same task once its Bot has stopped, for whatever reason. */
-export function end(task: Task, { output, stopReason, diagnostic }: SubagentResult): Task {
-  const text = output.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
+/** The same task once its Bot has stopped, for whatever reason. `detail` is the account of it, when there is one. */
+export function end(task: Task, { stopReason, lastAssistantMessage = [] }: SubagentRunEndInfo, detail?: string): Task {
+  const text = lastAssistantMessage.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
   const artifact = create(ArtifactSchema, { artifactId: randomUUID(), parts: [textPart(text)] });
-  return stop({ ...task, artifacts: text.trim() === "" ? [] : [artifact] }, stopReason, diagnostic);
+  return stop({ ...task, artifacts: text.trim() === "" ? [] : [artifact] }, stopReason, detail);
+}
+
+/** What the model or dsh said when it broke off a turn. */
+export function whyItFailed(turn: TurnEndReason): string | undefined {
+  return turn.kind === "error" ? turn.error.message : undefined;
 }
 
 /** The same task once nobody works on it any more. `reason` is upstream's word for why, `detail` its account of it. */

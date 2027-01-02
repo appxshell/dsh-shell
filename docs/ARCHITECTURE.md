@@ -93,7 +93,7 @@ host/                 the host: `dsh-host`, a Rust library
   src/control/        the socket in the state folder, both ends
 cli/                  `dsh-shell`: the host on a computer without a screen, its commands and its systemd service
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
-  src/<module>/       protocol entry, records, roster, spaces, tasks, decisions, deliverables, agent tools, sign-in,
+  src/<module>/       protocol entry, records, roster, leading, spaces, tasks, decisions, deliverables, sign-in,
                       memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us

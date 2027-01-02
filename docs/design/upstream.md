@@ -87,6 +87,8 @@ Decided.
   so the card in dsh's own interface may stay until the tool call is over. (From source; not seen in a browser.)
 - Presets of ours use `complete` for the instructions, which drops every other section of the system prompt: the notes of
   MCP servers, on Team and on schedules too. Only context marked required still reaches the agent.
+- `subagent/start` and `subagent/end` don't say what the work is called, nor what went wrong in it. The name is the child
+  session's `subagent` projection, the error is in the last `turn/end` of its log.
 - That a member has ended is put to its lead before `subagent/end` is told, so a lead never looks idle in between.
 - dsh reads the names of a Remote method's parameters from its source, and can't from what Bun makes of a method with
   a decorator. The plugin applies upstream's `Remote` to its methods by hand (`plugin/src/protocol/`).
@@ -122,24 +124,24 @@ call was accepted and the session recorded it"; how a model behaves is still to 
 Everything the design relies on is there; nothing needs to be overturned. Three things go into the design: how the
 host signs in to dsh, how messages carried between spaces are attributed, and where a space's extra folders come from.
 
-| Capability (used for)                                         | Result                    | How                                                                                                                                                                     |
-| ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plugin serves methods (the host calls our plugin)           | Verified                  | The plugin declares upstream Remote methods, accepted by the published build; the host posts `/api/<namespace>/<method>`                                                |
-| The host signs in to dsh web                                  | Verified                  | dsh's launch token exchanged for a cookie (`GET /connect?token=…`); the token is new on every start and only printed; a plugin can also register its own authentication |
-| Registering Bot presets at run time (custom Bots, the roster) | Verified                  | `agentPresets.register`, a preset made of plugin rows (persona, tool allowlist, skills); memory only, re-registered by the plugin on start                              |
-| A root session with a chosen preset (a space and its lead)    | Verified                  | `session/create` with working folder and preset                                                                                                                         |
-| The plugin switches a space to Team mode                      | Verified                  | `agentTeams.setEnabled`                                                                                                                                                 |
-| The plugin dispatches a member for the lead Bot (you add one) | Verified                  | `subagents.startActivation` with the member's preset and name; it appears in the lead's tree, runs that preset, and the lead is told when it ends                       |
-| Posting into another root session (across spaces)             | Verified                  | `agents.get` or `resume`, then `followup` into its inbox; it starts a turn                                                                                              |
-| Seeing `present` (versioning deliverables)                    | Verified                  | The `deliverables/presented` session event, with an absolute path and the description; nothing is copied                                                                |
-| Adding to the system prompt (the three memories)              | From source; persona seen | `systemPrompt.section`                                                                                                                                                  |
-| The plugin's own storage (roster, memory, deliverable index)  | Verified                  | `ctx.storageDomain`, tables written to disk one record at a time; a domain's name has only small letters, digits and `_`                                                |
-| Reading sessions and following events (relayed to apps)       | Verified                  | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                         |
-| Decisions only from the SuperAgent or a lead Bot              | Verified for a lead       | The events `user-questions/request` and `approval/request`, which wait for the answer; that members are refused is from docs                                            |
-| Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                  |
-| Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`tests/space.rs`)                                                  |
-| Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                     |
-| Reading deliverable files                                     | From docs                 | workspace-files `read`, `readBytes`                                                                                                                                     |
+| Capability (used for)                                         | Result                    | How                                                                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plugin serves methods (the host calls our plugin)           | Verified                  | The plugin declares upstream Remote methods, accepted by the published build; the host posts `/api/<namespace>/<method>`                                                   |
+| The host signs in to dsh web                                  | Verified                  | dsh's launch token exchanged for a cookie (`GET /connect?token=…`); the token is new on every start and only printed; a plugin can also register its own authentication    |
+| Registering Bot presets at run time (custom Bots, the roster) | Verified                  | `agentPresets.register`, a preset made of plugin rows (persona, tool allowlist, skills); memory only, re-registered by the plugin on start                                 |
+| A root session with a chosen preset (a space and its lead)    | Verified                  | `session/create` with working folder and preset                                                                                                                            |
+| The plugin switches a space to Team mode                      | Verified                  | `agentTeams.setEnabled`                                                                                                                                                    |
+| The plugin dispatches a member for the lead Bot (you add one) | Verified                  | `subagents.startActivation` with the member's preset and name; it appears in the lead's tree, runs that preset, and the lead is told when it ends                          |
+| Posting into another root session (across spaces)             | Verified                  | `agents.get` or `resume`, then `followup` into its inbox; it starts a turn                                                                                                 |
+| Seeing `present` (versioning deliverables)                    | Verified                  | The `deliverables/presented` session event, with an absolute path and the description; nothing is copied                                                                   |
+| Adding to the system prompt (the three memories)              | From source; persona seen | `systemPrompt.section`                                                                                                                                                     |
+| The plugin's own storage (roster, memory, deliverable index)  | Verified                  | `ctx.storageDomain`, tables written to disk one record at a time; a domain's name has only small letters, digits and `_`, a record's key only letters, digits, `-` and `_` |
+| Reading sessions and following events (relayed to apps)       | Verified                  | The session methods (list, create, prompt, cancel, events) and streams such as `observeEvent` and `follow` over the `/api/remote.mux` WebSocket                            |
+| Decisions only from the SuperAgent or a lead Bot              | Verified for a lead       | The events `user-questions/request` and `approval/request`, which wait for the answer; that members are refused is from docs                                               |
+| Schedules on spaces                                           | From docs                 | A schedule targets an existing session, never a member                                                                                                                     |
+| Extra folders for a space                                     | Verified (0.4.0-alpha.3)  | A workspace with two folders: the lead and a member write in both, also after dsh has started again (`tests/space.rs`)                                                     |
+| Office previews (deliverables)                                | From docs                 | office-kit's render                                                                                                                                                        |
+| Reading deliverable files                                     | From docs                 | workspace-files `read`, `readBytes`                                                                                                                                        |
 
 What goes into the design:
 
@@ -148,8 +150,8 @@ What goes into the design:
   see [host.md](host.md#how-the-host-reaches-dsh). It registers with the service `connection:authentication`.
 - **Message source**: messages the plugin posts into another space can only be marked "user" today. Upstream message
   sources can be extended, so the plugin defines its own, naming the space and the sender, for lead Bots and the app to
-  tell them apart. Built for a Bot's result (2026-12-24): a source of our own, with the task in it, is kept in the
-  session log and read back after a restart.
+  tell them apart. Tried (2026-12-24): a source of our own, with the task in it, is kept in the session log and read back
+  after a restart.
 - **Extra folders**: a space's workspace holds them, and dsh grants them on every start and reload.
 
 Tried on 2026-12-26 with dsh 0.4.0-alpha.3 and a scripted model (`tests/space.rs`): a root session whose Team

@@ -1,81 +1,71 @@
 //! What M0 is about: a person asks the SuperAgent, it hands the work to a Bot, and the result comes back. In a real dsh
-//! with our plugin, thinking with upstream's scripted model.
+//! with our plugin, each agent on a script of its own.
 
 use crate::{
     lab::{Lab, Session, texts},
-    protocol::tasks,
+    protocol::{call, details, hand, say, state, tasks, text, until},
 };
-use dsh_protocol::{
-    a2a::{TaskState, part::Content},
-    dsh::TaskDetails,
-};
+use dsh_host::service;
+use dsh_protocol::a2a::{Role, Task, TaskState};
 use serde_json::{Value, json};
 
 const ASK: &str = "Will it rain in Tokyo on Friday?";
-const WORK: &str = r#"{"bot":"researcher","title":"Weather on Friday","instructions":"Find out whether it rains in Tokyo on Friday"}"#;
+const TITLE: &str = "Weather on Friday";
+const WORK: &str = "Find out whether it rains in Tokyo on Friday";
 
-/// The model hands the work to a Bot, then follows `then`. It answers whoever asks next, the SuperAgent or the Bot, so
-/// what follows has to be the same for both.
-async fn lab(then: &str) -> Lab {
-    let sequence = format!("tool_call_success,{then}");
-    let script = ["--sequence", &sequence, "--tool-name", "dispatch_bot"];
-    let answer = ["--success-text", "Rain from noon"];
-    Lab::new(&[&script[..], &["--tool-arguments", WORK], &answer].concat()).await
-}
-
-/// Goes on until the SuperAgent has heard how the work ended and has said what it says to that.
-async fn answered(session: &mut Session) -> Vec<Value> {
+/// Goes on until the SuperAgent has said `answer`.
+async fn answered(session: &mut Session, answer: &str) -> Vec<Value> {
     let mut events = Vec::new();
-    while !brought_back(&events) {
+    while !texts(&events, "assistant/message")
+        .iter()
+        .any(|said| said == answer)
+    {
         events.extend(session.turn().await);
     }
     events
 }
 
-/// Whether the message with the result is among them.
-fn brought_back(events: &[Value]) -> bool {
-    events
-        .iter()
-        .any(|event| event["data"]["source"]["kind"] == "dsh-shell-task")
-}
-
-fn text(content: Option<&Content>) -> &str {
-    match content {
-        Some(Content::Text(text)) => text,
-        other => panic!("{other:?}"),
-    }
+/// What the Bot was told in a task, and the tasks that this goes on from.
+fn told(task: &Task) -> (&str, &[String]) {
+    let [message] = task.history.as_slice() else {
+        panic!("{task:?}");
+    };
+    assert_eq!(message.role(), Role::User);
+    (text(&message.parts[0]), &message.reference_task_ids)
 }
 
 #[tokio::test]
-async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
-    let lab = lab("success").await;
+async fn one_ask_goes_to_a_bot_which_goes_on_when_asked_for_more() {
+    let more = json!({ "agent": "researcher-1", "message": "Find out about Saturday too" });
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the SuperAgent", "steps": [
+            { "answer": hand("researcher-1", TITLE, WORK) },
+            { "after": "Rain from noon", "answer": say("Take an umbrella") },
+            { "after": "And on Saturday?", "answer": call("send_message", more) },
+            { "after": "Sun all day", "answer": say("Leave it at home") },
+        ] },
+        // Nothing that only a lead has, and no task board.
+        { "who": "You are the Researcher", "tools": ["web_fetch", "web_search"], "steps": [
+            { "answer": say("Rain from noon") },
+            { "after": "about Saturday", "answer": say("Sun all day") },
+        ] },
+    ]))
+    .await;
     let (dsh, _events) = lab.hold().await;
     let mut space = lab.default_space(&dsh).await;
     space.say(&dsh, ASK).await;
-    let events = answered(&mut space).await;
+    let events = answered(&mut space, "Take an umbrella").await;
 
     let ended = tasks(&dsh).await;
-    let [task] = ended.as_slice() else {
+    let [first] = ended.as_slice() else {
         panic!("{ended:?}");
     };
-    assert_eq!(task.context_id, "default");
-    let details = serde_json::to_value(task.metadata.as_ref().unwrap()).unwrap();
-    let details: TaskDetails = serde_json::from_value(details["dsh.task"].clone()).unwrap();
-    assert_eq!(
-        (details.title.as_str(), details.bot_id.as_str()),
-        ("Weather on Friday", "researcher")
-    );
-
-    assert_eq!(task.status.as_ref().unwrap().state(), TaskState::Completed);
-    let [artifact] = task.artifacts.as_slice() else {
-        panic!("{task:?}");
-    };
-    assert_eq!(text(artifact.parts[0].content.as_ref()), "Rain from noon");
-    assert_eq!(
-        texts(&events, "assistant/message").last().unwrap(),
-        "Rain from noon",
-        "the person hears it from the SuperAgent"
-    );
+    assert_eq!(first.context_id, "default");
+    assert_eq!(details(first).title, TITLE);
+    assert_eq!(details(first).bot_id, "researcher");
+    assert_eq!(state(first), TaskState::Completed);
+    assert_eq!(told(first), (WORK, &[][..]));
+    assert_eq!(text(&first.artifacts[0].parts[0]), "Rain from noon");
 
     // The Bot worked on its own, on what it was told and nothing else.
     let child = events
@@ -84,51 +74,75 @@ async fn one_ask_goes_to_a_bot_and_its_result_comes_back() {
         .unwrap();
     let child = child["data"]["childId"].as_str().unwrap();
     let bot = Session::follow_bot(&dsh, &space.id, child).await;
-    let preset = bot
-        .history
-        .iter()
-        .find(|event| event["type"] == "agent-preset/selected")
-        .unwrap();
-    assert_eq!(preset["data"]["agentPreset"], "dsh-shell-bot-researcher");
-    let told: Vec<_> = bot
-        .history
-        .iter()
-        .filter(|event| event["type"] == "user/message")
-        .map(Value::to_string)
-        .collect();
-    assert!(told[0].contains("Find out whether it rains"), "{told:?}");
-    assert!(!told.concat().contains(ASK), "{told:?}");
+    let history = Value::from(bot.history).to_string();
+    assert!(history.contains("dsh-shell-bot-researcher") && history.contains(WORK));
+    assert!(!history.contains(ASK), "{history}");
     dsh.stop().await;
 
-    // The Space keeps the task when dsh starts again, and goes on.
+    // The Space keeps the task when dsh starts again, and the same Bot takes more of the same work.
     let (dsh, _events) = lab.hold().await;
     let mut space = Session::follow(&dsh, &space.id).await;
-    assert!(brought_back(&space.history));
     assert_eq!(tasks(&dsh).await, ended);
-    space.say(&dsh, "Thanks").await;
-    space.turn().await;
+    space.say(&dsh, "And on Saturday?").await;
+    answered(&mut space, "Leave it at home").await;
+    let both = tasks(&dsh).await;
+    let [second, same] = both.as_slice() else {
+        panic!("{both:?}");
+    };
+    assert_eq!(same, first);
+    assert_eq!(details(second), details(first));
+    assert_eq!(
+        told(second),
+        ("Find out about Saturday too", &[first.id.clone()][..])
+    );
+    assert_eq!(text(&second.artifacts[0].parts[0]), "Sun all day");
     dsh.stop().await;
 }
 
 #[tokio::test]
 async fn a_bot_that_fails_is_told_as_a_failure() {
-    // The Bot and the SuperAgent's own next step fail alike; what brings the result still gets an answer.
-    let lab = lab("invalid_request,invalid_request,success").await;
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the SuperAgent", "steps": [
+            { "answer": hand("researcher-1", TITLE, WORK) },
+            { "after": "failed before it finished", "answer": say("The Researcher couldn't find out") },
+        ] },
+        { "who": "You are the Researcher", "steps": [{ "answer": { "sequence": ["invalid_request"] } }] },
+    ]))
+    .await;
     let (dsh, _events) = lab.hold().await;
     let mut space = lab.default_space(&dsh).await;
     space.say(&dsh, ASK).await;
-    let events = answered(&mut space).await;
+    answered(&mut space, "The Researcher couldn't find out").await;
 
     let task = tasks(&dsh).await.remove(0);
-    let status = task.status.unwrap();
-    assert_eq!(status.state(), TaskState::Failed);
-    let reason = &status.message.unwrap().parts[0];
-    assert!(text(reason.content.as_ref()).contains("400"), "{reason:?}");
-    assert!(task.artifacts.is_empty());
-    assert_eq!(
-        texts(&events, "assistant/message").last().unwrap(),
-        "Rain from noon"
+    assert_eq!(state(&task), TaskState::Failed);
+    let reason = task.status.unwrap().message.unwrap();
+    assert!(
+        text(&reason.parts[0]).contains("invalid request"),
+        "{reason:?}"
     );
+    assert!(task.artifacts.is_empty());
+    dsh.stop().await;
+}
+
+#[tokio::test]
+async fn work_that_is_called_off_is_canceled() {
+    let stop = json!({ "agent": "researcher-1" });
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the SuperAgent", "steps": [
+            { "answer": hand("researcher-1", TITLE, WORK) },
+            { "after": "Never mind", "answer": call("interrupt_agent", stop) },
+        ] },
+        { "who": "You are the Researcher", "steps": [{ "answer": { "sequence": ["stall"] } }] },
+    ]))
+    .await;
+    let (dsh, _events) = lab.hold().await;
+    let mut frames = service::sync(&dsh).await.unwrap();
+    let space = lab.default_space(&dsh).await;
+    space.say(&dsh, ASK).await;
+    until(&mut frames, TITLE, TaskState::Working).await;
+    space.say(&dsh, "Never mind").await;
+    until(&mut frames, TITLE, TaskState::Canceled).await;
     dsh.stop().await;
 }
 

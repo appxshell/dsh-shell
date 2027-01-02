@@ -7,7 +7,7 @@ import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 
 import type { Records } from "../records/index.ts";
 import type { BotId } from "../roster/bots.ts";
-import { hasEnded, interrupted, open, produced, stop, waiting, working } from "./index.ts";
+import { hasEnded, interrupted, open, produced, stop, told, waiting, whyItFailed, working } from "./index.ts";
 
 /** A title is one line on a card. */
 const TITLE_LENGTH = 80;
@@ -90,7 +90,7 @@ export class LeadWork {
   #task(): Task {
     const current = this.#current();
     if (current !== undefined) return current;
-    const task = open({ spaceId: this.#spaceId, bot: this.#bot, title: title(this.asked), instructions: this.asked });
+    const task = told(open({ spaceId: this.#spaceId, bot: this.#bot, title: title(this.asked) }), this.asked);
     this.#id = task.id;
     this.#records.saveTask(task);
     return task;
@@ -100,7 +100,7 @@ export class LeadWork {
 function ended(task: Task, turn: TurnEndReason): Task {
   // Upstream says "aborted" both when the person stopped the lead and when dsh itself stops.
   if (turn.kind === "aborted" && turn.reason.kind === "disposed") return interrupted(task);
-  return stop(task, turn.kind, turn.kind === "error" ? turn.error.message : undefined);
+  return stop(task, turn.kind, whyItFailed(turn));
 }
 
 function title(asked: string): string {

@@ -168,7 +168,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 ## What a task is
 
 - **Handed to a Bot**: what the SuperAgent gives to a Bot, from the moment it does until the Bot stops. Its title is the
-  one the SuperAgent gave it.
+  one the SuperAgent gave it, and its history what the Bot was told. When the same Bot is told more after it has stopped,
+  that is another task with the same title, whose messages have the earlier one in `referenceTaskIds`.
 - **The lead's own**: what you asked for, once it takes more than an answer. It opens when the lead of a space puts a
   member to work, and when any lead, the SuperAgent included, raises a decision or hands something over. It ends when the
   lead has nothing more to do, no member works and nothing waits for you. Its title is the first line of what you said
