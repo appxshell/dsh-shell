@@ -4,7 +4,8 @@ The messages between the apps and the host, carried over link. What the protocol
 decisions and deliverables and to follow their changes, is in [reference/protocol.md](../reference/protocol.md); this page
 has the principles, and the draft of the rest. A method moves there when it is implemented. That the protocol follows
 A2A v1.0 (the official `a2a.proto`, package `lf.a2a.v1`), and that the plugin implements most of it, are decided; the
-rest is proposed.
+rest is proposed. What comes first (decided 2027-01-02, [plan](plan.md#m0)): `SendMessage` and `ListSpaceTimeline`, then
+answering decisions, then `OpenFile`.
 
 ## Principles
 
@@ -46,19 +47,19 @@ What `Space`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
 
 ## Methods still to come
 
-| Method                                                    | From                          | Does                                                                    | Used by           |
-| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- | ----------------- |
-| `SendMessage`                                             | A2A                           | Speak in a space; with a `task_id`, answer that task's decision         | Space, task card  |
-| `CancelTask`                                              | A2A                           | Stop a task                                                             | Space             |
-| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                | Task details      |
-| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                              | Bot roster        |
-| `ListSpaceTimeline`                                       | spaces                        | Timeline pages                                                          | Space             |
-| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders | Space             |
-| `OpenFile`, `RenderPreview`                               | deliverables                  | Downloads, Office previews                                              | Deliverables      |
-| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                | Settings          |
-| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                               | Tasks (Scheduled) |
-| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                    | Bot roster        |
-| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                    | Settings          |
+| Method                                                    | From                          | Does                                                                                                              | Used by           |
+| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `SendMessage`                                             | A2A                           | Speak in a space; with a `task_id`, answer that task's decision. A message with the same `message_id` counts once | Space, task card  |
+| `CancelTask`                                              | A2A                           | Stop a task                                                                                                       | Space             |
+| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                                                          | Task details      |
+| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                                                                        | Bot roster        |
+| `ListSpaceTimeline`                                       | spaces                        | Timeline pages                                                                                                    | Space             |
+| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders                                           | Space             |
+| `OpenFile`, `RenderPreview`                               | deliverables                  | Downloads, Office previews                                                                                        | Deliverables      |
+| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                                                          | Settings          |
+| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                                                                         | Tasks (Scheduled) |
+| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                                                              | Bot roster        |
+| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                                                              | Settings          |
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -67,8 +68,8 @@ too.
 ## Events
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
-that changes, whole; a device that lost the stream reads the lists again. To come: messages, memory, schedules and
-host status in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
+that changes, whole; a device that lost the stream reads the lists again. To come: messages, memory, schedules,
+host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
 ## Decisions
@@ -76,6 +77,11 @@ it has been away too long, it still reads everything once and then follows the s
 - When the SuperAgent or a lead Bot raises one, its task enters `INPUT_REQUIRED` (built), or `AUTH_REQUIRED` for
   signing in to or authorising an account.
 - Answering is a message to that task; the task returns to `WORKING`. When the task ends, the decision is withdrawn.
+- A question stays open after the agent has stopped waiting for it
+  ([two minutes](plugin.md#key-flows), decided 2027-01-02): the task stays `INPUT_REQUIRED` until you answer, whatever the
+  agent does meanwhile.
+- An approval has two answers, allow this once and refuse, as upstream does. Being asked less is a change of the space's
+  permission tier.
 - Needs you on the tasks page is `ListTasks` filtered by these two states; notifications fire on them too.
 
 ## Deliverables
@@ -113,6 +119,7 @@ repeated string deliverable_ids = 5;
 
 // To be added to SyncFrame
 int64 seq = 4;
+string space_gone = 8;     // a space's id
 MemoryChanged memory = 5;
 ScheduleChanged schedule = 6;
 HostStatus host = 7;

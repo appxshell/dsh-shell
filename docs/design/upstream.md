@@ -4,7 +4,8 @@ What dsh already provides, what the plugin adds, and what was checked against a 
 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) at 0.3.0-rc.4 (master on
 2026-12-17), and again at 0.4.0-alpha.3 and at 0.4.0-rc.1, which has the same code (2026-12-26): team, subagent,
 presets, schedule, approval and sandbox. At 0.4.1-alpha.1 (2026-12-31) only what the plugin and the host use was
-checked, by their tests. Most of the domain model sits directly on upstream; three places are ours to add.
+checked, by their tests. At 0.4.1-alpha.2 (2027-01-02) the changes since 0.4.0-rc.1 were read and what the plugin is to use
+next was tried. Most of the domain model sits directly on upstream; three places are ours to add.
 
 ## What maps directly
 
@@ -69,13 +70,23 @@ Decided.
 - dsh searches the text of all sessions, Chinese included (0.4): `ctx.sessionSearch` for the plugin,
   `session/searchStream` for a client. Upstream's own search tools for agents see one workspace only, which for a space
   is the space. (From source.)
-- A plugin can delete a session for good, with the sessions of its subagents (0.4, from docs); there is no Remote method
-  for it.
+- A session can be deleted for good, with the sessions of its subagents: by a plugin (0.4), and since 0.4.1 by a person in
+  dsh's own interface, through a Remote method. Plugins hear `workspace/session-deleted`, and the session's schedules go with
+  it. (From source.)
 - dsh says when an agent starts and stops waiting for an approval or an answer: `agent/paused` and `agent/resumed`
   (0.4, from source).
 - A new session starts in upstream's Agent Mode (0.4.1): the model has one tool, `run_code`, and calls the others from
   the program it writes. Our presets bring `dsh-tool-registry-native`, with which the model calls each tool itself, so
   Spaces and Bots don't change.
+- Web search uses DeepSeek's own search by default (0.4.1). It is billed for each search, 5 CNY for 1,000, apart from the
+  model's tokens. The Researcher and the General Bot search, so setting up dsh has to say so. (From docs.)
+- An answerer of questions or approvals passes the request on with `next()`. In dsh web that waits for as long as the
+  request is open, and fails when dsh stops. An answerer that has answered itself still has to catch that failure, or dsh
+  reports a fatal error as it stops. (Tried 2027-01-02.)
+- When our answer to a timed question comes first, dsh withdraws the question from the others. For an approval it doesn't,
+  so the card in dsh's own interface may stay until the tool call is over. (From source; not seen in a browser.)
+- Presets of ours use `complete` for the instructions, which drops every other section of the system prompt: the notes of
+  MCP servers, on Team and on schedules too. Only context marked required still reaches the agent.
 - That a member has ended is put to its lead before `subagent/end` is told, so a lead never looks idle in between.
 - dsh reads the names of a Remote method's parameters from its source, and can't from what Bun makes of a method with
   a decorator. The plugin applies upstream's `Remote` to its methods by hand (`plugin/src/protocol/`).
@@ -146,6 +157,24 @@ mode goes on right before its first turn has the task board in that turn; the le
 preset and name, gives them entries of the board and marks them done, and all of that can be followed from outside in
 the root session's log (`team/task`); a member that has finished, or failed, is told to the lead, and one that has
 finished takes more work by message, also after dsh has started again.
+
+Tried on 2027-01-02 with dsh 0.4.1-alpha.2, a probe plugin and a scripted model, on Linux. The probe isn't in the
+repository; each of these gets its test with the code that uses it.
+
+| Capability (used for)                                                     | Result                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One preset that leads in a root session and works in a subagent (leading) | Right instructions and tools in both, from the first turn; also when the preset is picked in an empty session                                                                 |
+| Upstream's `subagent` from a root session (the SuperAgent hands out work) | `subagent/start` and `subagent/end` carry the run, the parent, how it ended and the result; the one who asked is told; a later message starts the same Bot again as a new run |
+| An MCP server and a skill folder on one space's agents                    | The lead and its member had them, an agent in another space didn't                                                                                                            |
+| Memory as required context                                                | Reaches the model beside `complete` instructions, and is sent again after it has changed                                                                                      |
+| Speaking from the plugin                                                  | `sessionController.prompt`; the same request id twice is one message, also after dsh has started again                                                                        |
+| Posting into another space                                                | Into a session that was loaded and into one that wasn't, with a source of our own                                                                                             |
+| Answering from the plugin                                                 | A question and an approval, before anyone else did                                                                                                                            |
+| A question that nobody answers in time                                    | The agent goes on; the answer reaches it later, also after dsh has started again                                                                                              |
+| A schedule made by the plugin and moved to another space                  | Fires there                                                                                                                                                                   |
+
+With the same dsh, the end-to-end tests in `tests/` pass. Two of the plugin's own 28 don't, both because of how 0.4.1-alpha.2
+waits for a plugin to load ([plugin.md](plugin.md#modules)).
 
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
 whether a lead Bot hands over what a member made, and how Office previews look. A fake model server can
