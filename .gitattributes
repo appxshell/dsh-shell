@@ -1,0 +1,2 @@
+# Formatting, the plugin's text and the fixtures compare bytes, on Windows too.
+* text=auto eol=lf
