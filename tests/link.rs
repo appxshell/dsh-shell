@@ -1,8 +1,9 @@
 //! What a paired device gets from the host over link: the protocol's paths, and what it hears when something is wrong.
 
 use crate::{
+    decisions::{decisions, reply},
     lab::{Lab, PATIENCE, stands},
-    protocol::{details, hand, say, state},
+    protocol::{call, details, hand, say, state, until},
 };
 use dsh_host::{Host, service::Status};
 use dsh_protocol::{
@@ -224,6 +225,46 @@ async fn a_device_speaks_in_a_space_and_hears_the_answer() {
         phone.get(&earlier).await,
         json!({ "messages": [here["messages"][0]] })
     );
+    host.stop().await;
+}
+
+#[tokio::test]
+async fn a_device_decides_and_the_others_see_it() {
+    let question = json!({ "questions": [{
+        "id": "day", "question": "Which day?", "options": [{ "label": "Saturday" }, { "label": "Monday" }],
+    }] });
+    let lab = Lab::with_scripts(&json!([{ "who": "You are the SuperAgent", "steps": [
+        { "answer": call("ask_user_question", question) },
+        { "after": "Saturday", "answer": say("Saturday it is") },
+    ] }]))
+    .await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+    let mut here = host.sync().await.unwrap();
+    let message = json!({
+        "messageId": "ask", "contextId": "default", "role": "ROLE_USER", "parts": [{ "text": "Open the shop" }],
+    });
+    let request = json!({ "message": message });
+    host.call("SendMessage", request).await.unwrap();
+    until(&mut here, "Open the shop", TaskState::InputRequired).await;
+
+    let waiting = phone.get("/tasks?status=TASK_STATE_INPUT_REQUIRED").await;
+    let waiting: ListTasksResponse = serde_json::from_value(waiting).unwrap();
+    let task = &waiting.tasks[0];
+    let (asked, words) = &decisions(task)[0];
+    assert_eq!(words, "Which day?");
+    let answer = json!({ "decisionId": asked.id, "selected": ["Saturday"] });
+    let body = reply(task, &[(answer, "")]).to_string();
+    let first = phone
+        .send_body(Method::POST, "/message:send", body.clone())
+        .await;
+    assert_eq!(first.status(), StatusCode::OK);
+    until(&mut here, "Open the shop", TaskState::Completed).await;
+
+    let second = phone.send_body(Method::POST, "/message:send", body).await;
+    assert_eq!(second.status(), StatusCode::CONFLICT);
+    assert_eq!(whole(second).await["error"]["name"], "dshNotWaitingError");
     host.stop().await;
 }
 

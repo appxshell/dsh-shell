@@ -1,27 +1,26 @@
 # DSH protocol
 
-`v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes and
-speaks in a space; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+`v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space and
+answers what waits for the person; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
 
 For whatever shows a person their spaces, what is said and the tasks in them, what waits for their decision and what was
-handed to them, and lets them speak there: the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
+handed to them, and lets them speak there and decide: the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, questions, files, versions, live updates, subscribe, events.
+Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, versions, live updates, subscribe, events.
 
 ## When not to use
 
-| Need                                            | Use instead                                                                         |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Answer a decision                               | dsh's own web interface, until `SendMessage` [can](../design/protocol.md#decisions) |
-| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there                   |
-| Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only          |
-| Show how an answer came about                   | Nothing: reasoning, tools and what agents tell each other stay out, on purpose      |
-| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                     |
+| Need                                            | Use instead                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there              |
+| Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only     |
+| Show how an answer came about                   | Nothing: reasoning, tools and what agents tell each other stay out, on purpose |
+| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                |
 
 ## API
 
@@ -32,7 +31,7 @@ Search terms: A2A, chat, send a message, history, typing, streaming, tasks, need
 | `ListSpaces`        | `ListSpacesRequest`        | `ListSpacesResponse`               | Every space: the default one, then the others, the newest first                                                                                                                                  |
 | `ListTasks`         | A2A's `ListTasksRequest`   | A2A's `ListTasksResponse`          | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts` |
 | `ListSpaceTimeline` | `ListSpaceTimelineRequest` | `ListSpaceTimelineResponse`        | What was said in a space, in the order it was said: the latest page, or with `pageToken` the one before. Pages hold 50 unless `pageSize` says otherwise, 100 at most                             |
-| `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person. The answer to it comes with `Sync`                                                                                          |
+| `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person, whose answer comes with `Sync`. With a `taskId`, [answers](#answering-a-decision) what that task waits for                  |
 | `GetTask`           | A2A's `GetTaskRequest`     | A2A's `Task`                       | One task, with its artifacts                                                                                                                                                                     |
 | `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                            |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                              |
@@ -41,38 +40,40 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 
 ### Messages
 
-| Name          | Where                                                                                       | Description                                                                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Space`       | `ListSpaces`, `Sync`                                                                        | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads |
-| `TaskDetails` | `Task.metadata["dsh.task"]`                                                                 | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                            |
-| `Decision`    | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits | `kind` is a question or an approval; the part's `text` is the question, or why the action is needed. `options` and `multiple` belong to a question, `tool` to an approval  |
-| `Deliverable` | `Artifact.metadata["dsh.deliverable"]`                                                      | `spaceId`, `taskId`, `version` from 1, `deliveredAt`. Every version has the same `artifactId`                                                                              |
-| `Participant` | `Message.metadata["dsh.participant"]`                                                       | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                        |
-| `Activity`    | `Sync`                                                                                      | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                   |
-| `SyncFrame`   | `Sync`                                                                                      | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`) and `activity`                                                 |
-| `Versions`    | `Sync`                                                                                      | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                 |
+| Name          | Where                                                                                       | Description                                                                                                                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Space`       | `ListSpaces`, `Sync`                                                                        | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads                                                                                                                                                        |
+| `TaskDetails` | `Task.metadata["dsh.task"]`                                                                 | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                   |
+| `Decision`    | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
+| `Answer`      | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                              |
+| `Deliverable` | `Artifact.metadata["dsh.deliverable"]`                                                      | `spaceId`, `taskId`, `version` from 1, `deliveredAt`. Every version has the same `artifactId`                                                                                                                                                                                                                                     |
+| `Participant` | `Message.metadata["dsh.participant"]`                                                       | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                               |
+| `Activity`    | `Sync`                                                                                      | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                                                                                                                                                                          |
+| `SyncFrame`   | `Sync`                                                                                      | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`) and `activity`                                                                                                                                                                                                        |
+| `Versions`    | `Sync`                                                                                      | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                        |
 
 A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` and a `filename`.
 
 ### Task states
 
-| State                       | When                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------- |
-| `TASK_STATE_WORKING`        | From its start, and again once every decision is answered                                     |
-| `TASK_STATE_INPUT_REQUIRED` | While it waits for a decision. All that wait are in the status message, one part each         |
-| `TASK_STATE_COMPLETED`      | The lead, or the Bot it was handed to, came to an end                                         |
-| `TASK_STATE_FAILED`         | It broke off, and the status message says why. A task under way when dsh stops ends like this |
-| `TASK_STATE_CANCELED`       | Someone stopped it                                                                            |
-| `TASK_STATE_REJECTED`       | The Bot it was handed to can't take it                                                        |
+| State                       | When                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TASK_STATE_WORKING`        | From its start, and again once every decision is answered                                                                                  |
+| `TASK_STATE_INPUT_REQUIRED` | While it waits for a decision, also when its lead goes on meanwhile. All that wait are in the status message, one part each                |
+| `TASK_STATE_COMPLETED`      | The lead, or the Bot it was handed to, came to an end                                                                                      |
+| `TASK_STATE_FAILED`         | It broke off, and the status message says why. A task under way when dsh stops ends like this, unless it waits for an answer to a question |
+| `TASK_STATE_CANCELED`       | Someone stopped it                                                                                                                         |
+| `TASK_STATE_REJECTED`       | The Bot it was handed to can't take it                                                                                                     |
 
 ### Errors
 
-| Name                           | When                                                                                   | Over link |
-| ------------------------------ | -------------------------------------------------------------------------------------- | --------- |
-| `InvalidParamsError`           | The request isn't the message that the method takes, or names a space that isn't there | 400       |
-| `TaskNotFoundError`            | `GetTask` for a task that isn't there                                                  | 404       |
-| `ContentTypeNotSupportedError` | `SendMessage` with a part that isn't text                                              | 400       |
-| `UnsupportedOperationError`    | `SendMessage` with a `taskId`, which is to answer a decision                           | 400       |
+| Name                           | When                                                                                                                       | Over link |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `InvalidParamsError`           | The request isn't the message that the method takes, or names a space that isn't there                                     | 400       |
+| `TaskNotFoundError`            | `GetTask` or `SendMessage` for a task that isn't there                                                                     | 404       |
+| `ContentTypeNotSupportedError` | `SendMessage` to a space with a part that isn't text                                                                       | 400       |
+| `UnsupportedOperationError`    | `SendMessage` with a `taskId` and a part that is no `Answer`                                                               | 400       |
+| `dshNotWaitingError`           | `SendMessage` with an answer to what doesn't wait for one any more: it was answered already, maybe elsewhere, or withdrawn | 409       |
 
 Over link, the host adds its own:
 
@@ -142,7 +143,12 @@ A task among the answers:
         {
           "text": "Which of the two dates suits you?",
           "metadata": {
-            "dsh.decision": { "kind": "KIND_QUESTION", "options": [{ "label": "Friday" }, { "label": "Saturday" }] }
+            "dsh.decision": {
+              "id": "session-1/call-1/day",
+              "requestId": "session-1/call-1",
+              "kind": "KIND_QUESTION",
+              "options": [{ "label": "Friday" }, { "label": "Saturday" }]
+            }
           }
         }
       ]
@@ -150,6 +156,26 @@ A task among the answers:
     "timestamp": "2026-12-23T02:28:21Z"
   },
   "metadata": { "dsh.task": { "title": "Trip to Kyoto", "botId": "researcher" } }
+}
+```
+
+Answering it:
+
+```http
+POST /message:send
+
+{
+  "message": {
+    "messageId": "5a0e6c0e-3c55-4c0b-8d5e-6a8f2b7c9d10",
+    "taskId": "task-1",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "",
+        "metadata": { "dsh.answer": { "decisionId": "session-1/call-1/day", "selected": ["Saturday"] } }
+      }
+    ]
+  }
 }
 ```
 
@@ -217,6 +243,21 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 - **The default Space** goes on in the latest of its sessions in dsh that isn't archived. Its timeline has what was said in
   that one; earlier ones are in dsh's own interface.
 
+## Answering a decision
+
+- **Asked at once, answered at once**: one message answers all decisions with the same `requestId`, a part each. A question
+  that it leaves out, or answers with nothing, is skipped: the lead is told to go on without it and not to ask again.
+- **A question** takes any of its `options` when it is `multiple`, with the person's own words beside them or not.
+  Otherwise it takes one option or their own words.
+- **An approval** allows its action this once, or refuses it. It takes no words.
+- **The first answer counts**, from any device or from dsh's own interface, and the task changes for everyone. Whoever
+  comes second gets `dshNotWaitingError`, and so does whoever sends an answer again because nothing came back: either way
+  there is nothing left to do.
+- **A question outlives its wait**: its lead goes on after two minutes, the task stays `TASK_STATE_INPUT_REQUIRED`, and
+  the answer still reaches the lead, also after dsh has started again. When dsh stopped before the lead went on, the
+  questions with their answers reach it as a message of the person's, in the space's timeline like any other. An
+  approval holds its action for as long as it takes, and is withdrawn when dsh stops.
+
 ## What a task is
 
 - **Handed to a Bot**: what the SuperAgent gives to a Bot, from the moment it does until the Bot stops. Its title is the
@@ -234,6 +275,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   with the request as the argument `request`. `Sync` is a stream of the same service.
 - What they answer from is in `plugin/src/records/`: spaces and tasks as proto JSON in dsh's storage. A change is told
   after it is written, so nobody hears of something that the next start of dsh won't know.
+- What the person decides goes through `plugin/src/decisions/`. While dsh waits, it is our answer to dsh's own request, which
+  dsh's interface can answer too; a question that isn't waited for any more is answered with upstream's `userQuestions`.
 - What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
   in the log.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.

@@ -8,9 +8,11 @@ import {
   GetTaskRequestSchema,
   ListTasksRequestSchema,
   ListTasksResponseSchema,
+  type Message,
   Role,
   SendMessageRequestSchema,
   SendMessageResponseSchema,
+  type Task,
   TaskSchema,
 } from "@appxshell/dsh-protocol/a2a";
 import {
@@ -29,6 +31,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 
+import { Decisions, inject as DECIDES } from "../decisions/index.ts";
 import { latest } from "../deliverables/index.ts";
 import { Records } from "../records/index.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
@@ -43,6 +46,8 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
     InvalidParamsError: object;
     TaskNotFoundError: object;
     UnsupportedOperationError: object;
+    /** Our own. */
+    dshNotWaitingError: object;
   }
 }
 
@@ -50,26 +55,34 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 const SERVICE = "dshShell";
 
 export const name = "dsh-shell:protocol";
-export const inject = [...new Set([...FOLLOWS, ...SPEAKS, "storageDomain"])];
+export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, "storageDomain"])];
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const storage: DomainFacility = ctx.storageDomain;
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
-  follow(ctx, records);
-  await ctx.use(Protocol, { records, timeline: new Timeline(ctx, records) });
+  const decisions = new Decisions(ctx, follow(ctx, records));
+  await ctx.use(Protocol, { records, decisions, timeline: new Timeline(ctx, records) });
   return () => records.close();
 }
 
 const METHODS = ["GetTask", "ListDeliverables", "ListSpaces", "ListSpaceTimeline", "ListTasks", "SendMessage"] as const;
 
+interface Parts {
+  records: Records;
+  decisions: Decisions;
+  timeline: Timeline;
+}
+
 class Protocol extends TypertRemoteService {
   // dsh calls methods on a stand-in for this object, which has no way to a `#private` field.
   private readonly records: Records;
+  private readonly decisions: Decisions;
   private readonly timeline: Timeline;
 
-  constructor(ctx: Context, { records, timeline }: { records: Records; timeline: Timeline }) {
+  constructor(ctx: Context, { records, decisions, timeline }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
+    this.decisions = decisions;
     this.timeline = timeline;
     for (const method of METHODS) offer(this, method, {});
     offer(this, "Sync", { mode: "stream" });
@@ -86,9 +99,7 @@ class Protocol extends TypertRemoteService {
 
   GetTask(request: JsonValue): JsonValue {
     const { id, historyLength } = parse(GetTaskRequestSchema, request);
-    const task = this.records.task(id);
-    if (task === undefined) throw new RemoteError("TaskNotFoundError", `There is no task "${id}"`, {});
-    return toJson(TaskSchema, shorten(task, historyLength));
+    return toJson(TaskSchema, shorten(this.task(id), historyLength));
   }
 
   ListDeliverables(request: JsonValue): JsonValue {
@@ -112,10 +123,13 @@ class Protocol extends TypertRemoteService {
     if (message === undefined || message.messageId === "" || message.role !== Role.USER) {
       throw new RemoteError("InvalidParamsError", "It takes a message of the person's, with an id", {});
     }
+    if (message.taskId === "") await this.say(message);
+    else await this.reply(message);
+    return toJson(SendMessageResponseSchema, create(SendMessageResponseSchema));
+  }
+
+  private async say(message: Message): Promise<void> {
     const space = this.space(message.contextId);
-    if (message.taskId !== "") {
-      throw new RemoteError("UnsupportedOperationError", "A task's decision can't be answered here yet", {});
-    }
     const texts = message.parts.map(({ content }) => {
       if (content.case === "text") return content.value;
       throw new RemoteError("ContentTypeNotSupportedError", "A message can only have text so far", {});
@@ -123,7 +137,15 @@ class Protocol extends TypertRemoteService {
     const text = texts.join("\n\n");
     if (text.trim() === "") throw new RemoteError("InvalidParamsError", "The message says nothing", {});
     await this.timeline.say(space, message.messageId, text);
-    return toJson(SendMessageResponseSchema, create(SendMessageResponseSchema));
+  }
+
+  private async reply({ taskId, contextId, parts }: Message): Promise<void> {
+    const task = this.task(taskId);
+    // A2A lets a message to a task leave out where the task is.
+    if (contextId !== "" && contextId !== task.contextId) {
+      throw new RemoteError("InvalidParamsError", "The task is in another space", {});
+    }
+    await this.decisions.reply(task, parts);
   }
 
   async *Sync(signal: AbortSignal): AsyncIterable<JsonValue> {
@@ -135,6 +157,12 @@ class Protocol extends TypertRemoteService {
     yield toJson(SyncFrameSchema, create(SyncFrameSchema, { payload: { case: "versions", value: versions } }));
     for (const frame of now) yield toJson(SyncFrameSchema, frame);
     for await (const [frame] of changes) yield toJson(SyncFrameSchema, frame);
+  }
+
+  private task(id: string): Task {
+    const task = this.records.task(id);
+    if (task === undefined) throw new RemoteError("TaskNotFoundError", `There is no task "${id}"`, {});
+    return task;
   }
 
   private space(id: string): Space {

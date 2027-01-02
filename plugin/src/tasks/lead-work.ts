@@ -5,6 +5,7 @@
 import type { Artifact, Part, Task } from "@appxshell/dsh-protocol/a2a";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 
+import { decisionIn, waitingIn } from "../decisions/parts.ts";
 import type { Records } from "../records/index.ts";
 import type { BotId } from "../roster/bots.ts";
 import { hasEnded, interrupted, open, produced, stop, told, waiting, whyItFailed, working } from "./index.ts";
@@ -22,16 +23,16 @@ export class LeadWork {
   readonly #spaceId: string;
   readonly #bot: BotId | undefined;
   readonly #isIdle: () => boolean;
-  readonly #open = new Map<symbol, Part[]>();
   #busy = 0;
   #id: string | undefined;
 
-  /** `bot` is the lead, none when it is the SuperAgent. */
-  constructor(records: Records, spaceId: string, bot: BotId | undefined, isIdle: () => boolean) {
+  /** The Space's `lead` is none when it is the SuperAgent. `task` is the id of the one it is at already, if any. */
+  constructor(records: Records, space: { id: string; lead?: BotId }, isIdle: () => boolean, task?: string) {
     this.#records = records;
-    this.#spaceId = spaceId;
-    this.#bot = bot;
+    this.#spaceId = space.id;
+    this.#bot = space.lead;
     this.#isIdle = isIdle;
+    this.#id = task;
   }
 
   /** Something is under way that the work doesn't end before: a member at work, or a file being copied. */
@@ -45,16 +46,20 @@ export class LeadWork {
     this.settle();
   }
 
-  /** The person has something to decide until the function it returns is called. */
-  ask(parts: Part[]): () => void {
-    const id = Symbol("decision");
-    this.#open.set(id, parts);
-    this.#showWaiting();
-    return () => {
-      this.#open.delete(id);
-      this.#showWaiting();
-      this.settle();
-    };
+  /** The person has something to decide, until the request that it is from is `answered`. */
+  ask(decisions: Part[]): void {
+    const task = this.#task();
+    this.#records.saveTask(waiting(task, [...waitingIn(task), ...decisions]));
+  }
+
+  answered(requestId: string): void {
+    const task = this.#current();
+    if (task === undefined) return;
+    const before = waitingIn(task);
+    const left = before.filter((part) => decisionIn(part).requestId !== requestId);
+    if (left.length === before.length) return;
+    this.#records.saveTask(left.length > 0 ? waiting(task, left) : working(task));
+    this.settle();
   }
 
   /** Adds something made to the work, which doesn't end before that. */
@@ -71,14 +76,8 @@ export class LeadWork {
   /** Ends the work when nothing of it is left. */
   settle(): void {
     const task = this.#current();
-    if (task === undefined || this.#busy > 0 || this.#open.size > 0 || !this.#isIdle()) return;
+    if (task === undefined || this.#busy > 0 || waitingIn(task).length > 0 || !this.#isIdle()) return;
     this.#records.saveTask(ended(task, this.lastTurn));
-  }
-
-  #showWaiting(): void {
-    const parts = [...this.#open.values()].flat();
-    const task = this.#task();
-    this.#records.saveTask(parts.length > 0 ? waiting(task, parts) : working(task));
   }
 
   #current(): Task | undefined {

@@ -13,6 +13,8 @@
           "text": "Which of the two dates suits you?",
           "metadata": {
             "dsh.decision": {
+              "id": "session-1/call-1/day",
+              "requestId": "session-1/call-1",
               "kind": "KIND_QUESTION",
               "options": [
                 { "label": "Friday", "description": "Cheaper trains" },

@@ -7,7 +7,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 
-import { questions } from "../src/decisions/index.ts";
+import { approval, questions } from "../src/decisions/parts.ts";
 import { list } from "../src/protocol/list-tasks.ts";
 import { Records } from "../src/records/index.ts";
 import { open, told, waiting } from "../src/tasks/index.ts";
@@ -71,7 +71,7 @@ test("a list leaves out what makes it long unless it is asked for", () => {
 test("a lead's task lasts from the first member to the last, and waits while the person decides", async () => {
   const records = await Records.open(storage().facility, never);
   let idle = false;
-  const lead = new LeadWork(records, "shop", "general", () => idle);
+  const lead = new LeadWork(records, { id: "shop", lead: "general" }, () => idle);
   const states = () => [...records.tasks()].map(({ status }) => status?.state);
 
   lead.asked = "Open the shop\nand tell everyone";
@@ -84,11 +84,14 @@ test("a lead's task lasts from the first member to the last, and waits while the
   lead.finish();
   expect(states()).toEqual([TaskState.WORKING]);
 
-  const answered = lead.ask(questions([{ id: "day", question: "Which day?" }]));
+  lead.ask(questions("session/one", [{ id: "day", question: "Which day?" }]));
+  lead.ask([approval("session/two", { toolName: "bash" }, "{}")]);
   lead.finish();
   expect(states()).toEqual([TaskState.INPUT_REQUIRED]);
   idle = false;
-  answered();
+  lead.answered("session/one");
+  expect(states()).toEqual([TaskState.INPUT_REQUIRED]);
+  lead.answered("session/two");
   expect(states()).toEqual([TaskState.WORKING]);
 
   idle = true;
@@ -116,22 +119,34 @@ test("a lead's task lasts from the first member to the last, and waits while the
 
 test("a long ask is cut to a title without cutting a character in half", async () => {
   const records = await Records.open(storage().facility, never);
-  const lead = new LeadWork(records, "shop", undefined, () => false);
+  const lead = new LeadWork(records, { id: "shop" }, () => false);
   lead.asked = "👨‍👩‍👧‍👦".repeat(100);
   const { title } = lead.begin().metadata?.["dsh.task"] as { title: string };
   expect(title).toBe(`${"👨‍👩‍👧‍👦".repeat(79)}…`);
 });
 
-test("what was under way when dsh stopped has failed, also when it waited for the person", async () => {
+test("what was under way when dsh stopped has failed, but for a question, which can still be answered", async () => {
   const { facility } = storage();
   const before = await Records.open(facility, never);
+  const day = questions("session/one", [{ id: "day", question: "Which day?" }]);
+  const leave = approval("session/two", { toolName: "bash" }, "{}");
   before.saveTask(task("done", 1, TaskState.COMPLETED));
-  before.saveTask(waiting(task("asking", 2, TaskState.WORKING), []));
+  before.saveTask(task("busy", 2, TaskState.WORKING));
+  before.saveTask(waiting(task("acting", 3, TaskState.WORKING), [leave]));
+  before.saveTask(waiting(task("asking", 4, TaskState.WORKING), [...day, leave]));
   const after = await Records.open(facility, never);
   expect([...after.tasks()].map(({ id, status }) => [id, status?.state])).toEqual([
     ["done", TaskState.COMPLETED],
-    ["asking", TaskState.FAILED],
+    ["busy", TaskState.FAILED],
+    ["acting", TaskState.FAILED],
+    ["asking", TaskState.INPUT_REQUIRED],
   ]);
+  expect(after.task("asking")?.status?.message?.parts).toEqual(day);
+
+  // The lead goes on with that task once it is answered.
+  const lead = new LeadWork(after, { id: "default" }, () => true, "asking");
+  lead.answered("session/one");
+  expect(after.task("asking")?.status?.state).toBe(TaskState.COMPLETED);
 });
 
 test("a change that can't be written is reported, and still told", async () => {
