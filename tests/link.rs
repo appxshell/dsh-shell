@@ -396,6 +396,7 @@ async fn a_device_hears_that_dsh_is_gone() {
 #[tokio::test]
 async fn a_device_hears_that_the_plugin_is_missing() {
     let lab = Lab::new(&["--sequence", "success"]).await.without_plugin();
+    lab.install_pnpm();
     let host = lab.host().await;
     stands(&host, |status| *status == Status::NoPlugin).await;
     let refused = paired(&host).await.refused(Method::GET, "/sync").await;

@@ -40,6 +40,7 @@ pub use error::DshError;
 pub use held::Held;
 pub use note::Note;
 pub use running::dsh_folder;
+pub(crate) use running::wait_for;
 pub use streams::Subscription;
 use streams::{Refusal, Streams};
 

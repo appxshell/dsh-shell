@@ -1,7 +1,7 @@
 //! What makes a computer with dsh the place a person's DSH Shell works in: it holds dsh, and lets their devices in over
 //! link. The desktop app and `dsh-shell` each run a [`Host`]; whatever both need is here, and how it looks is theirs.
 //!
-//! `link` and `control` stand on `service`, and `service` on `dsh`; nothing points back.
+//! `link` and `control` stand on `service`, `service` on `setup` and `dsh`, and `setup` on `dsh`; nothing points back.
 
 mod config;
 #[cfg(unix)]
@@ -10,6 +10,7 @@ pub mod dsh;
 mod link;
 mod local_http;
 pub mod service;
+mod setup;
 
 use std::{io, path::PathBuf, sync::Arc, time::Duration};
 
@@ -21,6 +22,7 @@ use xshell_link_rust::{ChangeError, Device, DevicePresence, PairingCode, iroh::E
 pub use config::HostConfig;
 use dsh::Subscription;
 use service::{CallError, Service, Status};
+pub use setup::SetupError;
 pub use xshell_link_rust as xshell_link;
 
 /// A running host. One at a time has a state folder, whichever program holds it.
@@ -102,6 +104,20 @@ impl Host {
     /// Opens the DSH protocol's `Sync` stream, likewise.
     pub async fn sync(&self) -> Result<Subscription, CallError> {
         self.service.sync().await
+    }
+
+    /// Adds our plugin to dsh, or puts the one that came with this host in the place of another, and returns once the
+    /// [`status`](Self::status) tells how things stand with it. dsh's own configuration changes, so the person has to have
+    /// agreed. A dsh that the person runs themselves and that has another version of the plugin loaded needs a new start,
+    /// which is theirs to do; until then the status stays [`Status::OtherPlugin`].
+    pub async fn add_plugin(&self) -> Result<(), SetupError> {
+        self.service.add_plugin().await
+    }
+
+    /// Gives dsh a key for DeepSeek's models, which dsh keeps with its other credentials and nobody else does. One that
+    /// DeepSeek refuses isn't kept.
+    pub async fn keep_key(&self, key: &str) -> Result<(), SetupError> {
+        self.service.keep_key(key).await
     }
 
     /// Makes a code that lets one device pair, as [`xshell_link_rust::Host::create_code`] does.

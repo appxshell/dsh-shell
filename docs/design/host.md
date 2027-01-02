@@ -10,15 +10,15 @@ when a device was last online.
 
 ## Modules
 
-| Module         | Does                                                                                                                                                                                     | Where                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| dsh connection | Holds (starts dsh web as a child process on the loopback, or takes over one that a killed host left) or connects (to a running one); signs in, keeps alive, reconnects                   | Built: `host/src/dsh/`                                    |
-| Service        | The plugin's methods that an app may call, by an allowlist; checks the plugin's versions when it opens `Sync`; says what stands between the person and their work, and goes on trying    | Built: `host/src/service/`                                |
-| link           | Identity key, trusted devices, pairing, and the service as HTTP for paired devices                                                                                                       | Built: `host/src/link/`, on `xshell-link-rust`            |
-| Control        | How another program of the same user reaches the running host: status, a pairing code, the devices, renaming and revoking. A Unix socket in the state folder that only the user can open | Built: `host/src/control/`; on Windows to come            |
-| Event bridge   | Watches the plugin's event stream for what needs a notification. Each device's `Sync` is a subscription of its own to the plugin, so nothing is fanned out here                          | To come                                                   |
-| Push           | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                    | To come, on the push relay                                |
-| Setup          | Finds what is missing for dsh to work; with your yes, calls upstream's install of the plugin                                                                                             | To come: `host/src/setup/`, on upstream's `installBundle` |
+| Module         | Does                                                                                                                                                                                     | Where                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| dsh connection | Holds (starts dsh web as a child process on the loopback, or takes over one that a killed host left) or connects (to a running one); signs in, keeps alive, reconnects                   | Built: `host/src/dsh/`                               |
+| Service        | The plugin's methods that an app may call, by an allowlist; checks the plugin's versions when it opens `Sync`; says what stands between the person and their work, and goes on trying    | Built: `host/src/service/`                           |
+| link           | Identity key, trusted devices, pairing, and the service as HTTP for paired devices                                                                                                       | Built: `host/src/link/`, on `xshell-link-rust`       |
+| Control        | How another program of the same user reaches the running host: status, a pairing code, the devices, renaming and revoking. A Unix socket in the state folder that only the user can open | Built: `host/src/control/`; on Windows to come       |
+| Event bridge   | Watches the plugin's event stream for what needs a notification. Each device's `Sync` is a subscription of its own to the plugin, so nothing is fanned out here                          | To come                                              |
+| Push           | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                    | To come, on the push relay                           |
+| Setup          | Finds what is missing for dsh to work; with your yes, adds the plugin it brings and gives dsh a model key                                                                                | Built: `host/src/setup/`, on upstream's `dsh plugin` |
 
 ## Processes and stack
 
@@ -46,7 +46,7 @@ when a device was last online.
 1. **Start** (built): start the link host, which fails at once when another program holds the state folder; then connect to
    the dsh web that is running or start one, sign in (see [How the host reaches dsh](#how-the-host-reaches-dsh)), and check
    the plugin's version and that dsh has a model to ask. Whatever is missing is the host's status, and the host goes on
-   looking until it is there. Asking a device to install the plugin is to come.
+   looking until it is there ([Setting up dsh](#setting-up-dsh)). Asking a device to install the plugin is to come.
 2. **Pair** (built): `dsh-shell pair` shows a pairing code in the terminal, as a QR code and as text, for as long as it runs
    and at most five minutes; the desktop app shows the same when the person chooses to add a device. The device scans or pastes the code in DSH Shell and
    joins the trusted list with full control by default. In the first release every paired device can list, rename and
@@ -67,6 +67,36 @@ when a device was last online.
 8. **A device is revoked**: link closes its connections at once and signals that something changed. The host reads link's
    device list, on that signal and on every start, and deletes the permissions and push token of devices no longer on it.
 
+## Setting up dsh
+
+Built, and tried on Linux. People install dsh themselves (decided); what the host can do waits for their yes. The app leads
+through it, one thing at a time ([what it looks like](interaction.md#setting-up-dsh)), and `dsh-shell status` says what is
+missing.
+
+| What is missing               | How the host finds out                                                 | What takes it away                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Node.js, or a version for dsh | dsh doesn't start, and `node --version` isn't what dsh's manifest asks | The person installs it from nodejs.org                                                     |
+| dsh                           | There is no such program                                               | The command that the host gives: `npm install --global @deepseek-ai/dsh@<version>`         |
+| The right version of dsh      | dsh doesn't start or has no plugin, and `dsh --version` is another     | The same command; for a dsh that is newer than we know, a newer DSH Shell                  |
+| pnpm                          | dsh has no plugin, and there is no such program                        | It is in the command for dsh when it isn't there, otherwise a command of its own           |
+| Our plugin, or its version    | `Sync` can't be opened, or starts with other versions                  | The host adds the one it brings ([how](plugin.md#installing))                              |
+| A model key                   | `models/catalog` is empty                                              | The person gives a key of DeepSeek's. dsh tries it and keeps it with its other credentials |
+
+- **Commands** name the version of dsh that our plugin is made for, and pnpm 10, which dsh adds plugins with and doesn't bring.
+  Where the person may not write in npm's folder for programs, as with the Node.js from nodejs.org on a Mac, the command
+  installs into `~/.local`, where the host looks as well. To update a dsh that someone put there with more rights, it has
+  `sudo`.
+- **Adding the plugin** stops the host's dsh, runs `dsh plugin --profile web`, and waits a moment before it starts dsh again:
+  a dsh that the person runs themselves takes the plugin up while it runs (2.4 seconds, tried 2027-01-02), tells of itself
+  then, and is the one that the host connects to. So there aren't two on one folder. One that already had another version of
+  the plugin loaded needs a new start, which is left to the person.
+- **The key** goes from the app to the library and from there to dsh, and nowhere else: it is in no log, status or
+  message, and no device can send or read one, since the protocol has no method for it. dsh first asks DeepSeek for its
+  list of models with it, which costs nothing. A key that is refused isn't kept, nor one that can't be tried because
+  DeepSeek can't be reached. With `DEEPSEEK_BASE_URL` set, it is tried there, as dsh would use it.
+- **Other providers and a DeepSeek account** are set up in dsh's own web interface; signing in to an account from here is to
+  come.
+
 ## How the host reaches dsh
 
 Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux and 2026-12-31 against
@@ -75,7 +105,7 @@ Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux an
 - **Which dsh**: the one that a host before this one started and couldn't stop, since it was killed; then the one that the
   person runs with our plugin in it; otherwise one the host starts. The host follows the person's dsh through restarts, waits
   for it while it is stopped, and never stops it. A running dsh without the plugin
-  isn't seen, and the host starts another beside it on the same folder.
+  isn't seen, and the host starts another beside it on the same folder, until the plugin is added.
 - **Finding it**: by the path in the options, otherwise `dsh` in PATH. A program opened from the Finder or a launcher doesn't
   have a terminal's PATH, so when `dsh` or Node.js isn't in it the host asks the person's login shell for its PATH, and
   adds the usual folders.
@@ -146,6 +176,4 @@ Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a 
 
 ## Open questions
 
-1. **A running dsh without our plugin**: the host doesn't see it and starts a second one on the same folder, which
-   can't write to sessions the first still holds. To settle with installing the plugin.
-2. **Updating the host**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.
+1. **Updating the host**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.

@@ -17,9 +17,22 @@ pub fn in_words(status: &Status) -> String {
     match status {
         Status::Starting => "Looking for dsh".into(),
         Status::Ready => "Ready: paired devices can use the dsh on this computer".into(),
-        Status::NotInstalled => {
-            "dsh can't be found. Install DeepSeek Harness, or give its path with --dsh".into()
+        Status::NoNode => "DeepSeek Harness needs Node.js 24. Install it from nodejs.org".into(),
+        Status::NotInstalled { command } => {
+            format!("dsh can't be found. Install it with `{command}`, or give its path with --dsh")
         }
+        Status::OtherDsh {
+            version,
+            command: Some(command),
+        } => format!("dsh {version} is too old for DSH Shell. Update it with `{command}`"),
+        Status::OtherDsh {
+            version,
+            command: None,
+        } => format!("dsh {version} is newer than this dsh-shell knows. Update dsh-shell"),
+        Status::NoPnpm { command } => format!(
+            "dsh runs without the DSH Shell plugin, and adds plugins with pnpm, which is missing. \
+             Install pnpm with `{command}`"
+        ),
         Status::NoPlugin => "dsh runs without the DSH Shell plugin. Add it to dsh's web profile, \
              and start dsh again"
             .into(),

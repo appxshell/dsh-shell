@@ -1,6 +1,6 @@
 //! Failures as TSX gets them: a `code` to act on, and words for a log.
 
-use dsh_host::{StartError, service::CallError};
+use dsh_host::{SetupError, StartError, service::CallError};
 use nsh_core::prelude::JsError;
 
 const NOT_STARTED: &str = "ERR_HOST_START";
@@ -24,6 +24,16 @@ pub(crate) fn no_home() -> JsError {
 pub(crate) fn refused(error: CallError) -> JsError {
     let name = error.name();
     failed(error, name)
+}
+
+pub(crate) fn setup_failed(error: SetupError) -> JsError {
+    let code = match error {
+        SetupError::PluginNotAdded(_) => "ERR_SETUP_PLUGIN",
+        SetupError::KeyRefused => "ERR_SETUP_KEY_REFUSED",
+        SetupError::KeyNotTried(_) => "ERR_SETUP_KEY_NOT_TRIED",
+        SetupError::Dsh(_) => "ERR_SETUP_NO_DSH",
+    };
+    failed(error, code)
 }
 
 pub(crate) fn not_running() -> JsError {

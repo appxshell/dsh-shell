@@ -18,11 +18,11 @@ const SHELL_WITHIN: Duration = Duration::from_secs(10);
 /// Where installers put programs without a word to the shell, the last in the person's own folder.
 const USUAL: [&str; 3] = ["/opt/homebrew/bin", "/usr/local/bin", ".local/bin"];
 
-/// The PATH to start `program` with: ours, then the login shell's, then the usual folders. `None` when ours will do.
-pub(super) async fn beyond_ours(program: &OsStr) -> Option<OsString> {
+/// The PATH to start `programs` with: ours, then the login shell's, then the usual folders. `None` when ours will do.
+pub(super) async fn beyond_ours(programs: &[&OsStr]) -> Option<OsString> {
     let ours = env::var_os("PATH").unwrap_or_default();
     // A terminal has given us its PATH already, and a second shell on it would get in the way.
-    if has(&ours, program) && has(&ours, OsStr::new("node")) || io::stdin().is_terminal() {
+    if programs.iter().all(|program| has(&ours, program)) || io::stdin().is_terminal() {
         return None;
     }
     let shell = env::var_os("SHELL").map(PathBuf::from);

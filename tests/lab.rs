@@ -26,6 +26,9 @@ use tokio::{
 /// Longer than anything here takes, so that a wait that never ends fails its test.
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
+/// The only model key that the DeepSeek of these tests takes, where a test has one tried. `model.ts` has it too.
+pub const GOOD_KEY: &str = "sk-made-up-and-good";
+
 /// What a session that isn't a Space runs on. dsh's own default has the model write a program that calls the tools; here,
 /// as in our presets, the model calls them itself.
 const PRESET: &str = "lab";
@@ -195,7 +198,9 @@ impl Lab {
 
         let dsh = self.dsh();
         let quoted = |text: &std::ffi::OsStr| format!("'{}'", text.to_str().unwrap());
-        let mut script = format!("#!/bin/sh\necho $$ > '{}'\n", self.outside("pid").display());
+        // dsh is asked for its version too, and that isn't the one that runs.
+        let pid = self.outside("pid").display().to_string();
+        let mut script = format!("#!/bin/sh\n[ \"$1\" = --profile ] && echo $$ > '{pid}'\n");
         for (name, value) in dsh.get_envs() {
             let name = name.to_str().unwrap();
             script += &match value {
@@ -215,6 +220,53 @@ impl Lab {
         program
     }
 
+    /// A folder for programs, and nothing in it until something is [`install`](Self::install)ed.
+    #[cfg(unix)]
+    pub fn programs(&self) -> PathBuf {
+        let programs = self.outside("programs");
+        fs::create_dir_all(&programs).unwrap();
+        programs
+    }
+
+    /// Puts a program there that runs this, with the arguments it is given after it.
+    #[cfg(unix)]
+    pub fn install(&self, name: &str, runs: &str) {
+        use std::os::unix::fs::PermissionsExt;
+
+        // It is looked for all the while, and must not be found half written.
+        let written = self.outside("written");
+        fs::write(&written, format!("#!/bin/sh\n{runs}\n")).unwrap();
+        fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::rename(written, self.programs().join(name)).unwrap();
+    }
+
+    #[cfg(unix)]
+    pub fn install_node(&self) {
+        self.install("node", &format!("exec '{}' \"$@\"", node().display()));
+    }
+
+    /// The little of pnpm that dsh needs for a plugin that is on this computer. `pnpm.ts` says what that is.
+    #[cfg(unix)]
+    pub fn install_pnpm(&self) {
+        let pnpm = Path::new(env!("CARGO_MANIFEST_DIR")).join("pnpm.ts");
+        self.install("pnpm", &format!("exec node '{}' \"$@\"", pnpm.display()));
+    }
+
+    /// dsh as npm installs it: upstream's, without anything of this lab's but the model that it asks.
+    #[cfg(unix)]
+    pub fn install_dsh(&self) {
+        let dsh = modules().join("dsh/lib/bin.js");
+        self.install(
+            "dsh",
+            &format!(
+                "export HOME='{}' DEEPSEEK_BASE_URL='{}'\nunset DEEPSEEK_API_KEY\nexec node '{}' \"$@\"",
+                self.folder.path().display(),
+                self.model_url,
+                dsh.display()
+            ),
+        );
+    }
+
     #[cfg(unix)]
     pub fn pid(&self) -> String {
         fs::read_to_string(self.outside("pid"))
@@ -226,8 +278,12 @@ impl Lab {
     /// What a host on this lab's dsh starts with. It keeps its state beside dsh's.
     #[cfg(unix)]
     pub fn host_config(&self) -> HostConfig {
+        self.install_node();
+        let path = format!("{}:/usr/bin:/bin", self.programs().display());
         HostConfig {
             dsh: self.dsh_program().into(),
+            path: Some(path.into()),
+            deepseek: self.model_url.clone(),
             dsh_folder: self.dsh_folder(),
             dsh_log: Some(self.outside("state/dsh.log")),
             name: "Home computer".into(),
@@ -244,7 +300,20 @@ impl Lab {
 
     /// Starts dsh as a person would, and waits until it is up.
     pub async fn start(&self) -> Child {
-        let mut command: Command = self.dsh().into();
+        self.start_with(self.dsh()).await
+    }
+
+    /// The same with the one that was [`install`](Self::install_dsh)ed.
+    #[cfg(unix)]
+    pub async fn start_installed(&self) -> Child {
+        let mut dsh = StdCommand::new(self.programs().join("dsh"));
+        dsh.env("PATH", self.programs())
+            .env("DSH_HOME", self.dsh_folder());
+        self.start_with(dsh).await
+    }
+
+    async fn start_with(&self, dsh: StdCommand) -> Child {
+        let mut command: Command = dsh.into();
         let mut dsh = command
             .args(["--profile", "web", "--no-open", "--port", "0"])
             .stdout(Stdio::piped())

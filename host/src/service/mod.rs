@@ -1,8 +1,6 @@
 //! What an app can have of dsh: the DSH protocol's methods, which our plugin in dsh answers, and how things stand. What
 //! passes through is proto JSON, untouched; only the versions at the start of a [`sync`] are read here.
 
-#[cfg(unix)]
-mod search_path;
 mod status;
 
 use std::{
@@ -14,7 +12,6 @@ use dsh_protocol::{A2A_VERSION, DSH_VERSION, dsh::Versions};
 use serde_json::{Value, json};
 use thiserror::Error;
 use tokio::{
-    process::Command,
     sync::{mpsc, oneshot, watch},
     task::JoinHandle,
     time::sleep,
@@ -22,7 +19,8 @@ use tokio::{
 
 use crate::{
     HostConfig,
-    dsh::{Dsh, DshError, DshEvent, DshSource, Held, Note, Subscription},
+    dsh::{self, Dsh, DshError, DshEvent, DshSource, Held, Note, Subscription},
+    setup::{self, Programs, SetupError},
 };
 pub use status::Status;
 
@@ -58,8 +56,10 @@ const REFUSALS: [&str; 8] = [
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LONGEST_RETRY: Duration = Duration::from_secs(30);
-/// How often to look whether the person has given a running dsh what it lacks, which dsh doesn't tell.
+/// How often to look whether the person has installed what is missing, or given dsh what it lacks.
 const LOOK_AGAIN: Duration = Duration::from_secs(5);
+/// How long a dsh of the person's may take to load a plugin that was added. It took half of that (dsh 0.4.1-alpha.2).
+const TAKEN_UP_WITHIN: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Error)]
 pub enum CallError {
@@ -140,12 +140,21 @@ pub async fn sync(dsh: &Dsh) -> Result<Subscription, CallError> {
     Ok(frames)
 }
 
+/// What the person wants done with dsh, answered once the [`Status`] tells how things stand after it.
+enum Ask {
+    AddPlugin(Adding),
+    LookAgain(oneshot::Sender<()>),
+}
+
 /// The same for as long as a host runs, whether dsh is there or not.
 pub(crate) struct Service {
     /// `None` until dsh has been reached once. From then on the [`Dsh`] itself keeps the connection.
     dsh: watch::Receiver<Option<Arc<Dsh>>>,
     status: watch::Receiver<Status>,
-    /// The task that keeps the two, and what ends it. `None` once it was stopped.
+    asks: mpsc::Sender<Ask>,
+    /// Where a new model key is tried.
+    deepseek: String,
+    /// The task that keeps the first two, and what ends it. `None` once it was stopped.
     keeper: Mutex<Option<(oneshot::Sender<()>, JoinHandle<()>)>>,
 }
 
@@ -154,10 +163,12 @@ impl Service {
     pub(crate) fn start(config: HostConfig) -> Self {
         let (current, dsh) = watch::channel(None);
         let (told, status) = watch::channel(Status::Starting);
+        let (asks, asked) = mpsc::channel(1);
+        let deepseek = config.deepseek.clone();
         let (stop, stopped) = oneshot::channel();
         let keeper = tokio::spawn(async move {
             tokio::select! {
-                () = keep(&config, &current, &told) => {}
+                () = keep(&config, &current, &told, asked) => {}
                 // Also when the `Service` is dropped.
                 _ = stopped => {}
             }
@@ -169,6 +180,8 @@ impl Service {
         Self {
             dsh,
             status,
+            asks,
+            deepseek,
             keeper: Mutex::new(Some((stop, keeper))),
         }
     }
@@ -189,6 +202,26 @@ impl Service {
         sync(&*self.dsh()?).await
     }
 
+    /// Adds our plugin to dsh, or replaces the one that is there. dsh is started again for it, unless it is the person's own.
+    pub(crate) async fn add_plugin(&self) -> Result<(), SetupError> {
+        self.ask(Ask::AddPlugin).await?
+    }
+
+    /// Gives dsh a model key that DeepSeek takes.
+    pub(crate) async fn keep_key(&self, key: &str) -> Result<(), SetupError> {
+        setup::keep_key(&*self.dsh()?, &self.deepseek, key).await?;
+        self.ask(Ask::LookAgain).await?;
+        Ok(())
+    }
+
+    async fn ask<T>(&self, ask: impl FnOnce(oneshot::Sender<T>) -> Ask) -> Result<T, DshError> {
+        let (answer, answered) = oneshot::channel();
+        // It fails only once the host has been stopped.
+        let asked = self.asks.send(ask(answer)).await;
+        asked.map_err(|_| DshError::Disconnected)?;
+        answered.await.map_err(|_| DshError::Disconnected)
+    }
+
     /// Lets go of dsh, and stops it if a host started it.
     pub(crate) async fn stop(&self) {
         let keeper = self.keeper.lock().expect("nothing panics with it").take();
@@ -206,43 +239,102 @@ impl Service {
     }
 }
 
+/// Who waits to hear what became of the plugin.
+type Adding = oneshot::Sender<Result<(), SetupError>>;
+
 /// Gets to dsh, and says how things stand from then on. It ends only when the connection does, for good.
 async fn keep(
     config: &HostConfig,
     current: &watch::Sender<Option<Arc<Dsh>>>,
     told: &watch::Sender<Status>,
+    mut asked: mpsc::Receiver<Ask>,
 ) {
     let mut wait = FIRST_RETRY;
-    let (dsh, mut events) = loop {
-        match open(config).await {
-            Ok(opened) => break opened,
-            Err(error) => tell(told, error.into()),
-        }
-        sleep(wait).await;
-        wait = LONGEST_RETRY.min(wait * 2);
-    };
-    let dsh = Arc::new(dsh);
-    current.send_replace(Some(Arc::clone(&dsh)));
-    tell(told, status::look(&dsh).await);
-
+    let mut added = None;
     loop {
-        let lacking = told.borrow().can_be_helped();
-        tokio::select! {
-            event = events.recv() => match event {
-                Some(DshEvent::Offline(error)) => tell(told, error.into()),
-                Some(DshEvent::Online) => tell(told, status::look(&dsh).await),
-                // The plugin tells the apps of what waits for a person.
-                Some(DshEvent::Announced { .. } | DshEvent::Asked(_) | DshEvent::Withdrawn { .. }) => {}
-                None => return,
-            },
-            () = sleep(LOOK_AGAIN), if lacking => tell(told, status::look(&dsh).await),
+        let programs = Programs::find(config).await;
+        let opened = open(config, &programs).await;
+        let status = match &opened {
+            Ok((dsh, _)) => status::look(dsh, &programs).await,
+            Err(error) => status::without_dsh(error, &programs).await,
+        };
+        let lacking = status.can_be_helped();
+        tell(told, status);
+        // Whoever asked may have gone.
+        if let Some((adding, result)) = added.take() {
+            let adding: Adding = adding;
+            let _ = adding.send(result);
+        }
+
+        let adding = match opened {
+            Ok((dsh, events)) => {
+                wait = FIRST_RETRY;
+                let dsh = Arc::new(dsh);
+                current.send_replace(Some(Arc::clone(&dsh)));
+                let Some(adding) = follow(&dsh, events, &programs, told, &mut asked).await else {
+                    return;
+                };
+                // The plugin takes a new start. By then a dsh of the person's has taken it up, and is the one to connect to.
+                current.send_replace(None);
+                dsh.stop().await;
+                Some(adding)
+            }
+            Err(_) => {
+                let again = if lacking { LOOK_AGAIN } else { wait };
+                wait = LONGEST_RETRY.min(wait * 2);
+                tokio::select! {
+                    Some(ask) = asked.recv() => match ask {
+                        Ask::AddPlugin(adding) => Some(adding),
+                        Ask::LookAgain(_) => None,
+                    },
+                    () = sleep(again) => None,
+                }
+            }
+        };
+        if let Some(adding) = adding {
+            let result = setup::add_plugin(&programs, &config.dsh_folder).await;
+            if result.is_ok() {
+                dsh::wait_for(&config.dsh_folder, TAKEN_UP_WITHIN).await;
+            }
+            added = Some((adding, result));
         }
     }
 }
 
-async fn open(config: &HostConfig) -> Result<(Dsh, mpsc::Receiver<DshEvent>), DshError> {
+/// Says how things stand with a dsh that was reached, until it is to have the plugin; `None` when the connection has ended.
+async fn follow(
+    dsh: &Dsh,
+    mut events: mpsc::Receiver<DshEvent>,
+    programs: &Programs,
+    told: &watch::Sender<Status>,
+    asked: &mut mpsc::Receiver<Ask>,
+) -> Option<Adding> {
+    loop {
+        let lacking = told.borrow().can_be_helped();
+        tokio::select! {
+            event = events.recv() => match event? {
+                DshEvent::Offline(error) => tell(told, error.into()),
+                DshEvent::Online => tell(told, status::look(dsh, programs).await),
+                // The plugin tells the apps of what waits for a person.
+                DshEvent::Announced { .. } | DshEvent::Asked(_) | DshEvent::Withdrawn { .. } => {}
+            },
+            Some(ask) = asked.recv() => match ask {
+                Ask::AddPlugin(adding) => return Some(adding),
+                Ask::LookAgain(looked) => {
+                    tell(told, status::look(dsh, programs).await);
+                    let _ = looked.send(());
+                }
+            },
+            () = sleep(LOOK_AGAIN), if lacking => tell(told, status::look(dsh, programs).await),
+        }
+    }
+}
+
+async fn open(
+    config: &HostConfig,
+    programs: &Programs,
+) -> Result<(Dsh, mpsc::Receiver<DshEvent>), DshError> {
     let HostConfig {
-        dsh: program,
         dsh_folder: folder,
         dsh_log: log,
         state_folder,
@@ -255,15 +347,10 @@ async fn open(config: &HostConfig) -> Result<(Dsh, mpsc::Receiver<DshEvent>), Ds
             Err(DshError::NotRunning) => {}
             opened => return opened,
         }
+        setup::refresh_plugin(folder).await;
     }
 
-    let mut dsh = Command::new(program);
-    dsh.env("DSH_HOME", folder);
-    #[cfg(unix)]
-    if let Some(path) = search_path::beyond_ours(program).await {
-        dsh.env("PATH", path);
-    }
-    let mut held = Held::new(dsh).with_note(note);
+    let mut held = Held::new(programs.dsh()).with_note(note);
     if let Some(log) = log {
         held = held.with_log(log.clone());
     }
