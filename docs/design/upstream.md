@@ -173,8 +173,8 @@ repository; each of these gets its test with the code that uses it.
 | A question that nobody answers in time                                    | The agent goes on; the answer reaches it later, also after dsh has started again                                                                                              |
 | A schedule made by the plugin and moved to another space                  | Fires there                                                                                                                                                                   |
 
-With the same dsh, the end-to-end tests in `tests/` pass. Two of the plugin's own 28 don't, both because of how 0.4.1-alpha.2
-waits for a plugin to load ([plugin.md](plugin.md#modules)).
+The plugin and its tests run on the same dsh since then. Only how the plugin loads its parts had to change
+([plugin.md](plugin.md#modules)).
 
 Unverified until a model runs: whether a lead Bot hands out work sensibly, whether members use the task board,
 whether a lead Bot hands over what a member made, and how Office previews look. A fake model server can

@@ -32,7 +32,8 @@ async function load(origin: string) {
   };
   const context = new Context();
   for (const [name, service] of Object.entries(services)) context.provide(name, service);
-  const plugin = await context.use(SignIn);
+  const plugin = context.use(SignIn);
+  await plugin;
   return { plugin, providers, routes };
 }
 
