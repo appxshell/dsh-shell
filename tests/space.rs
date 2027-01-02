@@ -5,11 +5,21 @@ use std::{fs, path::Path};
 
 use crate::{
     lab::{Lab, Session, texts},
-    protocol::{details, tasks, until as until_task},
+    protocol::{details, spaces, tasks, until as until_task},
 };
 use dsh_host::{dsh::Dsh, service};
 use dsh_protocol::a2a::TaskState;
 use serde_json::{Value, json};
+
+/// What the Researcher has as a member: its own tools and the task board, and nothing that only a lead does.
+const MEMBER_TOOLS: &[&str] = &[
+    "team_task_create",
+    "team_task_get",
+    "team_task_list",
+    "team_task_update",
+    "web_fetch",
+    "web_search",
+];
 
 const ASK: &str = "We open the shop on Saturday. Invite the neighbours, with the opening hours";
 
@@ -122,7 +132,7 @@ async fn a_lead_runs_two_members_and_brings_back_what_they_made() {
             ) },
             { "after": "Come at ten", "answer": say("The short one is ready") },
         ] },
-        { "who": "You are the Researcher", "steps": [{ "answer": say("Open from ten") }] },
+        { "who": "You are the Researcher", "tools": MEMBER_TOOLS, "steps": [{ "answer": say("Open from ten") }] },
         { "who": "You are the Writer", "steps": [
             { "answer": say("Dear neighbours") },
             { "after": "Half as long", "answer": say("Come at ten") },
@@ -186,7 +196,7 @@ async fn a_lead_runs_two_members_and_brings_back_what_they_made() {
 }
 
 #[tokio::test]
-async fn a_lead_hears_that_a_member_failed() {
+async fn any_bot_can_lead_and_hears_that_a_member_failed() {
     let lab = Lab::with_scripts(&json!([
         { "who": "You lead a Space", "steps": [
             { "answer": piece("Opening hours", &[]) },
@@ -199,11 +209,15 @@ async fn a_lead_hears_that_a_member_failed() {
     let (dsh, _events) = lab.hold().await;
     // As in dsh's own web interface, where the session is there before its preset is picked.
     let mut space = lab.session(&dsh).await;
-    let pick = json!({ "agentId": space.id, "agentPreset": "dsh-shell-space" });
+    let pick = json!({ "agentId": space.id, "agentPreset": "dsh-shell-bot-writer" });
     dsh.call("agentPresets/select", pick).await.unwrap();
     space.say(&dsh, ASK).await;
     let events = until(&mut space, "The Researcher couldn't find out").await;
     assert_eq!(board(&events), ["Opening hours: pending, nobody"]);
+    let listed = spaces(&dsh).await;
+    let led = listed.iter().find(|listed| listed.id == space.id).unwrap();
+    assert_eq!(led.lead_bot_id, "writer");
+    assert_eq!(led.member_bot_ids, ["general", "researcher"]);
     dsh.stop().await;
 }
 

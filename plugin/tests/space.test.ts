@@ -1,4 +1,4 @@
-// How a Space's lead is put together, and which Spaces get a task board. What happens in a Space is walked in
+// How the Bots are put together, and how an agent is told whether it leads. What happens in a Space is walked in
 // `tests/space.rs`.
 
 import { expect, test } from "bun:test";
@@ -6,9 +6,10 @@ import { expect, test } from "bun:test";
 import { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
 
+import * as Leading from "../src/leading/index.ts";
+import { BOTS } from "../src/roster/bots.ts";
 import * as Roster from "../src/roster/index.ts";
-import { SPACE, SUPERAGENT_PRESET } from "../src/spaces/index.ts";
-import * as TeamMode from "../src/spaces/team-mode.ts";
+import { SUPERAGENT_PRESET } from "../src/spaces/index.ts";
 
 /** Every preset that a dsh with our plugin offers. */
 async function offered(): Promise<Map<string, PresetDefinition>> {
@@ -27,51 +28,65 @@ function config(preset: PresetDefinition | undefined, id: string): Record<string
   return preset?.plugins.find((plugin) => plugin.id === id)?.config as Record<string, unknown>;
 }
 
-test("a lead can start the members of its Space and no one else, and is told who they are", async () => {
+test("every Bot can lead the others, and is told who they are", async () => {
   const presets = await offered();
-  const lead = presets.get(SPACE.preset);
-  const { agentPreset, allowedAgentPresets } = config(lead, "members");
-  expect(allowedAgentPresets).toEqual(["dsh-shell-bot-researcher", "dsh-shell-bot-writer"]);
-  expect(allowedAgentPresets).toContain(agentPreset);
-
-  const instructions = config(lead, "persona")["prefix"];
-  for (const preset of allowedAgentPresets as string[]) {
-    expect(presets.has(preset)).toBe(true);
-    expect(instructions).toContain(`"${preset}"`);
+  const bots = [...presets.keys()].filter((id) => id.startsWith("dsh-shell-bot-"));
+  expect(bots).toHaveLength(Object.keys(BOTS).length);
+  for (const id of bots) {
+    const { agentPreset, allowedAgentPresets } = config(presets.get(id), "members");
+    const others = bots.filter((other) => other !== id);
+    expect(allowedAgentPresets).toEqual(others);
+    expect(others).toContain(agentPreset as string);
+    const { lead, member, board } = config(presets.get(id), "leading");
+    for (const other of others) expect(lead).toContain(`"${other}"`);
+    expect(member).not.toContain("dsh-shell-bot-");
+    expect(board).toBe(true);
   }
+  expect(config(presets.get(SUPERAGENT_PRESET), "leading")["board"]).toBe(false);
 });
 
-test("only a lead asks the person and starts others", async () => {
+test("Spaces from before every Bot could lead go on with the General Bot, and no new one starts like them", async () => {
   const presets = await offered();
-  const leading = new Set(["ask", "members", "messages", "team-mode"]);
-  for (const [id, { plugins }] of presets) {
-    if (!id.startsWith("dsh-shell-bot-")) continue;
-    expect(plugins.filter((plugin) => leading.has(plugin.id ?? ""))).toEqual([]);
+  const former = presets.get("dsh-shell-space");
+  expect(former?.availability).toBe("hidden");
+  expect(former?.plugins).toEqual(presets.get("dsh-shell-bot-general")!.plugins);
+});
+
+test("dsh fills in double braces, so instructions have them only where it reads how to lead", async () => {
+  for (const preset of (await offered()).values()) {
+    const braces = String(config(preset, "persona")["prefix"]).match(/\{\{.*?\}\}/g);
+    expect(braces).toEqual([`{{${Leading.ROLE}}}`]);
   }
-});
-
-test("dsh fills in double braces, so no instructions have any", async () => {
-  for (const preset of (await offered()).values()) expect(config(preset, "persona")["prefix"]).not.toContain("{{");
-});
-
-test("a Space that a Bot leads has a task board, and the default Space has none", async () => {
-  const presets = await offered();
-  expect(config(presets.get(SPACE.preset), "team-mode")).toEqual({ enabled: true });
-  expect(config(presets.get(SUPERAGENT_PRESET), "team-mode")).toEqual({ enabled: false });
 });
 
 test.each([
-  ["a Space that starts a turn", "running", undefined, true, [["session-1", true]]],
-  ["a default Space that starts a turn", "running", undefined, false, [["session-1", false]]],
-  ["a Space at rest", "idle", undefined, true, []],
-  ["a member", "running", "subagent", true, []],
-] as const)("Team mode is set for %s", async (_, status, origin, enabled, expected) => {
-  const set: [string, boolean][] = [];
+  ["a Space's own", undefined, "HOW TO LEAD", [], [["session-1", true]]],
+  ["a member's", "subagent", "HOW TO WORK", [["subagent", "present"]], []],
+] as const)("%s agent is told what it is", async (_, origin, role, denied, teams) => {
   const context = new Context();
-  const setEnabled = ({ id }: { id: string }, on: boolean) => (set.push([id, on]), Promise.resolve());
-  context.provide("agentTeams", { setEnabled });
-  await context.use(TeamMode, { enabled });
-  const agent = { id: "session-1", session: { header: { origin } } };
-  (context.emit as (event: string, payload: unknown) => void)("agent/status", { agent, status });
-  expect(set).toEqual(expected.map(([id, on]) => [id, on]));
+  const variables = new Map<string, (context: unknown) => string>();
+  const teamModes: unknown[] = [];
+  context.provide("systemPrompt", { variable: (id: string, text: () => string) => variables.set(id, text) });
+  context.provide("tools", {});
+  context.provide("agentTeams", {
+    setEnabled: ({ id }: { id: string }, on: boolean) => (teamModes.push([id, on]), Promise.resolve()),
+  });
+  await context.use(Leading, { lead: "HOW TO LEAD", member: "HOW TO WORK", board: true });
+
+  const restrictions: string[][] = [];
+  const own = {
+    tools: { restrict: ({ deny }: { deny: string[] }) => restrictions.push(deny) },
+    systemPrompt: { context: () => undefined },
+  };
+  const agent = { id: "session-1", ctx: own, session: { header: { origin } } };
+  const emit = (event: string, payload: unknown) =>
+    (context.emit as (event: string, payload: unknown) => void)(event, payload);
+  emit("agent/created", { agent });
+  emit("agent/status", { agent, status: "idle" });
+  expect(teamModes).toEqual([]);
+  emit("agent/status", { agent, status: "running" });
+
+  expect(variables.get(Leading.ROLE)?.({ agent })).toBe(role);
+  expect(restrictions).toEqual(denied.map((tools) => expect.arrayContaining([...tools]) as string[]));
+  expect(teamModes).toEqual(teams.map((team) => [...team]));
 });

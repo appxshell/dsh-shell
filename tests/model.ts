@@ -8,6 +8,8 @@ import { type MockLlmServerOptions, startMockLlmServer } from "@deepseek-ai/dsh-
 interface Script {
   /** Words in the instructions of the agent that follows it. */
   who: string;
+  /** The tools it has to be offered, in the order of the alphabet. Any, when left out. */
+  tools?: string[];
   steps: Step[];
 }
 
@@ -15,6 +17,12 @@ interface Step {
   /** Words that the agent has to have seen. Until then it says that it waits, which ends its turn. */
   after?: string;
   answer: MockLlmServerOptions;
+}
+
+interface Request {
+  system: unknown;
+  messages: unknown;
+  tools?: { name: string }[];
 }
 
 const WAITING: MockLlmServerOptions = { sequence: ["success"], successText: "Under way" };
@@ -27,9 +35,18 @@ const { port } = Bun.serve({
   port: 0,
   async fetch(request) {
     const body = await request.text();
-    const { system, messages } = JSON.parse(body) as { system: unknown; messages: unknown };
+    const { system, messages, tools } = JSON.parse(body) as Request;
     const script = scripts.find(({ who }) => JSON.stringify(system).includes(who));
     if (script === undefined) return new Response("no script for this agent", { status: 400 });
+
+    const offered = (tools ?? [])
+      .map((tool) => tool.name)
+      .toSorted()
+      .join(" ");
+    if (script.tools !== undefined && offered !== script.tools.join(" ")) {
+      console.error(`"${script.who}" is offered: ${offered}`);
+      return new Response("other tools than the script says", { status: 400 });
+    }
 
     const [next] = script.steps;
     const ready = next !== undefined && (next.after === undefined || JSON.stringify(messages).includes(next.after));
