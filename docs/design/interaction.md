@@ -47,8 +47,9 @@ Tasks, decisions and schedules share one page, so what needs you is in one place
 - **Task card**: one card is one agent at work and the thing it is doing: a name people understand, which Bot, which
   space, its state (working, needs you, finished) and progress. The task's decisions hang on the card and can be
   answered there; a card that handed over a deliverable shows its preview.
-- **Tiered approvals**: an approval can be answered Just this once, Allow for this task, Always allow, or Deny, or
-  opened first to see the task's details.
+- **Approvals**: allowed this once, or refused, with what the action would do shown before you answer. To be asked less,
+  you raise the space's [permission tier](plugin.md#permission-tiers). dsh takes no answer in between, so these two stand
+  in place of the four first decided ([domain](domain.md#a-decision-from-raised-to-handled)).
 - **Details**: a summary timeline: taken on, handoffs, questions, result and deliverables; no reasoning or tool calls.
   Below it, a composer talks directly to the Bot doing the task.
 - **Stop or change**: Go to space returns to the space with a reference to the task in the composer. Changing who does
@@ -117,11 +118,13 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 
 ### What is built
 
-Of the space screen, one for every space: the timeline with what you and the lead say, earlier pages as you scroll up, the
-lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top with what
-matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. Return sends. It opens from the
-list of spaces, over the first page. To come: cards for tasks, decisions and deliverables, mentions and files, the
-activity log, and the navigation above. Until decisions can be answered in the app, the line says to do it in dsh.
+Of the space screen, one for every space: the timeline with what you and the lead say, earlier pages as you scroll up,
+the lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top
+with what matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. What waits for
+your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
+room for your own words, or an action with what it would do. Return sends. It opens from the list of spaces, over the
+first page. To come: cards for tasks and deliverables, mentions and files, the activity log, and the navigation above.
+Once answered, a decision isn't kept among the messages yet.
 
 Two things differ from the page above until there is a cache: what was read stays while the app is open and no longer, and
 the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.

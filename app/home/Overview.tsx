@@ -19,7 +19,7 @@ type OverviewProps = {
 
 export function Overview(props: OverviewProps) {
   const followed = follow(props.host);
-  const { spaces, tasks, trouble } = followed;
+  const { spaces, trouble } = followed;
   cleanup(followed.stop);
   return (
     <View class="gap-6">
@@ -41,7 +41,7 @@ export function Overview(props: OverviewProps) {
           <Text role="title" headingLevel={2}>
             {t("tasks.title")}
           </Text>
-          <TaskList tasks={tasks()} spaces={spaces() ?? []} />
+          <TaskList followed={followed} />
         </View>
       </If>
     </View>

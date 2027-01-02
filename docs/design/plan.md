@@ -30,8 +30,8 @@ release.
 6. **The smallest protocol**: spaces, the default one included, tasks, decisions and deliverables, implemented by the
    plugin and carried by the host over link, with one protocol description generating the Rust and TSX types; tasks,
    messages, artifacts, task states and the two events follow A2A v1.0; an open A2A interface comes later. Built:
-   reading, following changes and speaking in a space, from the plugin to the app over link
-   ([reference](../reference/protocol.md)). Left: answering a decision, and opening a file.
+   reading, following changes, speaking in a space and answering a decision, from the plugin to the app over link
+   ([reference](../reference/protocol.md)). Left: opening a file.
 7. **Interface**: the default Space, other spaces, tasks, decisions and deliverables (documents and pages previewable),
    with ui.xshell components; no reasoning or subagent process.
 8. **Headless Linux once**: the same host on headless Linux with an API key, reached from the desktop app over
@@ -39,17 +39,17 @@ release.
 9. **Automated tests**: the host with a real dsh web and upstream's mock model, running one dispatch from step 5; the
    desktop walked by hand with screenshots; phone and web once link ships.
 
-Built since: every Bot leads spaces and works in them on one preset ([domain](domain.md#presets-bots-and-capabilities)), and
-the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)). In the app you open a space, read
-what was said in it and speak to its lead, whose answer shows as it comes ([what of the screen is there](interaction.md#what-is-built)).
+Built since: every Bot leads spaces and works in them on one preset ([domain](domain.md#presets-bots-and-capabilities)),
+and the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)). In the app you open a
+space, read what was said in it and speak to its lead, whose answer shows as it comes, and answer what it asks, there or
+on the list of tasks ([what of the screen is there](interaction.md#what-is-built)).
 
 What comes next, in this order (decided 2027-01-02):
 
-1. **Answering decisions in the app**: questions and approvals, with questions that wait two minutes.
-2. **Opening a deliverable**: documents and pages previewed.
-3. **`send_to_space`, and the MCP servers and skills of a space**.
+1. **Opening a deliverable**: documents and pages previewed.
+2. **`send_to_space`, and the MCP servers and skills of a space**.
 
-Beside steps 1 and 2, because they don't touch the plugin:
+Beside step 1, because they don't touch the plugin:
 
 - **The rest of a desktop app**: the menu bar or tray, asking before quitting stops tasks, starting at login, taking over
   the dsh of a host that was killed, and dsh's log.

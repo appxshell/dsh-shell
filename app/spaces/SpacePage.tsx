@@ -9,6 +9,7 @@ import { Button, Icon, IconButton, Panel, Skeleton, Spinner, Text, Textarea } fr
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
+import { Decisions } from "../tasks/Decisions";
 import { needsYou, title } from "../tasks/TaskList";
 import { converse, type Line, SUPERAGENT } from "./conversation";
 import { Said } from "./Said";
@@ -64,6 +65,11 @@ export function SpacePage(props: { followed: Followed; id: string; onBack: () =>
               keyboardDismissMode="interactive"
               keyboardShouldPersistTaps="handled"
               onLoadMoreAtStart={() => void talk.readEarlier()}
+              footer={
+                <View class="gap-2">
+                  <Decisions followed={followed} tasks={tasksIn(followed, id)} />
+                </View>
+              }
               empty={<Empty onPick={(text) => draft.set(text)} />}
             >
               {(line) => <Said line={line()} onAgain={() => void talk.sayAgain(line())} />}
@@ -111,14 +117,15 @@ function Header(props: { title: string; onBack: () => void }) {
   );
 }
 
+const tasksIn = ({ tasks }: Followed, spaceId: string) => tasks().filter(({ contextId }) => contextId === spaceId);
+
 /** What is going on, or wrong, in one line. Nothing when nothing is. */
 function Status(props: { followed: Followed; id: string; trouble: unknown }) {
-  const now = computed<{ text: string; tone: "muted" | "destructive"; busy?: boolean } | undefined>(() => {
+  const now = computed<{ text: string; tone: "muted" | "warning" | "destructive"; busy?: boolean } | undefined>(() => {
     const trouble = props.followed.trouble() ?? props.trouble;
     if (trouble !== undefined) return { text: inWords(trouble), tone: "destructive" };
-    const tasks = props.followed.tasks().filter(({ contextId }) => contextId === props.id);
-    // Answering in the app is to come.
-    if (tasks.some(({ status }) => needsYou(status?.state))) return { text: t("talk.needs_you"), tone: "destructive" };
+    const tasks = tasksIn(props.followed, props.id);
+    if (tasks.some(({ status }) => needsYou(status?.state))) return { text: t("talk.needs_you"), tone: "warning" };
     const { working, failure } = props.followed.work(props.id);
     if (working) return { text: t("talk.working"), tone: "muted", busy: true };
     const handed = tasks.find(({ status }) => status?.state === TaskState.WORKING);
