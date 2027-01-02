@@ -1,4 +1,4 @@
-//! Finds a dsh that someone else started, and signs in to it. Our plugin makes both possible: while dsh runs, a file in
+//! Finds a dsh that this host hasn't started, and signs in to it. Our plugin makes both possible: while dsh runs, a file in
 //! dsh's folder says where it answers and holds the secret that opens it. The other side is
 //! `plugin/src/sign-in/index.ts`.
 
@@ -42,29 +42,65 @@ struct Running {
     secret: String,
     #[serde(rename = "startedAt")]
     started_at: u64,
+    /// The file's name.
+    #[serde(skip)]
+    pid: u32,
 }
 
-/// The dsh that runs on a folder, the latest when there are several, and the cookie that opens it.
-pub(super) async fn find(http: &Client, folder: &Path) -> Result<(Url, HeaderValue), DshError> {
+/// A dsh that gave the proof.
+pub(super) struct Found {
+    pub(super) origin: Url,
+    /// What opens it.
+    pub(super) cookie: HeaderValue,
+    pub(super) pid: u32,
+}
+
+/// The dsh that runs on a folder, the latest when there are several.
+pub(super) async fn find(http: &Client, folder: &Path) -> Result<Found, DshError> {
     let mut candidates = read(&folder.join(FOLDER)).await.unwrap_or_default();
     candidates.sort_by_key(|running| std::cmp::Reverse(running.started_at));
-
-    for Running { origin, secret, .. } in candidates {
-        let Some(origin) = origin.parse().ok().filter(is_local) else {
-            continue;
-        };
-        // A dsh that was killed leaves its file behind, and by now anyone's program can answer at its address. It
-        // mustn't get the secret, nor what the person says to dsh.
-        let proven = timeout(PROOF_WITHIN, proves(http, &origin, &secret)).await;
-        if !matches!(proven, Ok(Ok(true))) {
-            continue;
-        }
-        if let Ok(mut cookie) = HeaderValue::from_str(&format!("{COOKIE}={secret}")) {
-            cookie.set_sensitive(true);
-            return Ok((origin, cookie));
+    for running in candidates {
+        // One that doesn't answer now is as good as none: there may be another.
+        if let Ok(found) = sign_in(http, running).await {
+            return Ok(found);
         }
     }
     Err(DshError::NotRunning)
+}
+
+/// The dsh on a folder that answers at this address. When it may only be too busy to answer, the error isn't
+/// [`DshError::NotRunning`].
+pub(super) async fn find_at(http: &Client, folder: &Path, origin: &Url) -> Result<Found, DshError> {
+    let candidates = read(&folder.join(FOLDER)).await.unwrap_or_default();
+    let mut there = candidates
+        .into_iter()
+        .filter(|running| running.origin.parse().is_ok_and(|url: Url| url == *origin));
+    sign_in(http, there.next().ok_or(DshError::NotRunning)?).await
+}
+
+async fn sign_in(http: &Client, running: Running) -> Result<Found, DshError> {
+    let Running {
+        origin,
+        secret,
+        pid,
+        ..
+    } = running;
+    let origin = origin.parse().ok().filter(is_local);
+    let origin = origin.ok_or(DshError::NotRunning)?;
+    // A dsh that was killed leaves its file behind, and by now anyone's program can answer at its address. It mustn't get
+    // the secret, nor what the person says to dsh.
+    let proven = timeout(PROOF_WITHIN, proves(http, &origin, &secret)).await;
+    if !proven.map_err(|_| DshError::Disconnected)?.unwrap_or(false) {
+        return Err(DshError::NotRunning);
+    }
+    let mut cookie =
+        HeaderValue::from_str(&format!("{COOKIE}={secret}")).map_err(|_| DshError::NotRunning)?;
+    cookie.set_sensitive(true);
+    Ok(Found {
+        origin,
+        cookie,
+        pid,
+    })
 }
 
 async fn read(folder: &Path) -> io::Result<Vec<Running>> {
@@ -72,11 +108,12 @@ async fn read(folder: &Path) -> io::Result<Vec<Running>> {
     let mut found = Vec::new();
     while let Some(entry) = entries.next_entry().await? {
         // Anything else is on its way to become such a file, or gone already.
-        if entry.path().extension().is_some_and(|kind| kind == "json")
+        let name = entry.file_name();
+        if let Some(Ok(pid)) = name.to_string_lossy().strip_suffix(".json").map(str::parse)
             && let Ok(text) = fs::read(entry.path()).await
-            && let Ok(running) = serde_json::from_slice(&text)
+            && let Ok(running) = serde_json::from_slice::<Running>(&text)
         {
-            found.push(running);
+            found.push(Running { pid, ..running });
         }
     }
     Ok(found)

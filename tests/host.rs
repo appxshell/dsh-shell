@@ -51,6 +51,26 @@ async fn it_waits_for_a_dsh_that_is_not_installed_yet() {
     host.stop().await;
 }
 
+/// Nobody sees what an app prints.
+#[tokio::test]
+async fn what_dsh_reports_is_in_its_log() {
+    let lab = lab().await;
+    let mut config = lab.host_config();
+    let program = lab.outside("broken");
+    fs::write(&program, "#!/bin/sh\necho 'no such module' >&2\nexit 1\n").unwrap();
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    config.dsh = program.into();
+    let log = config.dsh_log.clone().unwrap();
+    let host = Host::start(config).await.unwrap();
+
+    stands(&host, |status| matches!(status, Status::Offline { .. })).await;
+    let said = fs::read_to_string(&log).unwrap();
+    assert!(said.starts_with("no such module\n"), "{said}");
+    let mode = fs::metadata(&log).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+    host.stop().await;
+}
+
 #[tokio::test]
 async fn it_says_that_dsh_has_no_model_key_until_it_has() {
     let lab = lab().await.without_key();

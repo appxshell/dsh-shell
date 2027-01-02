@@ -39,7 +39,8 @@ impl Host {
             if let Some(host) = &*running {
                 return Ok::<_, JsError>(Arc::clone(host));
             }
-            let config = HostConfig::usual().ok_or_else(no_home)?;
+            let mut config = HostConfig::usual().ok_or_else(no_home)?;
+            config.dsh_log = Some(config.state_folder.join("dsh.log"));
             let host = Arc::new(Library::start(config).await.map_err(start_failed)?);
             *running = Some(Arc::clone(&host));
             Ok(host)

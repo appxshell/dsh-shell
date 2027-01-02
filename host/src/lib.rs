@@ -58,12 +58,14 @@ impl Host {
     /// how that stands.
     pub async fn start(config: HostConfig) -> Result<Self, StartError> {
         let link = link::start(&config).await?;
-        let service = Arc::new(Service::start(config.dsh, config.dsh_folder));
+        #[cfg(unix)]
+        let state_folder = config.state_folder.clone();
+        let service = Arc::new(Service::start(config));
         link.serve(link::requests(Arc::clone(&service)));
         let link = Arc::new(link);
 
         #[cfg(unix)]
-        let control = match control::Server::start(&config.state_folder, &service, &link) {
+        let control = match control::Server::start(&state_folder, &service, &link) {
             Ok(control) => control,
             Err(error) => {
                 link.stop().await;
@@ -126,7 +128,8 @@ impl Host {
         self.link.revoke(device).await
     }
 
-    /// Says goodbye to the devices, then stops the dsh it started. One that it only connected to goes on.
+    /// Says goodbye to the devices, then stops the dsh that it, or a host before it that was killed, started. One that it
+    /// only connected to goes on.
     pub async fn stop(&self) {
         #[cfg(unix)]
         self.control.stop(self.link.stop()).await;

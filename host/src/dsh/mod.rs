@@ -8,6 +8,9 @@
 
 mod address;
 mod error;
+mod held;
+mod log;
+mod note;
 mod process;
 mod running;
 mod streams;
@@ -28,14 +31,14 @@ use reqwest::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::{
-    process::Command,
     sync::{mpsc, oneshot, watch},
     task::JoinHandle,
     time::{sleep, timeout},
 };
 
 pub use error::DshError;
-use process::DshProcess;
+pub use held::Held;
+pub use note::Note;
 pub use running::dsh_folder;
 pub use streams::Subscription;
 use streams::{Refusal, Streams};
@@ -51,11 +54,17 @@ const READY_WITHIN: Duration = Duration::from_secs(15);
 
 /// Where dsh comes from.
 pub enum DshSource {
-    /// A dsh to start and to stop: the program, with any arguments and environment of its own.
-    Hold(Command),
+    /// A dsh to start and to stop.
+    Hold(Box<Held>),
     /// The dsh web that is already running on this folder, with our plugin in it. When it is stopped and started again,
     /// the connection follows.
     Connect(PathBuf),
+}
+
+impl From<Held> for DshSource {
+    fn from(held: Held) -> Self {
+        Self::Hold(held.into())
+    }
 }
 
 /// What dsh tells the host.
@@ -131,29 +140,32 @@ impl Dsh {
     /// announcements wait, and when too many do the connection starts over.
     pub async fn open(source: DshSource) -> Result<(Self, mpsc::Receiver<DshEvent>), DshError> {
         let http = local_http::client().build()?;
-        let source = match source {
-            DshSource::Hold(command) => DshSource::Hold(process::serve_locally(command)),
-            connect @ DshSource::Connect(_) => connect,
-        };
-        let mut keeper = Keeper {
-            http,
-            source,
-            process: None,
-        };
+        let mut keeper = Keeper { http, source };
         let (connection, host_events) = keeper.connect().await?;
 
         let (current, watched) = watch::channel(Some(Arc::new(connection)));
         let (events, received) = mpsc::channel(EVENTS);
         let (stop, stopped) = oneshot::channel();
+        let log = match &keeper.source {
+            DshSource::Hold(held) => held.log(),
+            DshSource::Connect(_) => None,
+        };
         let keeper = tokio::spawn(async move {
+            let keep_log_small = async {
+                match log {
+                    Some(log) => log.keep_small().await,
+                    None => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 () = keeper.keep(host_events, &current, &events) => {}
+                () = keep_log_small => {}
                 // Also when the `Dsh` is dropped.
                 _ = stopped => {}
             }
             current.send_replace(None);
-            if let Some(process) = keeper.process.take() {
-                process.stop().await;
+            if let DshSource::Hold(held) = &mut keeper.source {
+                held.stop(&keeper.http).await;
             }
         });
         let dsh = Self {
@@ -190,7 +202,7 @@ impl Dsh {
         Ok(())
     }
 
-    /// Closes the connection, and stops dsh if this host started it.
+    /// Closes the connection, and stops dsh if this host holds it.
     pub async fn stop(&self) {
         let keeper = self.keeper.lock().expect("nothing panics with it").take();
         let Some((stop, keeper)) = keeper else {
@@ -265,23 +277,17 @@ impl Connection {
 struct Keeper {
     http: Client,
     source: DshSource,
-    /// The dsh this host started, if it holds one.
-    process: Option<DshProcess>,
 }
 
 impl Keeper {
     /// Starts dsh when it has to run and doesn't, signs in and opens dsh's event stream.
     async fn connect(&mut self) -> Result<(Connection, Subscription), DshError> {
         let (origin, cookie) = match &mut self.source {
-            DshSource::Connect(folder) => running::find(&self.http, folder).await?,
-            DshSource::Hold(command) => {
-                if !self.process.as_mut().is_some_and(DshProcess::is_running) {
-                    self.process = Some(DshProcess::start(command).await?);
-                }
-                let address = self.process.as_ref().expect("it runs").address();
-                let cookie = address.sign_in(&self.http).await?;
-                (address.origin().clone(), cookie)
+            DshSource::Connect(folder) => {
+                let found = running::find(&self.http, folder).await?;
+                (found.origin, found.cookie)
             }
+            DshSource::Hold(held) => held.sign_in(&self.http).await?,
         };
         let streams = Streams::connect(&origin, &cookie).await?;
 
