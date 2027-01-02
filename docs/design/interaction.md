@@ -198,6 +198,11 @@ deleted, then what each Bot has learned and the notes of each space, which have 
 of their space. The person can add an entry anywhere. One is deleted at once, and all of them together after a question. Nobody is told in
 the conversation that something was remembered, as that would come between what is said.
 
+The Bots are at the foot of the sidebar, and on a phone in the settings: yours first, then the built-in ones, and folded those that you have put away. One
+opens to what it is for, things to ask it, each of which a press puts into the conversation with the SuperAgent, how it works, the spaces it is in and
+what it has learned. New Bot begins a message to the SuperAgent for you to end. Its draft is a card in the conversation, which opens to a form with all of it; once saved,
+the card says so and leads to the Bot. Yours are changed with the same form, or put away. To come: the accounts that a Bot needs, and skills of its own.
+
 Of the deliverables: the newest first, which a space and a kind narrow. A
 deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the
 deliverable's name and version in the composer, for you to go on from. Download asks where to save, on a desktop; phones have no place for it

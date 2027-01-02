@@ -23,7 +23,7 @@ import {
 import type { Followed } from "../connection/follow";
 import { Column, Page } from "../home/Page";
 import { openSpace } from "../home/places";
-import { bots, GENERAL } from "./bots";
+import { botsToPick, GENERAL } from "./bots";
 import { createSpace, foldersIn, whyNotMade } from "./new-space";
 
 export function NewSpacePage(props: { followed: Followed; onBack: () => void }) {
@@ -93,7 +93,7 @@ export function NewSpacePage(props: { followed: Followed; onBack: () => void }) 
               <RadioGroup
                 testID="lead"
                 accessibilityLabel={t("new.lead")}
-                items={bots()}
+                items={botsToPick(followed)}
                 value={lead()}
                 disabled={making()}
                 onChange={({ value }) => lead.set(value)}
@@ -105,7 +105,7 @@ export function NewSpacePage(props: { followed: Followed; onBack: () => void }) 
               <CheckboxGroup
                 testID="members"
                 accessibilityLabel={t("new.members")}
-                items={bots().filter(({ value }) => value !== lead())}
+                items={botsToPick(followed).filter(({ value }) => value !== lead())}
                 value={members().filter((member) => member !== lead())}
                 disabled={making()}
                 onChange={({ value }) => members.set(value)}

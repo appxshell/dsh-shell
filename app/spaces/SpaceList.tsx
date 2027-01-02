@@ -23,8 +23,10 @@ export function nameIn({ spaces }: Followed, id: string): string {
 }
 
 /** Who leads a space. */
-export function leadName({ spaces }: Followed, id: string): string {
-  return id === DEFAULT_SPACE ? SUPERAGENT : botName(spaces()?.find((one) => one.id === id)?.leadBotId ?? "");
+export function leadName(followed: Followed, id: string): string {
+  return id === DEFAULT_SPACE
+    ? SUPERAGENT
+    : botName(followed, followed.spaces()?.find((one) => one.id === id)?.leadBotId ?? "");
 }
 
 type SpaceListProps = {

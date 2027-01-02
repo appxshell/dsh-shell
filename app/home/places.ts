@@ -1,7 +1,7 @@
 // Where the person is: in one of the app's places. Each has pages of its own, one over the other, which stay as they are
 // while another place shows. The same places are behind the sidebar of a wide window and the tabs of a narrow one.
 
-import type { Memory_Entry, Skill } from "@appxshell/dsh-protocol/dsh";
+import type { BotDraft, Memory_Entry, Skill } from "@appxshell/dsh-protocol/dsh";
 import { signal } from "nsh";
 import { createNavStack } from "nsh/base";
 
@@ -30,6 +30,10 @@ export type Page =
    * another.
    */
   | { name: "schedule"; id?: string; spaceId?: string }
+  /** All the Bots, one of them, and over it what the person changes or saves. */
+  | { name: "bots" }
+  | { name: "bot"; id: string }
+  | { name: "bot-draft"; draft: BotDraft }
   | { name: "tasks" }
   | { name: "task"; id: string }
   | { name: "spaces" }
@@ -63,10 +67,10 @@ export function openedSpace(): string | undefined {
   const space = routes().findLast(({ name }) => name === "space");
   return space?.name === "space" && !routes().some(isOver) ? space.id : undefined;
 }
-export const inSettings = () => routes().some(isSettings);
-const isSettings = ({ name }: Page) => name === "settings";
+/** Which of the pages that lie over every place the person is in. */
+export const isIn = (page: "settings" | "bots") => routes().find(isOver)?.name === page;
 /** Whether it lies over a place without belonging to it, with all that is over it. */
-const isOver = ({ name }: Page) => name === "settings" || name === "new-space";
+const isOver = ({ name }: Page) => name === "settings" || name === "new-space" || name === "bots";
 
 export const pages = {
   push: (page: Page) => stacks[place()].push(page),
@@ -100,6 +104,7 @@ export function speakIn(id: string, beginning: string) {
 }
 
 export const openSettings = () => lay({ name: "settings" });
+export const openBots = () => lay({ name: "bots" });
 export const openNewSpace = () => lay({ name: "new-space" });
 
 function lay(page: Page) {

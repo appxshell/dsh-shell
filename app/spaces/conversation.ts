@@ -10,6 +10,8 @@ import {
 import {
   type BetweenSpaces,
   BetweenSpacesSchema,
+  type BotDraft,
+  BotDraftSchema,
   HandoffSchema,
   ListSpaceTimelineResponseSchema,
   type Participant,
@@ -55,6 +57,8 @@ export interface Line {
   between?: BetweenSpaces;
   /** Whether the lead was told it because it was time for it, and not by the person just then. */
   scheduled?: boolean;
+  /** A Bot that it has drafted, which then is all there is to it. */
+  draft?: BotDraft;
   text: string;
   /** What was handed over, which then is all there is to it. */
   files: HandedOver[];
@@ -191,6 +195,7 @@ export function lineOf({ messageId: id, taskId, role, parts, metadata }: Message
   const participant = fromJson(ParticipantSchema, metadata?.["dsh.participant"] ?? {}, LENIENT);
   const between = metadata?.["dsh.between"];
   const handoff = metadata?.["dsh.handoff"];
+  const draft = metadata?.["dsh.bot_draft"];
   const time = metadata?.["dsh.time"];
   const files = parts.flatMap(({ content, filename: name }) =>
     content.case === "url" ? [{ url: content.value, name }] : [],
@@ -205,6 +210,7 @@ export function lineOf({ messageId: id, taskId, role, parts, metadata }: Message
     from: nameOf(participant),
     scheduled: metadata?.["dsh.scheduled"] !== undefined,
     ...(between !== undefined && { between: fromJson(BetweenSpacesSchema, between, LENIENT) }),
+    ...(draft !== undefined && { draft: fromJson(BotDraftSchema, draft, LENIENT) }),
     text,
     files,
     settled: settledIn(parts),

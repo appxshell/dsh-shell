@@ -108,7 +108,7 @@ function hear({ message }: Request): JsonValue {
 
 function answer(method: Method, request: Request): JsonValue {
   if (method === "ListSpaces") return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
-  if (method === "ListSchedules") return {};
+  if (method === "ListSchedules" || method === "ListBots") return {};
   if (method === "ListTasks") return { tasks: WAITING };
   if (method === "ListSpaceTimeline") {
     return {

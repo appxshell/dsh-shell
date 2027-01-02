@@ -8,9 +8,9 @@ import type { Followed } from "../connection/follow";
 import { DEFAULT_SPACE, spaceName } from "../spaces/SpaceList";
 import { waitingIn } from "../tasks/TaskList";
 import type { Computer } from "./computer";
-import { CHAT, DELIVERABLES, TASKS } from "./icons";
+import { BOTS, CHAT, DELIVERABLES, TASKS } from "./icons";
 import { Mark } from "./Mark";
-import { go, inSettings, openedSpace, openNewSpace, openSettings, openSpace, place } from "./places";
+import { go, isIn, openBots, openedSpace, openNewSpace, openSettings, openSpace, place } from "./places";
 
 const WIDTH = 240;
 
@@ -19,7 +19,7 @@ type SidebarProps = { computer: Computer; followed: Followed; isNew: (spaceId: s
 export function Sidebar(props: SidebarProps) {
   const others = () => (props.followed.spaces() ?? []).filter(({ id }) => id !== DEFAULT_SPACE);
   const waiting = () => waitingIn(props.followed.tasks());
-  const isAt = (where: "tasks" | "deliverables") => place() === where && !inSettings();
+  const isAt = (where: "tasks" | "deliverables") => place() === where && !isIn("settings") && !isIn("bots");
   return (
     <Panel
       edge="left"
@@ -89,11 +89,12 @@ export function Sidebar(props: SidebarProps) {
         </Scroll>
         <Separator />
         <ListGroup>
+          <PlaceRow icon={BOTS} name={t("bots.title")} selected={isIn("bots")} onPress={openBots} />
           <ListRow
             testID="settings"
             leading={<Icon name="settings" />}
             title={t("settings.title")}
-            selected={inSettings()}
+            selected={isIn("settings")}
             onPress={openSettings}
           >
             <Text role="label">{t("settings.title")}</Text>

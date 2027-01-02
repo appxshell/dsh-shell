@@ -72,6 +72,12 @@ export function SettingsPage(props: { host?: Here; onBack: () => void }) {
         <Card>
           <ListGroup>
             <ListRow
+              title={t("bots.title")}
+              subtitle={t("bots.means")}
+              trailing={<Icon name="chevron-right" tone="muted" />}
+              onPress={() => pages.push({ name: "bots" })}
+            />
+            <ListRow
               title={t("memory.title")}
               subtitle={t("memory.means")}
               trailing={<Icon name="chevron-right" tone="muted" />}

@@ -471,6 +471,211 @@ bots.writer:
   zh-CN: "写作、改写、精简和翻译文字"
   zh-TW: "寫作、改寫、精簡和翻譯文字"
 
+bots.general_example:
+  en: "Plan my move in March"
+  zh-CN: "帮我计划三月份搬家"
+  zh-TW: "幫我計畫三月份搬家"
+
+bots.general_example_2:
+  en: "Which of these three offers fits me best?"
+  zh-CN: "这三份报价哪一份最适合我？"
+  zh-TW: "這三份報價哪一份最適合我？"
+
+bots.researcher_example:
+  en: "What are the visa rules for Tokyo next week?"
+  zh-CN: "下周去东京，签证有什么要求？"
+  zh-TW: "下週去東京，簽證有什麼要求？"
+
+bots.researcher_example_2:
+  en: "Compare these three vacuum cleaners"
+  zh-CN: "比较一下这三款吸尘器"
+  zh-TW: "比較一下這三款吸塵器"
+
+bots.writer_example:
+  en: "Write an invitation to our street party"
+  zh-CN: "写一份社区聚会的邀请函"
+  zh-TW: "寫一份社區聚會的邀請函"
+
+bots.writer_example_2:
+  en: "Make this mail shorter and kinder"
+  zh-CN: "把这封邮件改得短一点、客气一点"
+  zh-TW: "把這封郵件改得短一點、客氣一點"
+
+bots.title:
+  en: "Bots"
+  zh-CN: "Bot"
+  zh-TW: "Bot"
+
+bots.means:
+  en: "Who works for you beside your SuperAgent, and Bots of your own"
+  zh-CN: "除了 SuperAgent，还有谁替你做事；也可以自己做一个"
+  zh-TW: "除了 SuperAgent，還有誰替你做事；也可以自己做一個"
+
+bots.own:
+  en: "Your Bots"
+  zh-CN: "你的 Bot"
+  zh-TW: "你的 Bot"
+
+bots.own_means:
+  en: "A Bot of your own does one kind of work the way you want it. Tell your SuperAgent what it is for. It drafts the Bot, and you look it over and save it."
+  zh-CN: "自己的 Bot 专做一类事，并且按你的要求来做。告诉 SuperAgent 你想让它做什么，由它起草，你看过再保存。"
+  zh-TW: "自己的 Bot 專做一類事，並且按你的要求來做。告訴 SuperAgent 你想讓它做什麼，由它起草，你看過再儲存。"
+
+bots.new:
+  en: "New Bot"
+  zh-CN: "新 Bot"
+  zh-TW: "新 Bot"
+
+bots.new_beginning:
+  en: "Make me a Bot that "
+  zh-CN: "帮我做一个 Bot，专门负责"
+  zh-TW: "幫我做一個 Bot，專門負責"
+
+bots.built_in:
+  en: "Built in"
+  zh-CN: "自带的 Bot"
+  zh-TW: "內建的 Bot"
+
+bots.put_away_count:
+  en: "Put away (%{count})"
+  zh-CN: "已收起（%{count}）"
+  zh-TW: "已收起（%{count}）"
+
+bots.is_put_away:
+  en: "You have put this Bot away. It gets no new work, and goes on where it works already."
+  zh-CN: "这个 Bot 已收起，不再接新的事；它已经在的 Space 里照常工作。"
+  zh-TW: "這個 Bot 已收起，不再接新的事；它已經在的 Space 裡照常工作。"
+
+bots.examples:
+  en: "What to ask it"
+  zh-CN: "可以让它做什么"
+  zh-TW: "可以讓它做什麼"
+
+bots.examples_mean:
+  en: "Press one to put it into the chat with your SuperAgent, which hands it on."
+  zh-CN: "点一条就会放进和 SuperAgent 的对话里，由它转交。"
+  zh-TW: "點一條就會放進和 SuperAgent 的對話裡，由它轉交。"
+
+bots.examples_lines:
+  en: "One in each line. You see them here as suggestions."
+  zh-CN: "每行一条，会作为建议显示在这个 Bot 的页面上。"
+  zh-TW: "每行一條，會作為建議顯示在這個 Bot 的頁面上。"
+
+bots.instructions:
+  en: "How it works"
+  zh-CN: "它怎么做事"
+  zh-TW: "它怎麼做事"
+
+bots.instructions_mean:
+  en: "What it has to know for every piece of work: what matters to you, and in which form you want the result."
+  zh-CN: "每次做事都要知道的：你看重什么，结果要什么样子。"
+  zh-TW: "每次做事都要知道的：你看重什麼，結果要什麼樣子。"
+
+bots.works_in:
+  en: "Spaces it is in"
+  zh-CN: "它在哪些 Space"
+  zh-TW: "它在哪些 Space"
+
+bots.leads:
+  en: "Leads it"
+  zh-CN: "牵头"
+  zh-TW: "牽頭"
+
+bots.member:
+  en: "Works in it"
+  zh-CN: "成员"
+  zh-TW: "成員"
+
+bots.memory:
+  en: "What it has learned"
+  zh-CN: "它学到的东西"
+  zh-TW: "它學到的東西"
+
+bots.memory_means:
+  en: "For you to read, correct and delete"
+  zh-CN: "可以查看、更正和删除"
+  zh-TW: "可以查看、更正和刪除"
+
+bots.change:
+  en: "Change"
+  zh-CN: "修改"
+  zh-TW: "修改"
+
+bots.put_away:
+  en: "Put away"
+  zh-CN: "收起"
+  zh-TW: "收起"
+
+bots.put_away_means:
+  en: "A Bot that you put away gets no new work. You can use it again whenever you like."
+  zh-CN: "收起以后它不再接新的事，随时可以重新启用。"
+  zh-TW: "收起以後它不再接新的事，隨時可以重新啟用。"
+
+bots.use_again:
+  en: "Use it again"
+  zh-CN: "重新启用"
+  zh-TW: "重新啟用"
+
+bots.like_it:
+  en: "Make one like it"
+  zh-CN: "照着做一个"
+  zh-TW: "照著做一個"
+
+bots.like_it_beginning:
+  en: "Make me a Bot like “%{bot}”, but "
+  zh-CN: "照着“%{bot}”帮我做一个 Bot，不一样的是"
+  zh-TW: "照著“%{bot}”幫我做一個 Bot，不一樣的是"
+
+bots.name:
+  en: "Name"
+  zh-CN: "名字"
+  zh-TW: "名字"
+
+bots.covers:
+  en: "What it is for"
+  zh-CN: "它负责什么"
+  zh-TW: "它負責什麼"
+
+bots.covers_mean:
+  en: "In a line. Your SuperAgent gives it work by this."
+  zh-CN: "一句话说清楚，SuperAgent 靠它来判断该把什么事交给这个 Bot。"
+  zh-TW: "一句話說清楚，SuperAgent 靠它來判斷該把什麼事交給這個 Bot。"
+
+bots.name_taken:
+  en: "There is a Bot called “%{name}” already."
+  zh-CN: "已经有叫“%{name}”的 Bot 了，换个名字吧。"
+  zh-TW: "已經有叫“%{name}”的 Bot 了，換個名字吧。"
+
+bots.too_many_examples:
+  en: "There can be %{count} examples at most, each with %{length} characters at most."
+  zh-CN: "最多 %{count} 条，每条最多 %{length} 个字。"
+  zh-TW: "最多 %{count} 條，每條最多 %{length} 個字。"
+
+bots.make:
+  en: "Make this Bot"
+  zh-CN: "保存这个 Bot"
+  zh-TW: "儲存這個 Bot"
+
+bots.draft:
+  en: "Draft"
+  zh-CN: "草稿"
+  zh-TW: "草稿"
+
+bots.made:
+  en: "Ready"
+  zh-CN: "可以用了"
+  zh-TW: "可以用了"
+
+bots.look_over:
+  en: "Look it over and save"
+  zh-CN: "看看并保存"
+  zh-TW: "看看並儲存"
+
+bots.open:
+  en: "Open"
+  zh-CN: "打开"
+  zh-TW: "開啟"
+
 spaces.none:
   en: "No Spaces yet"
   zh-CN: "还没有 Space"
@@ -1304,7 +1509,7 @@ deliverables.change:
 deliverables.about:
   en: "About “%{name}”, version %{number}: "
   zh-CN: "关于“%{name}”第 %{number} 版："
-  zh-TW: "關於「%{name}」第 %{number} 版："
+  zh-TW: "關於“%{name}”第 %{number} 版："
 
 deliverables.save:
   en: "Download"

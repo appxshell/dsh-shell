@@ -5,6 +5,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 /** The methods of the DSH protocol that the app calls. */
 export type Method =
   | "AddMcpServer"
+  | "ArchiveBot"
   | "CancelTask"
   | "CreateSchedule"
   | "CreateSpace"
@@ -13,6 +14,7 @@ export type Method =
   | "EditMemory"
   | "GetSpaceContents"
   | "GetTask"
+  | "ListBots"
   | "ListMemory"
   | "ListSchedules"
   | "ListSpaceActivity"
@@ -24,6 +26,7 @@ export type Method =
   | "RemoveSkill"
   | "RenderPreview"
   | "RunSchedule"
+  | "SaveBot"
   | "SaveSkill"
   | "SendMessage"
   | "UpdateSchedule";
