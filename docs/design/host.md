@@ -12,7 +12,7 @@ when a device was last online.
 
 | Module         | Does                                                                                                                                                                                     | Where                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| dsh connection | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects                                                              | Built: `host/src/dsh/`                                    |
+| dsh connection | Holds (starts dsh web as a child process on the loopback, or takes over one that a killed host left) or connects (to a running one); signs in, keeps alive, reconnects                   | Built: `host/src/dsh/`                                    |
 | Service        | The plugin's methods that an app may call, by an allowlist; checks the plugin's versions when it opens `Sync`; says what stands between the person and their work, and goes on trying    | Built: `host/src/service/`                                |
 | link           | Identity key, trusted devices, pairing, and the service as HTTP for paired devices                                                                                                       | Built: `host/src/link/`, on `xshell-link-rust`            |
 | Control        | How another program of the same user reaches the running host: status, a pairing code, the devices, renaming and revoking. A Unix socket in the state folder that only the user can open | Built: `host/src/control/`; on Windows to come            |
@@ -24,15 +24,20 @@ when a device was last online.
 ## Processes and stack
 
 - **Desktop**: the app holds the host in its own process, through `app/ext/host`, once the person chose to use DSH on this
-  computer, and remembers that. Quitting the app stops the host and the dsh it started. Where `dsh-shell` already holds
-  the state folder, the app gets a code through the control socket and is its client over link. To come: closing the
-  window leaves the app in the menu bar or tray.
+  computer, and remembers that. Where `dsh-shell` already holds the state folder, the app gets a code through the control
+  socket and is its client over link. While the app is the host, closing its window leaves it running, in the menu bar or
+  tray; quitting it stops the host and its dsh, and asks first when something is under way
+  ([what it looks like](interaction.md#the-menu-bar-or-tray)). Logging out or shutting the computer down asks nothing: the
+  system ends dsh too, and one that it leaves is taken over at the next start.
 - **Headless Linux**: `dsh-shell run`, which `dsh-shell install-service` makes a systemd user service. It keeps the PATH
   that the person had when they installed it, since dsh and Node.js are often only there, and asks systemd to go on
   after they log out. `pair`, `status` and `devices` talk to the running host and never edit its files. A future Docker
   image keeps the state folder on a persistent volume, or every device must pair again after the container is rebuilt.
 - **The state folder** is `dsh-shell` among the user's state (`~/.local/state` on Linux, `~/Library/Application Support` on
-  macOS): link's files in `link/`, and the socket `control.sock`. One host at a time has it.
+  macOS): link's files in `link/`, the socket `control.sock`, and `dsh.json`, the note of the dsh that the host started. In
+  the app also `dsh.log`, what dsh writes to its error output, since nobody sees an app's. At 1 MB it starts over and what
+  was in it goes to `dsh.log.old`; dsh writes to it directly, so that it can go on without the host. `dsh-shell` leaves that
+  output to systemd's journal. One host at a time has the folder.
 - **Rust crates**: tokio (iroh, under `xshell-link-rust`, uses it too); axum for the requests that link and the socket
   carry; reqwest for dsh web's HTTP API and for asking through the socket; tokio-tungstenite for the event stream's
   WebSocket; prost for the protocol types, with its serde companion for proto JSON.
@@ -68,8 +73,9 @@ when a device was last online.
 Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux and 2026-12-31 against
 0.4.1-alpha.1 on macOS:
 
-- **Which dsh**: the one that is running with our plugin in it, otherwise one the host starts. The host follows a
-  running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
+- **Which dsh**: the one that a host before this one started and couldn't stop, since it was killed; then the one that the
+  person runs with our plugin in it; otherwise one the host starts. The host follows the person's dsh through restarts, waits
+  for it while it is stopped, and never stops it. A running dsh without the plugin
   isn't seen, and the host starts another beside it on the same folder.
 - **Finding it**: by the path in the options, otherwise `dsh` in PATH. A program opened from the Finder or a launcher doesn't
   have a terminal's PATH, so when `dsh` or Node.js isn't in it the host asks the person's login shell for its PATH, and
@@ -77,6 +83,10 @@ Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux an
 - **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
   once it is ready. The host reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
   which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).
+- **Taking over**: a host writes down the address of the dsh it starts, and removes the note when it has stopped it. The next
+  one compares it with the files that our plugin writes, and has dsh prove itself as any running one. It then holds that dsh
+  as its own: starts another when it dies, and stops it by the process id in the file's name. On Windows `taskkill` ends it
+  (unverified there). A dsh without our plugin writes no file, so one that is left behind isn't found.
 - **Signing in to a dsh it started**: `GET /connect?token=…&interactions=answer`, with the launch token from the
   printed address, gives a cookie for one connection. It opens a single `/api/remote.mux` socket and is revoked when
   that socket closes, so every reconnection signs in again.
@@ -138,6 +148,4 @@ Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a 
 
 1. **A running dsh without our plugin**: the host doesn't see it and starts a second one on the same folder, which
    can't write to sessions the first still holds. To settle with installing the plugin.
-2. **A host that is killed** leaves the dsh it started running. With the plugin installed, the next host connects to
-   it, but then doesn't stop it when it stops itself. To settle with the desktop app's background process.
-3. **Updating the host**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.
+2. **Updating the host**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.

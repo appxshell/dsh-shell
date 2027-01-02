@@ -2,6 +2,7 @@
 
 use std::{
     fs,
+    os::unix::fs::PermissionsExt,
     path::PathBuf,
     process::{Command, Output, Stdio},
     sync::LazyLock,
@@ -12,6 +13,7 @@ use crate::{
     lab::{self, Lab, PATIENCE},
     link::Phone,
 };
+use dsh_host::service::Status;
 use serde_json::Value;
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, BufReader},
@@ -153,6 +155,14 @@ async fn it_leaves_a_dsh_alone_that_it_did_not_start() {
     let lab = lab().await;
     let mut dsh = lab.start().await;
     lab.connect().await.0.stop().await;
+    // What a host that was killed wrote down about a dsh that has ended since.
+    fs::create_dir(lab.outside("state")).unwrap();
+    fs::set_permissions(lab.outside("state"), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(
+        lab.outside("state/dsh.json"),
+        r#"{"origin":"http://127.0.0.1:9/"}"#,
+    )
+    .unwrap();
 
     let mut host = Running::host(&lab, "no-such-dsh");
     host.until(READY).await;
@@ -160,9 +170,10 @@ async fn it_leaves_a_dsh_alone_that_it_did_not_start() {
     assert!(dsh.try_wait().unwrap().is_none());
 }
 
-/// One that is killed can't stop the dsh it started. The next one takes it over instead of adding a second.
+/// One that is killed can't stop the dsh it started. The next one takes it over, with what was said in it, instead of adding
+/// a second, and stops it in the end.
 #[tokio::test]
-async fn it_goes_on_with_the_dsh_of_one_that_was_killed() {
+async fn it_takes_over_the_dsh_of_one_that_was_killed() {
     let lab = lab().await;
     let mut first = Running::host(&lab, &own_dsh(&lab));
     first.until(READY).await;
@@ -175,8 +186,31 @@ async fn it_goes_on_with_the_dsh_of_one_that_was_killed() {
     let mut second = Running::host(&lab, "no-such-dsh");
     second.until(READY).await;
     assert!(says(&lab, &["status"]).0);
+    assert!(lab::runs(&lab.pid()));
     second.stop().await;
-    lab::kill(&lab.pid(), "TERM");
+    assert!(!lab::runs(&lab.pid()));
+    assert!(!fs::exists(lab.outside("state/dsh.json")).unwrap());
+}
+
+/// The one taken over is the host's own from then on.
+#[tokio::test]
+async fn a_dsh_taken_over_is_started_again_when_it_dies() {
+    let lab = lab().await;
+    let mut first = Running::host(&lab, &own_dsh(&lab));
+    first.until(READY).await;
+    first.process.kill().await.unwrap();
+    let left = lab.pid();
+
+    // The app, in the place of the program.
+    let host = lab.host().await;
+    lab::stands(&host, |status| *status == Status::Ready).await;
+    assert_eq!(lab.pid(), left);
+    lab::kill(&left, "KILL");
+    lab::stands(&host, |status| matches!(status, Status::Offline { .. })).await;
+    lab::stands(&host, |status| *status == Status::Ready).await;
+    assert_ne!(lab.pid(), left);
+    host.stop().await;
+    assert!(!lab::runs(&lab.pid()));
 }
 
 /// The whole way: a device pastes the code that the terminal shows, the next start still knows it, and the person

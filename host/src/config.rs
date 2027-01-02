@@ -15,11 +15,15 @@ pub struct HostConfig {
     pub dsh: OsString,
     /// The folder that dsh keeps its state in.
     pub dsh_folder: PathBuf,
+    /// The file that what dsh reports goes to, such as why it failed. It stays small. With none, that goes where what this
+    /// program reports does, which nobody sees of an app.
+    pub dsh_log: Option<PathBuf>,
     /// What devices show this computer as.
     pub name: String,
     /// Where devices elsewhere reach this computer. With none, only those that can reach it directly do.
     pub relays: Vec<RelayUrl>,
-    /// Holds this host's key, the devices it trusts and the socket that controls it. Losing it is losing every pairing.
+    /// Holds this host's key, the devices it trusts, the socket that controls it and a note of the dsh it started. Losing it
+    /// is losing every pairing.
     /// It must be closed to other users, and is made when it is missing.
     pub state_folder: PathBuf,
 }
@@ -31,6 +35,7 @@ impl HostConfig {
         Some(Self {
             dsh: DSH.into(),
             dsh_folder: dsh_folder()?,
+            dsh_log: None,
             name: computer_name(),
             relays: vec![RELAY.parse().expect("an address")],
             state_folder: state.join("dsh-shell"),

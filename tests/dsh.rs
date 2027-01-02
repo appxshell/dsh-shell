@@ -6,7 +6,7 @@ use std::{
 };
 
 use crate::lab::{self, Events, Lab, PATIENCE, Session, open, texts};
-use dsh_host::dsh::{DshError, DshEvent, DshSource};
+use dsh_host::dsh::{DshError, DshEvent, DshSource, Held};
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt, copy_bidirectional},
@@ -322,8 +322,8 @@ async fn what_opens_dsh_stays_private_and_goes_with_it() {
 #[tokio::test]
 async fn a_dsh_that_dies_is_started_again() {
     let lab = Lab::new(&["--sequence", "success", "--success-text", "Hello"]).await;
-    let held = || DshSource::Hold(tokio::process::Command::new(lab.dsh_program()));
-    let (dsh, mut events) = open(held()).await.unwrap();
+    let held = || Held::new(tokio::process::Command::new(lab.dsh_program()));
+    let (dsh, mut events) = open(held().into()).await.unwrap();
 
     let first = lab.pid();
     lab::kill(&first, "KILL");
@@ -336,7 +336,7 @@ async fn a_dsh_that_dies_is_started_again() {
 
     dsh.stop().await;
     assert!(!lab::runs(&second));
-    let (dsh, _events) = open(held()).await.unwrap();
+    let (dsh, _events) = open(held().into()).await.unwrap();
     let session = Session::follow(&dsh, &session.id).await;
     assert_eq!(texts(&session.history, "assistant/message"), ["Hello"]);
     dsh.stop().await;
@@ -434,12 +434,12 @@ async fn what_dsh_refuses_says_why() {
 
 #[tokio::test]
 async fn a_dsh_that_cannot_start_is_reported() {
-    let missing = DshSource::Hold(tokio::process::Command::new("no-such-dsh"));
+    let missing = Held::new(tokio::process::Command::new("no-such-dsh")).into();
     let error = open(missing).await.err().unwrap();
     assert!(matches!(error, DshError::NotStarted(_)), "{error}");
 
     // Any program that ends without printing an address.
-    let ends = DshSource::Hold(tokio::process::Command::new("cargo"));
+    let ends = Held::new(tokio::process::Command::new("cargo")).into();
     let error = open(ends).await.err().unwrap();
     assert!(matches!(error, DshError::Exited(_)), "{error}");
 }

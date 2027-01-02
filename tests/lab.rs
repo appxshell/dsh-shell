@@ -11,7 +11,7 @@ use std::{
 
 use dsh_host::{
     Host, HostConfig,
-    dsh::{Dsh, DshError, DshEvent, DshRequest, DshSource, Subscription},
+    dsh::{Dsh, DshError, DshEvent, DshRequest, DshSource, Held, Subscription},
     service::Status,
 };
 use serde_json::{Value, json};
@@ -229,6 +229,7 @@ impl Lab {
         HostConfig {
             dsh: self.dsh_program().into(),
             dsh_folder: self.dsh_folder(),
+            dsh_log: Some(self.outside("state/dsh.log")),
             name: "Home computer".into(),
             relays: Vec::new(),
             state_folder: self.outside("state"),
@@ -275,7 +276,7 @@ impl Lab {
     }
 
     pub async fn hold(&self) -> (Dsh, Events) {
-        open(DshSource::Hold(self.dsh().into())).await.unwrap()
+        open(Held::new(self.dsh().into()).into()).await.unwrap()
     }
 
     /// Creates a session in the lab's folder and follows it from the start.

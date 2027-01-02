@@ -6,8 +6,6 @@ mod search_path;
 mod status;
 
 use std::{
-    ffi::OsString,
-    path::PathBuf,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -22,7 +20,10 @@ use tokio::{
     time::sleep,
 };
 
-use crate::dsh::{Dsh, DshError, DshEvent, DshSource, Subscription};
+use crate::{
+    HostConfig,
+    dsh::{Dsh, DshError, DshEvent, DshSource, Held, Note, Subscription},
+};
 pub use status::Status;
 
 /// The plugin's namespace among dsh's Remote methods.
@@ -132,14 +133,14 @@ pub(crate) struct Service {
 }
 
 impl Service {
-    /// Connects to the dsh that runs on `folder` with our plugin in it, or starts `program`, and goes on trying.
-    pub(crate) fn start(program: OsString, folder: PathBuf) -> Self {
+    /// Connects to the dsh that runs with our plugin in it, or starts one, and goes on trying.
+    pub(crate) fn start(config: HostConfig) -> Self {
         let (current, dsh) = watch::channel(None);
         let (told, status) = watch::channel(Status::Starting);
         let (stop, stopped) = oneshot::channel();
         let keeper = tokio::spawn(async move {
             tokio::select! {
-                () = keep(&program, &folder, &current, &told) => {}
+                () = keep(&config, &current, &told) => {}
                 // Also when the `Service` is dropped.
                 _ = stopped => {}
             }
@@ -171,7 +172,7 @@ impl Service {
         sync(&*self.dsh()?).await
     }
 
-    /// Lets go of dsh, and stops it if it was started here.
+    /// Lets go of dsh, and stops it if a host started it.
     pub(crate) async fn stop(&self) {
         let keeper = self.keeper.lock().expect("nothing panics with it").take();
         let Some((stop, keeper)) = keeper else {
@@ -190,14 +191,13 @@ impl Service {
 
 /// Gets to dsh, and says how things stand from then on. It ends only when the connection does, for good.
 async fn keep(
-    program: &OsString,
-    folder: &PathBuf,
+    config: &HostConfig,
     current: &watch::Sender<Option<Arc<Dsh>>>,
     told: &watch::Sender<Status>,
 ) {
     let mut wait = FIRST_RETRY;
     let (dsh, mut events) = loop {
-        match open(program, folder).await {
+        match open(config).await {
             Ok(opened) => break opened,
             Err(error) => tell(told, error.into()),
         }
@@ -223,22 +223,34 @@ async fn keep(
     }
 }
 
-async fn open(
-    program: &OsString,
-    folder: &PathBuf,
-) -> Result<(Dsh, mpsc::Receiver<DshEvent>), DshError> {
-    match Dsh::open(DshSource::Connect(folder.clone())).await {
-        Err(DshError::NotRunning) => {
-            let mut dsh = Command::new(program);
-            dsh.env("DSH_HOME", folder);
-            #[cfg(unix)]
-            if let Some(path) = search_path::beyond_ours(program).await {
-                dsh.env("PATH", path);
-            }
-            Dsh::open(DshSource::Hold(dsh)).await
+async fn open(config: &HostConfig) -> Result<(Dsh, mpsc::Receiver<DshEvent>), DshError> {
+    let HostConfig {
+        dsh: program,
+        dsh_folder: folder,
+        dsh_log: log,
+        state_folder,
+        ..
+    } = config;
+    let note = Note::new(state_folder, folder);
+    // The dsh of a host that was killed is there to hold, and no other to connect to.
+    if !note.is_current().await {
+        match Dsh::open(DshSource::Connect(folder.clone())).await {
+            Err(DshError::NotRunning) => {}
+            opened => return opened,
         }
-        opened => opened,
     }
+
+    let mut dsh = Command::new(program);
+    dsh.env("DSH_HOME", folder);
+    #[cfg(unix)]
+    if let Some(path) = search_path::beyond_ours(program).await {
+        dsh.env("PATH", path);
+    }
+    let mut held = Held::new(dsh).with_note(note);
+    if let Some(log) = log {
+        held = held.with_log(log.clone());
+    }
+    Dsh::open(held.into()).await
 }
 
 fn tell(told: &watch::Sender<Status>, status: Status) {
