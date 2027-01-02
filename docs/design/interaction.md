@@ -122,10 +122,11 @@ Of the space screen, one for every space: the timeline with what you and the lea
 the lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top
 with what matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. What waits for
 your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
-room for your own words, or an action with what it would do. Return sends. What the lead hands over is a
+room for your own words, or an action: what it does and why, in the words of who asks, how far it could reach,
+in ours, and the whole command, with everything else it would run with one press away. Return sends. What the lead hands over is a
 card with the files, each of which opens in the version that it was then. It opens from the list of spaces, over the
 first page. To come: cards for tasks, mentions and files, the activity log, and the navigation above.
-Once answered, a decision isn't kept among the messages yet.
+Once answered, a decision stays among the messages as what was asked with what you said.
 
 Of the deliverables: the first page has the newest three and opens the whole list, which a space and a kind narrow. A
 deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the

@@ -19,7 +19,7 @@ import type { Records } from "../records/index.ts";
 import { botOn } from "../roster/bots.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
 import { spaceOf } from "../spaces/sessions.ts";
-import { handedOver, handoverIn } from "../timeline/messages.ts";
+import { handedOver, placeIn } from "../timeline/messages.ts";
 import { HandedWork } from "./handed-work.ts";
 import { textOf } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
@@ -110,7 +110,7 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
       if (lead !== undefined) lead.asked = asked;
     } else if (event.type === "deliverables/presented") {
       const lead = leadOf(session);
-      if (lead !== undefined) handOver(session, lead, event.data.files, handoverIn(session.id, event.seq));
+      if (lead !== undefined) handOver(session, lead, event.data.files, placeIn(session.id, event.seq));
     } else if (event.type === "turn/end") {
       const work = handed.get(session.id) ?? leadOf(session);
       if (work !== undefined) work.lastTurn = event.data.reason;

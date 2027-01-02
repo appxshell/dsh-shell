@@ -39,7 +39,10 @@ export function SpacePage(props: { followed: Followed; id: string; draft?: strin
     const { saying } = followed.work(id);
     if (saying === "") return said;
     const from = id === DEFAULT_SPACE ? SUPERAGENT : (said.findLast(({ mine }) => !mine)?.from ?? "");
-    return [...said, { id: GROWING, mine: false, from, text: saying, files: [], state: "said", growing: true }];
+    return [
+      ...said,
+      { id: GROWING, mine: false, from, text: saying, files: [], settled: [], state: "said", growing: true },
+    ];
   });
   /** What the panel keeps clear of, unless the keyboard covers it. */
   const homeIndicator = () => (keyboardFrame().height > 0 ? 0 : insets().bottom);

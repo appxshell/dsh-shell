@@ -331,6 +331,51 @@ decide.allow_question:
   zh-CN: 允许这样做吗？
   zh-TW: 允許這樣做嗎？
 
+decide.why:
+  en: "Why: %{why}"
+  zh-CN: 原因：%{why}
+  zh-TW: 原因：%{why}
+
+decide.risk.everything:
+  en: "If you allow it, it can read, change or delete anything on the computer where dsh runs."
+  zh-CN: 允许后，它能查看、修改或删除运行 dsh 的那台电脑上的任何文件。
+  zh-TW: 允許後，它能查看、修改或刪除執行 dsh 的那部電腦上的任何檔案。
+
+decide.risk.folders:
+  en: "If you allow it, it can change and delete files in this Space's folders."
+  zh-CN: 允许后，它能修改或删除这个 Space 的文件夹里的文件。
+  zh-TW: 允許後，它能修改或刪除這個 Space 的資料夾裡的檔案。
+
+decide.risk.unknown:
+  en: "DSH Shell can't tell what this may change. Allow it only if it is what you wanted."
+  zh-CN: DSH Shell 判断不了它会改动什么。确实是你想要的，再允许。
+  zh-TW: DSH Shell 判斷不了它會改動什麼。確實是你想要的，再允許。
+
+decide.command:
+  en: "The command it would run"
+  zh-CN: 将要运行的命令
+  zh-TW: 將要執行的命令
+
+decide.details:
+  en: "All the details"
+  zh-CN: 全部细节
+  zh-TW: 全部細節
+
+decide.allowed:
+  en: "Allowed this once"
+  zh-CN: 允许了这一次
+  zh-TW: 允許了這一次
+
+decide.refused:
+  en: "Didn't allow it"
+  zh-CN: 没有允许
+  zh-TW: 沒有允許
+
+decide.skipped:
+  en: "Skipped"
+  zh-CN: 跳过了
+  zh-TW: 跳過了
+
 decide.tool:
   en: "What “%{tool}” would do"
   zh-CN: "“%{tool}”将要做的事"

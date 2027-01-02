@@ -10,21 +10,19 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { SessionController } from "@deepseek-ai/dsh-api-session-controller";
 import type { SessionRequestId } from "@deepseek-ai/dsh-api-session-controller/types";
 import type { ToolCallId } from "@deepseek-ai/dsh-llm";
-import type { Session, SessionId, SessionLogOffset } from "@deepseek-ai/dsh-session";
+import type { Session, SessionId } from "@deepseek-ai/dsh-session";
 import type { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
 import type { ApprovalOutcome, ApprovalRequestEvent } from "@deepseek-ai/dsh-user-approval/types";
 import type { UserQuestionService } from "@deepseek-ai/dsh-user-questions";
 import type { AskUserQuestionAnswer, AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-questions/types";
 
 import type { LeadWork } from "../tasks/lead-work.ts";
+import { callBefore } from "./answered.ts";
 import { notWaiting, type Reply, replyIn } from "./answers.ts";
-import { approval, origin, questions, requestIn } from "./parts.ts";
+import { approval, origin, question, requestIn } from "./parts.ts";
 
 /** The services of dsh that `Decisions` uses. */
 export const inject = ["sessionController", "sessionProjections", "userQuestions"];
-
-/** How many of a log's last events have the call in them that an approval is about. */
-const LATELY = 200;
 
 export class Decisions {
   readonly #ctx: Context;
@@ -74,13 +72,14 @@ export class Decisions {
     next: () => Promise<AskUserQuestionAnswer>,
   ): Promise<AskUserQuestionAnswer> {
     const { agent, questions: asked, signal, wait } = request;
-    return this.#ask(agent, wait?.callId, (requestId) => questions(requestId, asked), next, signal);
+    return this.#ask(agent, wait?.callId, (requestId) => asked.map((one) => question(requestId, one)), next, signal);
   }
 
   async #approval(request: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>): Promise<ApprovalOutcome> {
     const { agent, callId } = request;
-    const input = callId === undefined ? "" : await inputOf(agent.session, callId);
-    return this.#ask(agent, undefined, (requestId) => [approval(requestId, request, input)], next);
+    const { session } = agent;
+    const call = callId && (await callBefore(session, session.seq, callId));
+    return this.#ask(agent, undefined, (requestId) => [approval(requestId, request, call ? call.arguments : "")], next);
   }
 
   /**
@@ -150,13 +149,6 @@ export class Decisions {
       new AbortController().signal,
     );
   }
-}
-
-/** What a tool was called with, as the model wrote it. */
-async function inputOf(session: Session, callId: ToolCallId): Promise<string> {
-  const events = await session.readEvents(Math.max(0, session.seq - LATELY) as SessionLogOffset);
-  const call = events.findLast((event) => event.type === "tool/call" && event.data.callId === callId);
-  return call?.type === "tool/call" ? call.data.arguments : "";
 }
 
 function isTimeout(error: unknown): boolean {

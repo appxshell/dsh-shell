@@ -12,6 +12,7 @@ import { effect, signal } from "nsh";
 
 import { type Followed, LENIENT } from "../connection/follow";
 import type { Request } from "../connection/index";
+import { type Settled, settledIn } from "../tasks/decisions";
 
 export interface HandedOver {
   /** What the host knows it by. */
@@ -27,6 +28,8 @@ export interface Line {
   text: string;
   /** What was handed over, which then is all there is to it. */
   files: HandedOver[];
+  /** What was asked and answered, which then is all there is to it. */
+  settled: Settled[];
   /** `sent` until the lead has taken it up, which waits while it is at something else. */
   state: "said" | "sent" | "failed";
 }
@@ -127,7 +130,7 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
       }
       readingEarlier = false;
     },
-    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, files: [], state: "sent" }),
+    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, files: [], settled: [], state: "sent" }),
     sayAgain: send,
     stop,
   };
@@ -139,7 +142,15 @@ function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
   const files = parts.flatMap(({ content, filename: name }) =>
     content.case === "url" ? [{ url: content.value, name }] : [],
   );
-  return { id, mine: role === Role.USER, from: nameOf(participant), text, files, state: "said" };
+  return {
+    id,
+    mine: role === Role.USER,
+    from: nameOf(participant),
+    text,
+    files,
+    settled: settledIn(parts),
+    state: "said",
+  };
 }
 
 function nameOf({ kind, displayName }: Participant): string {

@@ -585,7 +585,7 @@ export declare const ListSpaceTimelineRequestSchema: GenMessage<ListSpaceTimelin
  */
 export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpaceTimelineResponse"> & {
   /**
-   * What the person and the lead said, and what the lead handed over, in that order.
+   * What the person and the lead said, what the lead handed over and what the person decided, in that order.
    *
    * @generated from field: repeated lf.a2a.v1.Message messages = 1;
    */

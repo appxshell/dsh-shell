@@ -6,7 +6,7 @@ use std::{fs, os::unix::fs::symlink};
 use crate::{
     lab::{Events, Lab, Session, stands},
     link::{Phone, paired},
-    protocol::{added, call, say, until},
+    protocol::{added, call, heard, say, until},
 };
 use dsh_host::{
     Host,
@@ -14,11 +14,8 @@ use dsh_host::{
     service::{CallError, Status},
 };
 use dsh_protocol::{
-    a2a::{Message, TaskState, part::Content, stream_response},
-    dsh::{
-        ListSpaceTimelineResponse, OpenFileResponse, Participant, RenderPreviewResponse, SyncFrame,
-        sync_frame::Payload,
-    },
+    a2a::{Message, TaskState, part::Content},
+    dsh::{ListSpaceTimelineResponse, OpenFileResponse, Participant, RenderPreviewResponse},
 };
 use serde_json::{Value, json};
 
@@ -119,16 +116,10 @@ impl Handing {
         fs::write(self.lab.work().join(self.name), content).unwrap();
         let ask = format!("ask {version}");
         self.space.say(&self.dsh, &ask).await;
-        let message = loop {
-            let frame = self.frames.next().await.expect("Sync ended").unwrap();
-            let frame: SyncFrame = serde_json::from_value(frame).unwrap();
-            if let Some(Payload::A2a(event)) = frame.payload
-                && let Some(stream_response::Payload::Message(message)) = event.payload
-                && message.parts[0].filename == self.name
-            {
-                break message;
-            }
-        };
+        let message = heard(&mut self.frames, |message| {
+            message.parts[0].filename == self.name
+        })
+        .await;
         until(&mut self.frames, &ask, TaskState::Completed).await;
         (address(&message), message)
     }

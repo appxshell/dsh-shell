@@ -7,7 +7,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 
-import { approval, questions } from "../src/decisions/parts.ts";
+import { approval, question } from "../src/decisions/parts.ts";
 import { list } from "../src/protocol/list-tasks.ts";
 import { Records } from "../src/records/index.ts";
 import { open, told, waiting } from "../src/tasks/index.ts";
@@ -84,7 +84,7 @@ test("a lead's task lasts from the first member to the last, and waits while the
   lead.finish();
   expect(states()).toEqual([TaskState.WORKING]);
 
-  lead.ask(questions("session/one", [{ id: "day", question: "Which day?" }]));
+  lead.ask([question("session/one", { id: "day", question: "Which day?" })]);
   lead.ask([approval("session/two", { toolName: "bash" }, "{}")]);
   lead.finish();
   expect(states()).toEqual([TaskState.INPUT_REQUIRED]);
@@ -128,12 +128,12 @@ test("a long ask is cut to a title without cutting a character in half", async (
 test("what was under way when dsh stopped has failed, but for a question, which can still be answered", async () => {
   const { facility } = storage();
   const before = await Records.open(facility, never);
-  const day = questions("session/one", [{ id: "day", question: "Which day?" }]);
+  const day = question("session/one", { id: "day", question: "Which day?" });
   const leave = approval("session/two", { toolName: "bash" }, "{}");
   before.saveTask(task("done", 1, TaskState.COMPLETED));
   before.saveTask(task("busy", 2, TaskState.WORKING));
   before.saveTask(waiting(task("acting", 3, TaskState.WORKING), [leave]));
-  before.saveTask(waiting(task("asking", 4, TaskState.WORKING), [...day, leave]));
+  before.saveTask(waiting(task("asking", 4, TaskState.WORKING), [day, leave]));
   const after = await Records.open(facility, never);
   expect([...after.tasks()].map(({ id, status }) => [id, status?.state])).toEqual([
     ["done", TaskState.COMPLETED],
@@ -141,7 +141,7 @@ test("what was under way when dsh stopped has failed, but for a question, which 
     ["acting", TaskState.FAILED],
     ["asking", TaskState.INPUT_REQUIRED],
   ]);
-  expect(after.task("asking")?.status?.message?.parts).toEqual(day);
+  expect(after.task("asking")?.status?.message?.parts).toEqual([day]);
 
   // The lead goes on with that task once it is answered.
   const lead = new LeadWork(after, { id: "default" }, () => true, "asking");

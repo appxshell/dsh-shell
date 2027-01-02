@@ -12,19 +12,20 @@ import type { SessionRequestId } from "@deepseek-ai/dsh-api-session-controller/t
 import type { Session, SessionEvent, SessionId, SessionLogOffset } from "@deepseek-ai/dsh-session";
 import type { SessionQueryEngine } from "@deepseek-ai/dsh-session-query";
 
+import { answeredIn, type Log, STRETCH } from "../decisions/answered.ts";
 import type { Records } from "../records/index.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
 import { whyItFailed } from "../tasks/index.ts";
-import { handedOver, handoverIn, said } from "./messages.ts";
+import { handedOver, placeIn, said, settled } from "./messages.ts";
 
 /** The services of dsh that `Timeline` uses. */
 export const inject = [...MAKES, "sessionQuery"];
 
 type Payload = MessageInitShape<typeof SyncFrameSchema>["payload"];
 
-/** How many events of a log are read at a time. */
-const STRETCH = 500;
+/** The events that an answer of the person's can come with. */
+const ANSWERS = new Set<SessionEvent["type"]>(["tool/result", "approval/decided", "user/message"]);
 
 /** What a lead at work is doing. */
 interface Work {
@@ -94,18 +95,24 @@ export class Timeline {
       const start = Math.max(0, end - STRETCH);
       // eslint-disable-next-line no-await-in-loop -- most of a long log is never read
       const events = await log.data.readEvents(start as SessionLogOffset, end as SessionLogOffset);
-      for (const event of events.toReversed()) {
-        const message =
-          event.type === "deliverables/presented"
-            ? handedOver(space, handoverIn(session, event.seq), this.#records.tasks())
-            : said(space, event);
+      // eslint-disable-next-line no-await-in-loop -- as above
+      const told = await Promise.all(events.map((event) => this.#told(space, session, log.data, event)));
+      for (const [at, message] of [...told.entries()].toReversed()) {
         if (message === undefined) continue;
-        if (messages.length === most) return { messages: messages.toReversed(), earlier: event.seq + 1 };
+        if (messages.length === most) return { messages: messages.toReversed(), earlier: start + at + 1 };
         messages.push(message);
       }
       end = start;
     }
     return { messages: messages.toReversed() };
+  }
+
+  /** What this event tells the person, if it does. */
+  async #told(space: Space, session: SessionId, log: Log, event: SessionEvent): Promise<Message | undefined> {
+    const id = placeIn(session, event.seq);
+    if (event.type === "deliverables/presented") return handedOver(space, id, this.#records.tasks());
+    const parts = await answeredIn(session, log, event);
+    return parts.length > 0 ? settled(space, id, parts) : said(space, event);
   }
 
   #session(spaceId: string): Promise<SessionId> {
@@ -122,12 +129,18 @@ export class Timeline {
     const work = this.#working.get(session.id);
     if (event.type === "turn/end" && work !== undefined) {
       work.failure = whyItFailed(event.data.reason) ?? "";
-    } else if (event.type === "user/message" || event.type === "assistant/message") {
-      const space = this.#records.space(this.#spaceOf(session) ?? "");
-      const message = space === undefined ? undefined : said(space, event);
-      if (message === undefined) return;
+      return;
+    }
+    const space = this.#records.space(this.#spaceOf(session) ?? "");
+    if (space === undefined) return;
+    const message = said(space, event);
+    if (message !== undefined) {
       if (event.type === "assistant/message" && work !== undefined) work.saying = "";
       this.#records.tell(message);
+    } else if (ANSWERS.has(event.type)) {
+      this.#told(space, session.id, session, event)
+        .then((settling) => settling && this.#records.tell(settling))
+        .catch((error: unknown) => this.#ctx.logger.error("An answer can't be told", error));
     }
   }
 
