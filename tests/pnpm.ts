@@ -22,7 +22,8 @@ if (verb === undefined) {
   const link = `node_modules/${name}`;
   mkdirSync(dirname(link), { recursive: true });
   rmSync(link, { force: true });
-  symlinkSync(what, link);
+  // A junction, where there are some: a link proper takes rights on Windows that not everyone has.
+  symlinkSync(what, link, "junction");
   dependencies[name] = `link:${what}`;
   save();
 } else if (verb === "remove" && what in dependencies) {

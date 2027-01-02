@@ -2,7 +2,9 @@
 //! from `bun install`; dsh needs Node.js as well. Nothing here reads or writes the dsh of whoever runs the tests.
 
 use std::{
-    env, fs,
+    env,
+    ffi::{OsStr, OsString},
+    fs, io,
     path::{Path, PathBuf},
     process::{Command as StdCommand, Stdio},
     sync::LazyLock,
@@ -33,35 +35,51 @@ pub const GOOD_KEY: &str = "sk-made-up-and-good";
 /// as in our presets, the model calls them itself.
 const PRESET: &str = "lab";
 
+/// What the system calls the person's own folder.
+const HOME: &str = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+
 pub struct Lab {
-    folder: TempDir,
+    /// Where everything of it is, below a temporary folder. People's folders have such names.
+    folder: PathBuf,
+    _temporary: TempDir,
     model_url: String,
     _model: Child,
     without_key: bool,
 }
 
+/// Not with `..` in it, which dsh takes for another path, nor canonicalized, which gives one on Windows that few programs take.
+fn repository() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+}
+
 fn modules() -> PathBuf {
-    let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules/@deepseek-ai");
+    let modules = repository().join("node_modules/@deepseek-ai");
     assert!(modules.join("dsh").exists(), "run `bun install` first");
     modules
 }
 
-/// Our plugin, built from what is in `plugin/` now.
-static PLUGIN: LazyLock<PathBuf> = LazyLock::new(|| {
-    let plugin = fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin")).unwrap();
+/// Our plugin, built from what is in `plugin/` now, as what dsh imports.
+static PLUGIN: LazyLock<String> = LazyLock::new(|| {
+    let plugin = repository().join("plugin");
     let build = StdCommand::new("bun")
         .args(["run", "build"])
         .current_dir(&plugin)
         .output();
     assert!(build.unwrap().status.success(), "the plugin doesn't build");
-    plugin.join("lib/index.js")
+    let file = plugin.join("lib/index.js").display().to_string();
+    if cfg!(windows) {
+        format!("file:///{}", file.replace('\\', "/"))
+    } else {
+        file
+    }
 });
+
+const NODE: &str = if cfg!(windows) { "node.exe" } else { "node" };
 
 /// Node.js itself. `bun run` puts a `node` first in PATH that is Bun, and dsh doesn't run on Bun.
 fn node() -> PathBuf {
-    let name = if cfg!(windows) { "node.exe" } else { "node" };
     env::split_paths(&env::var_os("PATH").unwrap())
-        .filter_map(|folder| fs::canonicalize(folder.join(name)).ok())
+        .filter_map(|folder| fs::canonicalize(folder.join(NODE)).ok())
         .find(|program| {
             !program
                 .file_name()
@@ -130,8 +148,9 @@ impl Lab {
     }
 
     async fn with(mut model: Command) -> Self {
-        let folder = tempfile::tempdir().unwrap();
-        fs::create_dir(folder.path().join("work")).unwrap();
+        let temporary = tempfile::tempdir().unwrap();
+        let folder = temporary.path().join("实 验");
+        fs::create_dir_all(folder.join("work")).unwrap();
 
         let mut model = model
             .stdin(Stdio::null())
@@ -146,6 +165,7 @@ impl Lab {
 
         let lab = Self {
             folder,
+            _temporary: temporary,
             model_url: ready["baseURL"].as_str().unwrap().into(),
             _model: model,
             without_key: false,
@@ -156,16 +176,16 @@ impl Lab {
 
     /// The folder the sessions work in. Its parent is outside what dsh lets a tool write to without asking.
     pub fn work(&self) -> PathBuf {
-        self.folder.path().join("work")
+        self.folder.join("work")
     }
 
     pub fn outside(&self, name: &str) -> PathBuf {
-        self.folder.path().join(name)
+        self.folder.join(name)
     }
 
     /// The folder of this lab's dsh.
     pub fn dsh_folder(&self) -> PathBuf {
-        self.folder.path().join("dsh")
+        self.folder.join("dsh")
     }
 
     /// The command that starts this lab's dsh.
@@ -173,10 +193,10 @@ impl Lab {
         let mut dsh = StdCommand::new(node());
         dsh.arg(modules().join("dsh/lib/bin.js"))
             .arg("--patch")
-            .arg(self.folder.path().join("test.yml"))
-            .current_dir(self.folder.path())
+            .arg(self.folder.join("test.yml"))
+            .current_dir(&self.folder)
             .env("DSH_HOME", self.dsh_folder())
-            .env("HOME", self.folder.path())
+            .env(HOME, &self.folder)
             .env("DEEPSEEK_BASE_URL", &self.model_url)
             .env("DEEPSEEK_API_KEY", "a-key-the-model-does-not-check");
         if self.without_key {
@@ -185,98 +205,137 @@ impl Lab {
         dsh
     }
 
-    /// The same as one program, for what takes no arguments. It writes its process id down.
-    #[cfg(unix)]
+    /// The same as one program, for what takes no arguments.
     pub fn dsh_program(&self) -> PathBuf {
-        use std::os::unix::fs::PermissionsExt;
-
         let dsh = self.dsh();
-        let quoted = |text: &std::ffi::OsStr| format!("'{}'", text.to_str().unwrap());
-        // dsh is asked for its version too, and that isn't the one that runs.
-        let pid = self.outside("pid").display().to_string();
-        let mut script = format!("#!/bin/sh\n[ \"$1\" = --profile ] && echo $$ > '{pid}'\n");
-        for (name, value) in dsh.get_envs() {
-            let name = name.to_str().unwrap();
-            script += &match value {
-                Some(value) => format!("export {name}={}\n", quoted(value)),
-                None => format!("unset {name}\n"),
-            };
-        }
-        script += &format!("exec {}", quoted(dsh.get_program()));
-        for argument in dsh.get_args() {
-            script += &format!(" {}", quoted(argument));
-        }
-        script += " \"$@\"\n";
-
-        let program = self.outside("dsh-program");
-        fs::write(&program, script).unwrap();
-        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-        program
+        let arguments: Vec<_> = dsh.get_args().collect();
+        self.write_program("dsh-program", dsh.get_envs(), dsh.get_program(), &arguments)
     }
 
-    /// A folder for programs, and nothing in it until something is [`install`](Self::install)ed.
-    #[cfg(unix)]
+    /// A folder for programs, and nothing in it until something is installed.
     pub fn programs(&self) -> PathBuf {
         let programs = self.outside("programs");
         fs::create_dir_all(&programs).unwrap();
         programs
     }
 
-    /// Puts a program there that runs this, with the arguments it is given after it.
-    #[cfg(unix)]
-    pub fn install(&self, name: &str, runs: &str) {
-        use std::os::unix::fs::PermissionsExt;
-
-        // It is looked for all the while, and must not be found half written.
-        let written = self.outside("written");
-        fs::write(&written, format!("#!/bin/sh\n{runs}\n")).unwrap();
-        fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).unwrap();
-        fs::rename(written, self.programs().join(name)).unwrap();
+    /// A PATH with that folder, and with what belongs to the system and has no program of ours.
+    pub fn path(&self) -> OsString {
+        let system = cfg!(windows).then(|| {
+            let system: PathBuf = env::var_os("SystemRoot").unwrap().into();
+            system.join("System32")
+        });
+        env::join_paths([self.programs()].into_iter().chain(system)).unwrap()
     }
 
-    #[cfg(unix)]
+    /// Puts a program there that is a file for Node.js, which is looked for in PATH.
+    fn install<'a>(
+        &self,
+        name: &str,
+        environment: impl IntoIterator<Item = (&'a OsStr, Option<&'a OsStr>)>,
+        file: &Path,
+    ) {
+        // It is looked for all the while, and must not be found half written.
+        let written = self.write_program("written", environment, "node".as_ref(), &[file.as_ref()]);
+        fs::rename(written, self.programs().join(named(name))).unwrap();
+    }
+
+    /// The same for a few lines of JavaScript.
+    pub fn install_script(&self, name: &str, script: &str) {
+        let file = self.outside(&format!("{name}.mjs"));
+        fs::write(&file, script).unwrap();
+        self.install(name, [], &file);
+    }
+
     pub fn install_node(&self) {
-        self.install("node", &format!("exec '{}' \"$@\"", node().display()));
+        let there = self.programs().join(NODE);
+        if cfg!(windows) {
+            // Nothing but the program itself is found by this name. The one that is there may be running.
+            if !there.exists() {
+                let written = self.outside("written.exe");
+                fs::hard_link(node(), &written)
+                    .or_else(|_| fs::copy(node(), &written).map(drop))
+                    .unwrap();
+                fs::rename(written, there).unwrap();
+            }
+        } else {
+            let written = self.write_program("written", [], node().as_ref(), &[]);
+            fs::rename(written, there).unwrap();
+        }
+    }
+
+    pub fn remove_node(&self) {
+        fs::remove_file(self.programs().join(NODE)).unwrap();
     }
 
     /// The little of pnpm that dsh needs for a plugin that is on this computer. `pnpm.ts` says what that is.
-    #[cfg(unix)]
     pub fn install_pnpm(&self) {
-        let pnpm = Path::new(env!("CARGO_MANIFEST_DIR")).join("pnpm.ts");
-        self.install("pnpm", &format!("exec node '{}' \"$@\"", pnpm.display()));
+        self.install("pnpm", [], &repository().join("tests/pnpm.ts"));
     }
 
     /// dsh as npm installs it: upstream's, without anything of this lab's but the model that it asks.
-    #[cfg(unix)]
     pub fn install_dsh(&self) {
-        let dsh = modules().join("dsh/lib/bin.js");
-        self.install(
-            "dsh",
-            &format!(
-                "export HOME='{}' DEEPSEEK_BASE_URL='{}'\nunset DEEPSEEK_API_KEY\nexec node '{}' \"$@\"",
-                self.folder.path().display(),
-                self.model_url,
-                dsh.display()
-            ),
-        );
+        let environment: [(&OsStr, Option<&OsStr>); 3] = [
+            (HOME.as_ref(), Some(self.folder.as_ref())),
+            ("DEEPSEEK_BASE_URL".as_ref(), Some(self.model_url.as_ref())),
+            ("DEEPSEEK_API_KEY".as_ref(), None),
+        ];
+        self.install("dsh", environment, &modules().join("dsh/lib/bin.js"));
     }
 
-    #[cfg(unix)]
-    pub fn pid(&self) -> String {
-        fs::read_to_string(self.outside("pid"))
-            .unwrap()
-            .trim()
-            .into()
+    /// Writes a program that runs another one in this environment, with these arguments and then its own.
+    fn write_program<'a>(
+        &self,
+        name: &str,
+        environment: impl IntoIterator<Item = (&'a OsStr, Option<&'a OsStr>)>,
+        program: &OsStr,
+        arguments: &[&OsStr],
+    ) -> PathBuf {
+        let words = [program].into_iter().chain(arguments.iter().copied());
+        let words = words.map(|word| word.to_str().unwrap());
+        let environment = environment
+            .into_iter()
+            .map(|(name, value)| (name.to_str().unwrap(), value.map(|it| it.to_str().unwrap())));
+        let file = self.outside(&named(name));
+        fs::write(&file, script(environment, words)).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        file
+    }
+
+    /// The process id of this lab's dsh, once it runs and our plugin tells of it.
+    pub async fn pid(&self) -> String {
+        let found = async {
+            loop {
+                let told = told(&self.dsh_folder());
+                let pids = told
+                    .iter()
+                    .filter_map(|file| file.file_name()?.to_str()?.strip_suffix(".json"));
+                if let Some(pid) = pids.into_iter().find(|pid| runs(pid)) {
+                    return pid.to_owned();
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(PATIENCE, found).await.expect("no dsh runs")
     }
 
     /// What a host on this lab's dsh starts with. It keeps its state beside dsh's.
-    #[cfg(unix)]
     pub fn host_config(&self) -> HostConfig {
         self.install_node();
-        let path = format!("{}:/usr/bin:/bin", self.programs().display());
+        let ours = self.path();
+        let system: &[&str] = if cfg!(windows) {
+            &[]
+        } else {
+            &["/usr/bin", "/bin"]
+        };
+        let path = env::split_paths(&ours).chain(system.iter().map(PathBuf::from));
         HostConfig {
             dsh: self.dsh_program().into(),
-            path: Some(path.into()),
+            path: Some(env::join_paths(path).unwrap()),
             deepseek: self.model_url.clone(),
             dsh_folder: self.dsh_folder(),
             dsh_log: Some(self.outside("state/dsh.log")),
@@ -287,7 +346,6 @@ impl Lab {
     }
 
     /// A host on this lab's dsh, which it starts when none is running.
-    #[cfg(unix)]
     pub async fn host(&self) -> Host {
         Host::start(self.host_config()).await.unwrap()
     }
@@ -298,10 +356,9 @@ impl Lab {
     }
 
     /// The same with the one that was [`install`](Self::install_dsh)ed.
-    #[cfg(unix)]
     pub async fn start_installed(&self) -> Child {
-        let mut dsh = StdCommand::new(self.programs().join("dsh"));
-        dsh.env("PATH", self.programs())
+        let mut dsh = StdCommand::new(self.programs().join(named("dsh")));
+        dsh.env("PATH", self.path())
             .env("DSH_HOME", self.dsh_folder());
         self.start_with(dsh).await
     }
@@ -556,19 +613,99 @@ pub async fn exists(path: &Path) {
         .expect("the file never appeared");
 }
 
-#[cfg(unix)]
-pub fn kill(pid: &str, signal: &str) {
-    let status = StdCommand::new("kill")
-        .args(["-s", signal, pid])
-        .status()
-        .unwrap();
-    assert!(status.success());
+/// What a program is found by: on Windows npm installs its commands as `.cmd` files.
+pub fn named(program: &str) -> String {
+    format!("{program}{}", if cfg!(windows) { ".cmd" } else { "" })
 }
 
+/// A program of the system's shell that runs these words, with the arguments it is given after them.
+fn script<'a>(
+    environment: impl IntoIterator<Item = (&'a str, Option<&'a str>)>,
+    words: impl IntoIterator<Item = &'a str>,
+) -> String {
+    let mut script = String::new();
+    if cfg!(windows) {
+        // Otherwise it reads its own file in the language of the system.
+        script += "@%SystemRoot%\\System32\\chcp.com 65001 >nul\r\n";
+        for (name, value) in environment {
+            script += &format!("@set \"{name}={}\"\r\n", value.unwrap_or_default());
+        }
+        script += "@";
+        for word in words {
+            script += &format!("\"{word}\" ");
+        }
+        script + "%*\r\n"
+    } else {
+        script += "#!/bin/sh\n";
+        for (name, value) in environment {
+            script += &match value {
+                Some(value) => format!("export {name}='{value}'\n"),
+                None => format!("unset {name}\n"),
+            };
+        }
+        script += "exec ";
+        for word in words {
+            script += &format!("'{word}' ");
+        }
+        script + "\"$@\"\n"
+    }
+}
+
+/// Asks a process to end, as a system that stops does.
 #[cfg(unix)]
+pub fn ask_to_end(pid: &str) {
+    let kill = StdCommand::new("kill").args(["-s", "TERM", pid]).status();
+    assert!(kill.unwrap().success());
+}
+
+/// Ends a process without asking it.
+pub fn kill(pid: &str) {
+    let mut kill = if cfg!(windows) {
+        let mut kill = StdCommand::new("taskkill");
+        kill.args(["/F", "/PID"]);
+        kill
+    } else {
+        let mut kill = StdCommand::new("kill");
+        kill.args(["-s", "KILL"]);
+        kill
+    };
+    assert!(kill.arg(pid).output().unwrap().status.success());
+}
+
 pub fn runs(pid: &str) -> bool {
-    let kill = StdCommand::new("kill").args(["-0", pid]).output().unwrap();
-    kill.status.success()
+    if cfg!(windows) {
+        let filter = format!("PID eq {pid}");
+        let list = StdCommand::new("tasklist")
+            .args(["/NH", "/FI", &filter])
+            .output()
+            .unwrap();
+        // Without one, it says so in the language of the system.
+        String::from_utf8_lossy(&list.stdout)
+            .split_whitespace()
+            .any(|word| word == pid)
+    } else {
+        let kill = StdCommand::new("kill").args(["-0", pid]).output().unwrap();
+        kill.status.success()
+    }
+}
+
+/// Who may do what with a file or a folder.
+#[cfg(unix)]
+pub fn mode(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).unwrap().permissions().mode() & 0o777
+}
+
+/// Puts a link to a file or a folder somewhere.
+pub fn link(to: &Path, at: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(to, at);
+    #[cfg(windows)]
+    if to.is_dir() {
+        std::os::windows::fs::symlink_dir(to, at)
+    } else {
+        std::os::windows::fs::symlink_file(to, at)
+    }
 }
 
 /// Waits until a host is in this state.
