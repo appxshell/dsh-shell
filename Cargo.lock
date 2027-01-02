@@ -898,6 +898,7 @@ dependencies = [
  "reqwest",
  "rustix",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

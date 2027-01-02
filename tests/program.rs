@@ -1,7 +1,7 @@
 //! `dsh-shell` as a program: how it runs, stops, and controls the one that runs.
 
 use std::{
-    fs,
+    env, fs, iter,
     os::unix::fs::PermissionsExt,
     path::PathBuf,
     process::{Command, Output, Stdio},
@@ -40,10 +40,15 @@ static PROGRAM: LazyLock<PathBuf> = LazyLock::new(|| {
         .expect("the program was built")
 });
 
-/// The program for the dsh of a lab, never for the one of whoever runs the tests.
+/// The program for the dsh of a lab, never for the one of whoever runs the tests. The `node` that it finds first is one
+/// that dsh runs on, whatever this computer or Bun has put in PATH.
 fn program(lab: &Lab, arguments: &[&str]) -> Command {
+    lab.install_node();
+    let ours = env::var_os("PATH").unwrap();
+    let path = iter::once(lab.programs()).chain(env::split_paths(&ours));
     let mut program = Command::new(&*PROGRAM);
     program
+        .env("PATH", env::join_paths(path).unwrap())
         .env("DSH_HOME", lab.dsh_folder())
         .args(arguments)
         .arg("--state-folder")

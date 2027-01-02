@@ -15,7 +15,7 @@ use nsh_core::prelude::*;
 use tokio::{sync::Mutex, time::sleep};
 
 pub use code::PairingCode;
-use failure::{no_home, not_running, refused, start_failed};
+use failure::{no_home, not_running, refused, setup_failed, start_failed};
 pub use status::Status;
 pub use sync::SyncStream;
 
@@ -98,6 +98,19 @@ impl Host {
         })
         .await?;
         Ok(PairingCode::new(code))
+    }
+
+    /// Adds our plugin to dsh, or replaces the one that is there, and resolves once `status` tells how things stand with it.
+    /// It changes dsh's configuration, so the person has to have agreed. Fails with `ERR_SETUP_PLUGIN` when dsh doesn't take
+    /// it. A dsh that the person started themselves keeps another version until they start it again.
+    pub async fn add_plugin() -> Result<(), JsError> {
+        off_engine(async { running().await?.add_plugin().await.map_err(setup_failed) }).await
+    }
+
+    /// Tries a model key, and gives it to dsh, which alone keeps it. Fails with `ERR_SETUP_KEY_REFUSED` when DeepSeek
+    /// doesn't take it, and with `ERR_SETUP_KEY_NOT_TRIED` when DeepSeek can't be reached; neither is kept.
+    pub async fn keep_key(key: String) -> Result<(), JsError> {
+        off_engine(async move { running().await?.keep_key(&key).await.map_err(setup_failed) }).await
     }
 
     /// Asks the program that is the host on this computer, when it isn't this app, for a code to pair this app with.

@@ -18,12 +18,18 @@ whether it leads, carries messages between spaces, and, later, keeps the memorie
 
 ## Installing
 
-- **One npm package** declaring a `dsh.bundle`, with a patch that adds our plugin rows to the user's dsh
-  configuration. People can also install it with `dsh plugin add`.
-- **The host installs it for you**: the first time it reaches dsh it checks that the plugin is present and at the
-  right version; if not, it asks, and with your yes calls upstream's own `installBundle`, then restarts dsh.
-- **Versions**: the plugin carries its DSH protocol version; the host checks it on connecting and says which side to
-  upgrade.
+- **One package** declaring a `dsh.bundle`, with a patch that adds our plugin rows to the user's dsh configuration.
+- **It comes with the host** (built): the host's build makes the plugin and puts it into the library, so the app and
+  `dsh-shell` each bring the one that goes with them, and no registry needs to have it. Publishing it on npm stays possible
+  and isn't needed for this.
+- **The host adds it for you** (built): when dsh runs without the plugin, or with one that speaks another version of the
+  protocol, the app says so, and with your yes the host writes its copy to `dsh-shell/plugin` in dsh's folder and has dsh
+  add that folder to the web profile, by upstream's own `dsh plugin`. dsh links it, so nothing is downloaded. What dsh has of
+  the plugin from anywhere else gives way to it.
+- **It follows the host** (built): your yes covers later versions too, and the app says so. Before the host starts dsh, it
+  brings its copy there up to date.
+- **Versions**: the plugin carries its DSH protocol version, which the host checks on connecting. It also names the one
+  version of dsh that it is made for, and dsh refuses it in any other; the host then says which of the two to update.
 
 ## Modules
 

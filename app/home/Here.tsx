@@ -61,7 +61,10 @@ export function Running(props: { host: Host }) {
 const STATUS = {
   starting: "here.starting",
   ready: "here.ready",
+  noNode: "here.not_installed",
   notInstalled: "here.not_installed",
+  otherDsh: "here.other_dsh",
+  noPnpm: "here.no_plugin",
   noPlugin: "here.no_plugin",
   otherPlugin: "here.other_plugin",
   noModelKey: "here.no_model_key",

@@ -52,6 +52,9 @@ function passOn({ body }: Response, ended: () => Promise<void>): ReadableStream<
   });
 }
 
+/** The only key that the list of models is given for. `lab.rs` has it too. */
+const GOOD_KEY = "sk-made-up-and-good";
+
 const scripts = JSON.parse(process.argv[2] ?? "[]") as Script[];
 let calls = 0;
 
@@ -59,6 +62,10 @@ const { port } = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   async fetch(request) {
+    if (request.method === "GET" && new URL(request.url).pathname.endsWith("/models")) {
+      const good = request.headers.get("authorization") === `Bearer ${GOOD_KEY}`;
+      return good ? Response.json({ data: [{ id: "deepseek-flash" }] }) : new Response("", { status: 401 });
+    }
     const body = await request.text();
     const { system, messages, tools } = JSON.parse(body) as Request;
     const script = scripts.find(({ who }) => JSON.stringify(system).includes(who));

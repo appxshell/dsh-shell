@@ -46,24 +46,29 @@ here.starting:
   zh-TW: "正在尋找 dsh…"
 
 here.not_installed:
-  en: "dsh isn't on this computer. Install DeepSeek Harness, and DSH Shell finds it by itself."
-  zh-CN: "这台电脑上没有 dsh。安装 DeepSeek Harness 后，DSH Shell 会自动找到它。"
-  zh-TW: "這部電腦上沒有 dsh。安裝 DeepSeek Harness 後，DSH Shell 會自動找到它。"
+  en: "dsh isn't on this computer yet."
+  zh-CN: "这台电脑上还没有 dsh。"
+  zh-TW: "這部電腦上還沒有 dsh。"
+
+here.other_dsh:
+  en: "The dsh on this computer is of a version that this app can't use."
+  zh-CN: "这台电脑上的 dsh 版本，这个应用用不了。"
+  zh-TW: "這部電腦上的 dsh 版本，這個應用程式用不了。"
 
 here.no_plugin:
-  en: "dsh doesn't have the DSH Shell plugin. Add it to dsh's web profile, and start DSH Shell again."
-  zh-CN: "dsh 没有安装 DSH Shell 插件。请把它加入 dsh 的 web profile，再重新启动 DSH Shell。"
-  zh-TW: "dsh 沒有安裝 DSH Shell 外掛。請把它加入 dsh 的 web profile，再重新啟動 DSH Shell。"
+  en: "dsh doesn't have the DSH Shell plugin yet."
+  zh-CN: "dsh 还没有 DSH Shell 插件。"
+  zh-TW: "dsh 還沒有 DSH Shell 外掛。"
 
 here.other_plugin:
-  en: "The DSH Shell plugin in dsh is of another version than this app. Update both, and start DSH Shell again."
-  zh-CN: "dsh 里的 DSH Shell 插件和这个应用版本对不上。请把两边都更新，再重新启动 DSH Shell。"
-  zh-TW: "dsh 裡的 DSH Shell 外掛和這個應用程式版本對不上。請把兩邊都更新，再重新啟動 DSH Shell。"
+  en: "The DSH Shell plugin in dsh is of another version than this app."
+  zh-CN: "dsh 里的 DSH Shell 插件和这个应用版本对不上。"
+  zh-TW: "dsh 裡的 DSH Shell 外掛和這個應用程式版本對不上。"
 
 here.no_model_key:
-  en: "dsh has no model to ask. Give it a model key."
-  zh-CN: "dsh 没有可用的模型。请给它配置模型密钥。"
-  zh-TW: "dsh 沒有可用的模型。請為它設定模型金鑰。"
+  en: "dsh has no model to ask yet."
+  zh-CN: "dsh 还没有可用的模型。"
+  zh-TW: "dsh 還沒有可用的模型。"
 
 here.offline:
   en: "dsh doesn't answer. Trying again."

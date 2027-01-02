@@ -163,7 +163,7 @@ Each is a pull request that leaves everything working.
      connecting to a `dsh-shell` that already runs.
    - **It behaves like a desktop app**: the tray, asking before quitting stops tasks, starting at login, taking over the dsh
      of a host that was killed, and dsh's log.
-5. **Setting up dsh from the app**: finding it, the plugin, the model key.
+5. **Setting up dsh from the app**: finding it, the plugin, the model key. Built, but for the path of dsh in the settings.
 
 ## Done when
 

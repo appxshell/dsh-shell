@@ -14,6 +14,8 @@ mod link;
 #[cfg(unix)]
 mod program;
 mod protocol;
+#[cfg(unix)]
+mod setup;
 mod space;
 mod superagent;
 mod timeline;

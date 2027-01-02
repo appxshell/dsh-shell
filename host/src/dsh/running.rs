@@ -12,14 +12,19 @@ use hmac::{Hmac, KeyInit, Mac};
 use reqwest::{Client, Url, header::HeaderValue};
 use serde::Deserialize;
 use sha2::Sha256;
-use tokio::{fs, time::timeout};
+use tokio::{
+    fs,
+    time::{sleep, timeout},
+};
 
 use super::{DshError, address::is_local};
+use crate::local_http;
 
 const FOLDER: &str = "state/dsh-shell/running";
 const PROOF_PATH: &str = "dsh-shell/proof";
 const COOKIE: &str = "dsh-shell-host";
 const PROOF_WITHIN: Duration = Duration::from_secs(5);
+const LOOK_EVERY: Duration = Duration::from_millis(100);
 
 /// dsh's folder, found the way dsh finds it: `DSH_HOME`, otherwise `.dsh` in the person's own folder. `None` when the
 /// system doesn't tell which folder that is.
@@ -66,6 +71,20 @@ pub(super) async fn find(http: &Client, folder: &Path) -> Result<Found, DshError
         }
     }
     Err(DshError::NotRunning)
+}
+
+/// Waits for a dsh to run on a folder, no longer than this. One that runs already and is given our plugin takes a moment
+/// until it has loaded it, and nothing tells of it before.
+pub(crate) async fn wait_for(folder: &Path, at_most: Duration) {
+    let Ok(http) = local_http::client().build() else {
+        return;
+    };
+    let found = async {
+        while find(&http, folder).await.is_err() {
+            sleep(LOOK_EVERY).await;
+        }
+    };
+    let _ = timeout(at_most, found).await;
 }
 
 /// The dsh on a folder that answers at this address. When it may only be too busy to answer, the error isn't

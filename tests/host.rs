@@ -44,7 +44,10 @@ async fn it_waits_for_a_dsh_that_is_not_installed_yet() {
     let program = lab.outside("installed-later");
     config.dsh = program.clone().into();
     let host = Host::start(config).await.unwrap();
-    stands(&host, |status| *status == Status::NotInstalled).await;
+    stands(&host, |status| {
+        matches!(status, Status::NotInstalled { .. })
+    })
+    .await;
 
     fs::rename(lab.dsh_program(), program).unwrap();
     stands(&host, |status| *status == Status::Ready).await;

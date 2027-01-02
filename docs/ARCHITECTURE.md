@@ -71,7 +71,8 @@ flowchart LR
   built for desktops alone and which one file, `app/connection/here.ts`, loads; the host reaches the plugin only through
   dsh web's API, which it finds in the file the plugin writes in dsh's folder
   ([sign-in](reference/sign-in.md)). No part imports another part's code across these lines.
-- Inside `host/`, `link` and `control` use `service`, `service` uses `dsh`, and nothing points back.
+- Inside `host/`, `link` and `control` use `service`, `service` uses `setup` and `dsh`, `setup` uses `dsh`, and nothing
+  points back. `host/build.rs` builds `plugin/` and puts the result into the library, as data: none of its code is imported.
 - Only the host talks to dsh. Nothing on a device knows dsh exists.
 - `push-relay/` and `website/` import nothing of ours.
 
@@ -84,12 +85,14 @@ app/                  the DSH Shell app: one NSH app for every target
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
                       deliverables, bots, settings; and `home/`, what a host shows first,
                       `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
-                      the first start, pairing and the list of them, `contents/`, what a space
-                      has of its own: MCP servers and skills, and `desktop/`, the app as a program of a
-                      desktop: its window, the menu bar or tray, quitting and opening at login
+                      the first start, pairing and the list of them, `setup/`, what this computer lacks for dsh,
+                      step by step, `contents/`, what a space has of its own: MCP servers and skills, and
+                      `desktop/`, the app as a program of a desktop: its window, the menu bar or tray, quitting
+                      and opening at login
   locales/            what the app says, in each language
 host/                 the host: `dsh-host`, a Rust library
   src/dsh/            finding, starting, signing in to and talking to dsh
+  src/setup/          what is missing for dsh to work, adding the plugin that the host brings, and the model key
   src/service/        the methods an app may call, and the host's status
   src/link/           the service as HTTP to paired devices
   src/control/        the socket in the state folder, both ends
@@ -117,7 +120,7 @@ docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, s
 - The supported dsh version is pinned once, in `plugin/package.json` (`engines.dsh`), where dsh itself also checks it
   when the plugin is installed. The dsh and the scripted model that tests run, and the dsh packages whose types the
   plugin uses, are development dependencies, and `check` fails when their version differs from it. What the plugin runs
-  with is a peer dependency of the same version: the dsh it is in provides it. The host will read it from there at build time.
+  with is a peer dependency of the same version: the dsh it is in provides it. The host's build reads it from there, for the command that installs dsh.
 - ui.xshell has no release yet, so `app/nsh.json` pins it to a commit. `app/theme.json` is ui.xshell's
   `theme/app-theme.json` at that commit, unedited; the two move together.
 
