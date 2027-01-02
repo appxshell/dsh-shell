@@ -11,6 +11,7 @@ import type { ToolsService } from "@deepseek-ai/dsh-tools";
 
 import { offerDelivery, SEND_TO_SPACE } from "../delivery/tool.ts";
 import { offerMemory } from "../memory/tools.ts";
+import { offerBots, SERVICE as ROSTER } from "../roster/tools.ts";
 import { FOR_LEADS as FOR_TIMING, FOR_NOBODY, tieSchedules } from "../schedules/tools.ts";
 
 /** What a preset's instructions have in double braces where its agent is to read how it works here. */
@@ -30,9 +31,11 @@ const FOR_LEADS = [
 ];
 
 export const name = "dsh-shell:leading";
-export const inject = ["agentTeams", "systemPrompt", "tools"];
+export const inject = ["agentTeams", "loader", ROSTER, "systemPrompt", "tools"];
 
 export interface Config {
+  /** The Bot whose preset it is. None for the SuperAgent's. */
+  bot?: string;
   /** How to lead, for the agent of a Space's own session. */
   lead: string;
   /** How to work for a lead, for one that a lead has started. */
@@ -41,7 +44,7 @@ export interface Config {
   board: boolean;
 }
 
-export function apply(ctx: Context, { lead, member, board }: Config): void {
+export async function apply(ctx: Context, { bot, lead, member, board }: Config): Promise<void> {
   const teams: TeamService = ctx.agentTeams;
   const prompt: SystemPrompt = ctx.systemPrompt;
   prompt.variable(ROLE, ({ agent }) => (agent !== undefined && leads(agent) ? lead : member));
@@ -67,6 +70,9 @@ export function apply(ctx: Context, { lead, member, board }: Config): void {
       ctx.logger.error(`Team mode can't be switched ${board ? "on" : "off"} for this Space`, error);
     });
   });
+
+  // Last, as the tool for it has to be loaded first.
+  await offerBots(ctx, bot, leads);
 }
 
 function leads({ session }: Agent): boolean {

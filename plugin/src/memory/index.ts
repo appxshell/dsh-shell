@@ -16,7 +16,7 @@ import type { Session } from "@deepseek-ai/dsh-session";
 import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 
 import type { Records } from "../records/index.ts";
-import { BOT_IDS, botOn } from "../roster/bots.ts";
+import { botOn, knownIds } from "../roster/bots.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { spaceOf } from "../spaces/sessions.ts";
 import { LONGEST_ENTRY, type Thought, type Where } from "./tools.ts";
@@ -56,7 +56,7 @@ export class Memories {
   /** Whose memories there can be: the SuperAgent's, each Bot's, and each Space's but the default one's. */
   cards(): string[] {
     const spaces = this.#records.spaces().filter(({ id }) => id !== DEFAULT_SPACE);
-    return [ABOUT_THE_PERSON, ...BOT_IDS.map(ofBot), ...spaces.map(({ id }) => ofSpace(id))];
+    return [ABOUT_THE_PERSON, ...knownIds().map(ofBot), ...spaces.map(({ id }) => ofSpace(id))];
   }
 
   of(card: string): Memory {

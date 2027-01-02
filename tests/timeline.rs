@@ -85,7 +85,8 @@ impl Heard {
             | Payload::Space(_)
             | Payload::Contents(_)
             | Payload::Memory(_)
-            | Payload::Schedules(_) => {}
+            | Payload::Schedules(_)
+            | Payload::Bots(_) => {}
         }
     }
 

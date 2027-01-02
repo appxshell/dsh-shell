@@ -40,6 +40,8 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
         .route("/deliverables", get(list_deliverables))
         .route("/memory", get(list_memory).post(edit_memory))
         .route("/memory:delete", post(delete_memory))
+        .route("/bots", get(list_bots).post(save_bot))
+        .route("/bots:archive", post(archive_bot))
         .route("/schedules", get(list_schedules).post(create_schedule))
         .route(
             "/schedules/{id}",
@@ -180,6 +182,18 @@ async fn edit_memory(State(service): State<Arc<Service>>, body: String) -> Answe
 
 async fn delete_memory(State(service): State<Arc<Service>>, body: String) -> Answer {
     call(&service, "DeleteMemory", in_body(&body)).await
+}
+
+async fn list_bots(State(service): State<Arc<Service>>) -> Answer {
+    call(&service, "ListBots", json!({})).await
+}
+
+async fn save_bot(State(service): State<Arc<Service>>, body: String) -> Answer {
+    call(&service, "SaveBot", in_body(&body)).await
+}
+
+async fn archive_bot(State(service): State<Arc<Service>>, body: String) -> Answer {
+    call(&service, "ArchiveBot", in_body(&body)).await
 }
 
 async fn list_schedules(State(service): State<Arc<Service>>) -> Answer {

@@ -363,6 +363,47 @@ message Scheduled {
   repeated string schedule_ids = 1;
 }
 
+// An agent with a role, which can lead a Space and work in one.
+message Bot {
+  string id = 1;
+  // Its name, what it covers (`description`), and one skill, whose `examples` are what a person could ask it for.
+  lf.a2a.v1.AgentCard card = 2;
+  // It comes with the plugin, and can only be copied.
+  bool built_in = 3;
+  // How it works. Empty for one that comes with the plugin.
+  string instructions = 4;
+  // The person has put it away: nobody picks it any more, and where it is at work it goes on.
+  bool archived = 5;
+}
+
+// The built-in ones first, then the person's.
+message Bots {
+  repeated Bot bots = 1;
+}
+
+message ListBotsRequest {}
+
+// What a Bot of the person's is to be. Also Message.metadata["dsh.bot_draft"], where the SuperAgent has drafted one: the Bot is
+// there once the person has saved it, changed or not.
+message BotDraft {
+  // The Bot that it changes, or the id that came with the draft. A new one when empty.
+  string bot_id = 1;
+  // One that no other has. 40 characters at most.
+  string name = 2;
+  // Its field in one line, by which work is given to it. 200 characters at most.
+  string covers = 3;
+  // What a person could ask it for: 5 at most, of 200 characters at most.
+  repeated string examples = 4;
+  // 8,000 characters at most. Can be empty.
+  string instructions = 5;
+}
+
+message ArchiveBotRequest {
+  string bot_id = 1;
+  // Takes it out again when false.
+  bool archived = 2;
+}
+
 message ListSpacesRequest {}
 
 message ListSpacesResponse {
@@ -527,5 +568,7 @@ message SyncFrame {
     Memory memory = 5;
     // All of them, when one has changed.
     Schedules schedules = 6;
+    // All of them, when one is new or different.
+    Bots bots = 7;
   }
 }

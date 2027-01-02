@@ -568,3 +568,20 @@ async fn a_device_looks_after_the_schedules() {
     assert_eq!(deleted.status(), StatusCode::OK);
     assert_eq!(phone.get("/schedules").await, json!({}));
 }
+
+#[tokio::test]
+async fn a_device_looks_after_the_bots() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+
+    let request = json!({ "name": "Cook", "covers": "What to eat" }).to_string();
+    let made = whole(phone.send_body(Method::POST, "/bots", request).await).await;
+    assert_eq!(made["card"]["name"], "Cook");
+    let away = json!({ "botId": made["id"], "archived": true }).to_string();
+    let archived = whole(phone.send_body(Method::POST, "/bots:archive", away).await).await;
+    assert_eq!(archived["archived"], true);
+    let listed = phone.get("/bots").await;
+    assert_eq!(listed["bots"].as_array().unwrap().last(), Some(&archived));
+}

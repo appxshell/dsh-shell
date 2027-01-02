@@ -4,7 +4,7 @@
 import { type Step, Step_Kind as Kind } from "@appxshell/dsh-protocol/dsh";
 
 import { SEND_TO_SPACE } from "../delivery/tool.ts";
-import { botCalled, botOn, BOTS } from "../roster/bots.ts";
+import { botCalled, botName, botOn } from "../roster/bots.ts";
 import { cut } from "../tasks/index.ts";
 import { argumentsOf } from "../timeline/messages.ts";
 
@@ -84,7 +84,7 @@ export function whatOf(call: Call, names: Names): What | undefined {
 /** What a Bot is called that the lead named by its preset, or by the name that it was started under. */
 function botIn(preset: string, name: string): string {
   const bot = botOn(preset) ?? botCalled(name);
-  return bot === undefined ? name : BOTS[bot].name;
+  return bot === undefined ? name : botName(bot);
 }
 
 /** What comes after the path can hold what the person types or signs in with, and says nothing to them. */
