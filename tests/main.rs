@@ -11,6 +11,7 @@ mod host;
 mod lab;
 #[cfg(unix)]
 mod link;
+mod members;
 mod new_space;
 #[cfg(unix)]
 mod program;

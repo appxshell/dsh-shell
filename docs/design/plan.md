@@ -51,10 +51,13 @@ on the list of tasks. What was handed over opens in every version, with a previe
 Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)), and a space has MCP servers and
 skills of its own ([how](plugin.md#what-a-space-adds)).
 
+You can name a member, or another space, in what you write, and a member answers you itself
+([how](plugin.md#key-flows)).
+
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 
-Left of M0: @-mentions (step 5); the SuperAgent posting in spaces as you; and the walks by hand
+Left of M0: the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
 
 After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).

@@ -5,7 +5,9 @@ import { DSH_VERSION } from "@appxshell/dsh-protocol";
 import { ListTasksResponseSchema, type Message, Role, type Task } from "@appxshell/dsh-protocol/a2a";
 import {
   type Activity,
+  BetweenSpacesSchema,
   ListSpacesResponseSchema,
+  ParticipantSchema,
   type Space,
   type SpaceContents,
   type SyncFrame,
@@ -85,7 +87,7 @@ export function follow(host: Connection): Followed {
         const work = works()[message.contextId];
         // What it hands over can come while it is saying something.
         const isSaid = message.parts.some(({ content }) => content.case === "text");
-        if (work && message.role === Role.AGENT && isSaid) setWork(message.contextId, { ...work, saying: "" });
+        if (work && isSaid && isLeads(message, spaces() ?? [])) setWork(message.contextId, { ...work, saying: "" });
         for (const hear of hearers) hear(message);
       });
     }
@@ -147,6 +149,15 @@ export function follow(host: Connection): Followed {
       changes?.close();
     },
   };
+}
+
+/** Whether the lead of its space said it, and not a member or another space. */
+function isLeads({ contextId, role, metadata }: Message, spaces: Space[]): boolean {
+  if (role !== Role.AGENT) return false;
+  const { botId } = fromJson(ParticipantSchema, metadata?.["dsh.participant"] ?? {}, LENIENT);
+  const { fromSpaceId } = fromJson(BetweenSpacesSchema, metadata?.["dsh.between"] ?? {}, LENIENT);
+  const lead = spaces.find(({ id }) => id === contextId)?.leadBotId ?? "";
+  return botId === lead && (fromSpaceId === "" || fromSpaceId === contextId);
 }
 
 function goingOn(work: Work, { now }: Activity): Work {

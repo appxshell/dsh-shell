@@ -5,6 +5,7 @@ import {
   type BetweenSpaces,
   BetweenSpacesSchema,
   ListSpaceTimelineResponseSchema,
+  MentionsSchema,
   type Participant,
   Participant_Kind,
   ParticipantSchema,
@@ -25,6 +26,8 @@ export interface HandedOver {
 export interface Line {
   id: string;
   mine: boolean;
+  /** The Bots that the person said it to, when that wasn't the lead. Only for what is being sent. */
+  to?: string[];
   /** Who said it, when that is a Bot or the SuperAgent. */
   from: string;
   /** The Spaces that it was written from and to, when it is from one to another. */
@@ -46,7 +49,8 @@ export interface Conversation {
   trouble: () => unknown;
   /** Reads what was said before the first line, if there is more. */
   readEarlier: () => Promise<void>;
-  say: (text: string) => Promise<void>;
+  /** `bots` are those that it is for, when it isn't for the lead. */
+  say: (text: string, bots: string[]) => Promise<void>;
   /** Sends what couldn't be sent once more. It is said once, even when the host had it already. */
   sayAgain: (line: Line) => Promise<void>;
 }
@@ -106,6 +110,7 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
       contextId: spaceId,
       role: Role.USER,
       parts: [{ content: { case: "text", value: line.text } }],
+      metadata: { "dsh.mentions": toJson(MentionsSchema, create(MentionsSchema, { botIds: line.to })) },
     });
     const request = toJson(SendMessageRequestSchema, create(SendMessageRequestSchema, { message })) as Request;
     try {
@@ -134,7 +139,8 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
       }
       readingEarlier = false;
     },
-    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, files: [], settled: [], state: "sent" }),
+    say: (text, to) =>
+      send({ id: crypto.randomUUID(), mine: true, to, from: "", text, files: [], settled: [], state: "sent" }),
     sayAgain: send,
     stop,
   };

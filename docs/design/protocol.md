@@ -37,7 +37,7 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Agent Card        | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
 | Space             | `context_id`                                                 | Report level                                                                |
-| Message           | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
+| Message           | `Message`; `role` is only `USER` or `AGENT`                  | Files                                                                       |
 | Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
 | Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
 | Handoff           | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |

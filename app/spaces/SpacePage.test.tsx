@@ -99,3 +99,52 @@ test("what passes between spaces says who wrote it, and from or to where", async
   expect(app.shows("SuperAgent, from “Chat”")).toBe(true);
   expect(app.shows("General Bot, to “Chat”")).toBe(true);
 });
+
+/** In the space that the General Bot leads. */
+async function inTrip() {
+  const app = await talk();
+  await app.press("role:tab[/^Spaces/]");
+  await app.press("Trip to Kyoto");
+  await app.waitFor("When do they leave?");
+  return app;
+}
+
+test("after an @ a Bot can be picked, and answers itself", async () => {
+  const app = await inTrip();
+  await app.type("id:draft", "@");
+  await app.waitFor("id:names");
+  // What is said goes to the lead anyhow.
+  expect(app.texts("id:names")).not.toContain("General Bot");
+  expect(app.shows("id:names >> Nothing yet")).toBe(true);
+
+  await app.type("id:draft", "wri");
+  await app.waitFor("id:names >> Researcher", { state: "gone" });
+  await app.press("id:names >> Writer");
+  expect(app.value("id:draft")).toBe("@Writer ");
+  expect(app.shows("id:names")).toBe(false);
+
+  await say(app, "Shorter");
+  await app.waitFor("I am on it");
+  expect(app.shows("writer")).toBe(true);
+});
+
+test("what names another space is for the lead", async () => {
+  const app = await inTrip();
+  await say(app, "@Writer Tell @Nothing yet");
+  await app.waitFor("I am on it");
+  expect(app.shows("writer")).toBe(false);
+});
+
+test("names are picked with the keys too", async () => {
+  const app = await inTrip();
+  await app.type("id:draft", "Ask @");
+  await app.waitFor("id:names");
+  await app.keyboard.press("down");
+  await app.keyboard.press("enter");
+  expect(app.value("id:draft")).toBe("Ask @Writer ");
+  await app.type("id:draft", "@");
+  await app.waitFor("id:names");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:names", { state: "gone" });
+  expect(app.value("id:draft")).toBe("Ask @Writer @");
+});

@@ -711,6 +711,16 @@ talk.message:
   zh-CN: 消息
   zh-TW: 訊息
 
+talk.names:
+  en: "Who it is for"
+  zh-CN: 对谁说
+  zh-TW: 對誰說
+
+talk.another_space:
+  en: "Another of your Spaces"
+  zh-CN: 你的另一个 Space
+  zh-TW: 你的另一個 Space
+
 talk.send:
   en: "Send"
   zh-CN: 发送

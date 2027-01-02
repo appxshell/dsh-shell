@@ -17,7 +17,7 @@ import type { Records } from "../records/index.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
 import { whyItFailed } from "../tasks/index.ts";
-import { handedOver, placeIn, said, settled } from "./messages.ts";
+import { handedOver, isNothing, placeIn, said, settled } from "./messages.ts";
 
 /** The services of dsh that `Timeline` uses. */
 export const inject = [...MAKES, "sessionQuery"];
@@ -59,7 +59,7 @@ export class Timeline {
     const told: Payload[] = [];
     for (const { spaceId, saying } of this.#working.values()) {
       told.push(activity(spaceId, { case: "working", value: {} }));
-      if (saying !== "") told.push(activity(spaceId, { case: "saying", value: saying }));
+      if (!isNothing(saying)) told.push(activity(spaceId, { case: "saying", value: saying }));
     }
     return told.map((payload) => create(SyncFrameSchema, { payload }));
   }
@@ -146,8 +146,12 @@ export class Timeline {
 
   #grow(work: Work, frame: AssistantStreamFrame): void {
     if (frame.type === "chunk" && frame.chunk.type === "text-delta" && frame.chunk.text !== "") {
+      const before = work.saying;
       work.saying += frame.chunk.text;
-      this.#tell(activity(work.spaceId, { case: "saying", value: frame.chunk.text }));
+      if (isNothing(work.saying)) return;
+      // What could still have come to nothing was held back.
+      const value = isNothing(before) ? work.saying : frame.chunk.text;
+      this.#tell(activity(work.spaceId, { case: "saying", value }));
     } else if (frame.type === "end" && work.saying !== "") {
       // It came to no message: the model broke off, and dsh asks it again or gives up.
       work.saying = "";
