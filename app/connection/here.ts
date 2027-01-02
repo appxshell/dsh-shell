@@ -19,6 +19,13 @@ export interface Here {
   status: () => HostStatus;
   /** Makes a code that lets one device pair. */
   createCode: () => Promise<PairingCode>;
+  /**
+   * Adds our plugin to dsh, or replaces another version of it, and resolves once `status` tells how things stand with
+   * it. Only with the person's yes. Rejects with a code that begins with `ERR_SETUP_`, like `keepKey`.
+   */
+  addPlugin: () => Promise<void>;
+  /** Gives dsh a model key that DeepSeek takes. */
+  keepKey: (key: string) => Promise<void>;
 }
 
 /**
@@ -28,7 +35,13 @@ export interface Here {
 export async function startHere(): Promise<Here> {
   const host = await load();
   await host.start();
-  return { connection: inProcess(host), status: await host.status(), createCode: () => host.createCode() };
+  return {
+    connection: inProcess(host),
+    status: await host.status(),
+    createCode: () => host.createCode(),
+    addPlugin: () => host.addPlugin(),
+    keepKey: (key) => host.keepKey(key),
+  };
 }
 
 /** Lets go of the devices, and stops the dsh that the host started. */

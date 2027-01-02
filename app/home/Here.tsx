@@ -8,6 +8,9 @@ import { PairingCode } from "../computers/PairingCode";
 import type { ThisComputer } from "../computers/this-computer";
 import type { Here as Host, HostStatus } from "../connection/here";
 import { linked } from "../connection/link";
+import { ModelKey } from "../setup/ModelKey";
+import { Setup } from "../setup/Setup";
+import { missing } from "../setup/steps";
 import { Overview } from "./Overview";
 
 export function Here(props: { computer: ThisComputer }) {
@@ -39,6 +42,7 @@ export function Here(props: { computer: ThisComputer }) {
 /** The host in this app. */
 export function Running(props: { host: Host }) {
   const ready = () => props.host.status().state === "ready";
+  const lacking = computed(() => missing(props.host.status()));
   // What was read stays when dsh goes away later.
   const wasReady = computed<boolean>((before) => before === true || ready());
   return (
@@ -49,11 +53,17 @@ export function Running(props: { host: Host }) {
             {statusInWords(props.host.status())}
           </Text>
         </View>
+        <If when={lacking()}>{(what) => <Setup host={props.host} missing={what()} />}</If>
       </If>
       <If when={wasReady()}>
         <Overview host={props.host.connection} quiet={!ready()} />
       </If>
-      <PairingCode create={props.host.createCode} />
+      <If when={lacking() === undefined}>
+        <PairingCode create={props.host.createCode} />
+      </If>
+      <If when={ready()}>
+        <ModelKey onSave={props.host.keepKey} />
+      </If>
     </View>
   );
 }

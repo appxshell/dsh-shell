@@ -25,8 +25,9 @@ Early development. On a Mac, Windows or Linux desktop, the app finds the dsh tha
 one, and stays connected to it; `dsh-shell` does the same on a computer without a screen. The dsh plugin lets it in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
 Bot, the Researcher or the Writer) and brings back the result, and a first other Space, where the General Bot leads the
 other two. The app on your phone pairs with that computer by a code it shows. Both show your Spaces, your tasks and what waits for your decision, as they
-change, and in each Space you talk with its lead and answer what it asks. What they hand you opens in the app, in every version: documents, sheets, pages and images. The
-app doesn't install dsh, our plugin or a model key yet: it says which is missing. On a desktop the app goes on in the menu bar or tray when
+change, and in each Space you talk with its lead and answer what it asks. What they hand you opens in the app, in every version: documents, sheets, pages and images. When
+dsh, our plugin in it or a model key is missing, the app on a desktop leads you through it: you install DeepSeek Harness with a command that it
+shows, and with your yes it does the rest. On a desktop the app goes on in the menu bar or tray when
 you close its window, and asks before quitting stops work. It is tried on macOS and Linux only, what it does without its window on Linux
 only.
 

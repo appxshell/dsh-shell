@@ -950,3 +950,198 @@ contents.save:
   en: "Save"
   zh-CN: "保存"
   zh-TW: "儲存"
+
+setup.step:
+  en: "Step %{step} of 3"
+  zh-CN: "第 %{step} 步，共 3 步"
+  zh-TW: "第 %{step} 步，共 3 步"
+
+setup.go_on:
+  en: "Go on setting up"
+  zh-CN: 继续设置
+  zh-TW: 繼續設定
+
+setup.not_now:
+  en: "Not now"
+  zh-CN: 先不
+  zh-TW: 先不要
+
+setup.waiting:
+  en: "DSH Shell looks every few seconds and goes on by itself."
+  zh-CN: DSH Shell 每隔几秒看一次，装好后会自动继续。
+  zh-TW: DSH Shell 每隔幾秒看一次，裝好後會自動繼續。
+
+setup.run:
+  en: "Open a terminal, paste this command and press Return:"
+  zh-CN: 打开“终端”，粘贴这条命令，按回车：
+  zh-TW: 開啟「終端機」，貼上這條指令，按 Return：
+
+setup.run_windows:
+  en: "Open PowerShell, paste this command and press Enter:"
+  zh-CN: 打开 PowerShell，粘贴这条命令，按回车：
+  zh-TW: 開啟 PowerShell，貼上這條指令，按 Enter：
+
+setup.copy:
+  en: "Copy command"
+  zh-CN: 复制命令
+  zh-TW: 複製指令
+
+setup.copied:
+  en: "Copied"
+  zh-CN: 已复制
+  zh-TW: 已複製
+
+setup.install_node:
+  en: "Install Node.js"
+  zh-CN: 安装 Node.js
+  zh-TW: 安裝 Node.js
+
+setup.node_why:
+  en: "DeepSeek Harness (dsh) does the work on your computer, and runs on Node.js, which is missing or too old here. Install the version marked LTS."
+  zh-CN: DeepSeek Harness（dsh）在你的电脑上做事，它要靠 Node.js 运行，而这台电脑上没有，或者版本太旧。请安装标有 LTS 的版本。
+  zh-TW: DeepSeek Harness（dsh）在你的電腦上做事，它要靠 Node.js 執行，而這部電腦上沒有，或者版本太舊。請安裝標有 LTS 的版本。
+
+setup.node_get:
+  en: "Get Node.js"
+  zh-CN: 下载 Node.js
+  zh-TW: 下載 Node.js
+
+setup.install_dsh:
+  en: "Install DeepSeek Harness"
+  zh-CN: 安装 DeepSeek Harness
+  zh-TW: 安裝 DeepSeek Harness
+
+setup.dsh_why:
+  en: "DeepSeek Harness (dsh) does the work on your computer, and isn't there yet."
+  zh-CN: DeepSeek Harness（dsh）在你的电脑上做事，现在还没有装。
+  zh-TW: DeepSeek Harness（dsh）在你的電腦上做事，現在還沒有安裝。
+
+setup.update_dsh:
+  en: "DeepSeek Harness is of another version"
+  zh-CN: DeepSeek Harness 的版本对不上
+  zh-TW: DeepSeek Harness 的版本對不上
+
+setup.dsh_older:
+  en: "This computer has dsh %{version}, which is too old for this app."
+  zh-CN: 这台电脑上的 dsh 是 %{version}，对这个应用来说太旧了。
+  zh-TW: 這部電腦上的 dsh 是 %{version}，對這個應用程式來說太舊了。
+
+setup.dsh_newer:
+  en: "This computer has dsh %{version}, which is newer than this app knows. Update DSH Shell."
+  zh-CN: 这台电脑上的 dsh 是 %{version}，比这个应用认识的版本新。请更新 DSH Shell。
+  zh-TW: 這部電腦上的 dsh 是 %{version}，比這個應用程式認識的版本新。請更新 DSH Shell。
+
+setup.install_pnpm:
+  en: "Install pnpm"
+  zh-CN: 安装 pnpm
+  zh-TW: 安裝 pnpm
+
+setup.pnpm_why:
+  en: "dsh is here. Next it gets the DSH Shell plugin, and for that it needs pnpm, a small program that is still missing."
+  zh-CN: dsh 已经有了。接下来要给它加上 DSH Shell 插件，这需要一个叫 pnpm 的小程序，现在还没有装。
+  zh-TW: dsh 已經有了。接下來要為它加上 DSH Shell 外掛，這需要一個叫 pnpm 的小程式，現在還沒有安裝。
+
+setup.add_plugin:
+  en: "Add DSH Shell to dsh"
+  zh-CN: 把 DSH Shell 加进 dsh
+  zh-TW: 把 DSH Shell 加進 dsh
+
+setup.plugin_why:
+  en: "With the DSH Shell plugin, dsh gets the SuperAgent that you talk to, and its Bots."
+  zh-CN: 加上 DSH Shell 插件后，dsh 里就有了和你对话的 SuperAgent，还有帮它做事的 Bot。
+  zh-TW: 加上 DSH Shell 外掛後，dsh 裡就有了和你對話的 SuperAgent，還有幫它做事的 Bot。
+
+setup.update_plugin:
+  en: "Update the plugin in dsh"
+  zh-CN: 更新 dsh 里的插件
+  zh-TW: 更新 dsh 裡的外掛
+
+setup.other_plugin_why:
+  en: "The DSH Shell plugin in dsh is of another version than this app, and the two don't understand each other."
+  zh-CN: dsh 里的 DSH Shell 插件和这个应用不是同一个版本，互相对不上。
+  zh-TW: dsh 裡的 DSH Shell 外掛和這個應用程式不是同一個版本，互相對不上。
+
+setup.plugin_means:
+  en: "It comes with this app, so nothing is downloaded, and this app keeps it up to date. It changes the settings of dsh's web profile, takes a few seconds, and dsh starts again."
+  zh-CN: 插件就在这个应用里，不用下载，以后也由这个应用保持最新。它会改动 dsh 的 web profile 设置，要花几秒钟，dsh 会重新启动。
+  zh-TW: 外掛就在這個應用程式裡，不用下載，以後也由這個應用程式保持最新。它會更動 dsh 的 web profile 設定，要花幾秒鐘，dsh 會重新啟動。
+
+setup.add:
+  en: "Add the plugin"
+  zh-CN: 添加插件
+  zh-TW: 加入外掛
+
+setup.update:
+  en: "Update the plugin"
+  zh-CN: 更新插件
+  zh-TW: 更新外掛
+
+setup.plugin_failed:
+  en: "dsh didn't take the plugin: %{why}"
+  zh-CN: "dsh 没能加上插件：%{why}"
+  zh-TW: "dsh 沒能加上外掛：%{why}"
+
+setup.start_dsh_again:
+  en: "The plugin is updated. The dsh that runs now is one you started yourself, so stop it and start it again."
+  zh-CN: 插件已经更新。现在运行的 dsh 是你自己启动的，请把它停掉，再启动一次。
+  zh-TW: 外掛已經更新。現在執行的 dsh 是你自己啟動的，請把它停掉，再啟動一次。
+
+setup.give_key:
+  en: "Give dsh a model key"
+  zh-CN: 给 dsh 一个模型密钥
+  zh-TW: 給 dsh 一個模型金鑰
+
+setup.key_why:
+  en: "The models that think for you are DeepSeek's, and your DeepSeek account pays for what they do. Make an API key there, and paste it here."
+  zh-CN: 替你思考的是 DeepSeek 的模型，费用记在你的 DeepSeek 账户上。请在那里创建一个 API 密钥，粘贴到这里。
+  zh-TW: 替你思考的是 DeepSeek 的模型，費用記在你的 DeepSeek 帳戶上。請在那裡建立一個 API 金鑰，貼到這裡。
+
+setup.key_get:
+  en: "Get an API key from DeepSeek"
+  zh-CN: 去 DeepSeek 拿 API 密钥
+  zh-TW: 去 DeepSeek 拿 API 金鑰
+
+setup.key:
+  en: "DeepSeek API key"
+  zh-CN: DeepSeek API 密钥
+  zh-TW: DeepSeek API 金鑰
+
+setup.key_stays:
+  en: "Only dsh keeps it, on this computer. Your other devices never see it."
+  zh-CN: 只有这台电脑上的 dsh 会保存它，你的其他设备看不到。
+  zh-TW: 只有這部電腦上的 dsh 會儲存它，你的其他裝置看不到。
+
+setup.search_costs:
+  en: "Searching the web costs extra: DeepSeek bills each search apart from the model."
+  zh-CN: 联网搜索另外收费：除了模型的费用，DeepSeek 还会按次收搜索费。
+  zh-TW: 連網搜尋另外收費：除了模型的費用，DeepSeek 還會按次收搜尋費。
+
+setup.key_save:
+  en: "Save key"
+  zh-CN: 保存密钥
+  zh-TW: 儲存金鑰
+
+setup.key_refused:
+  en: "DeepSeek doesn't take this key. Check that you copied all of it."
+  zh-CN: DeepSeek 不认这个密钥。请检查是否复制完整。
+  zh-TW: DeepSeek 不認這個金鑰。請檢查是否複製完整。
+
+setup.key_not_tried:
+  en: "DeepSeek can't be reached, so the key couldn't be tried and isn't saved. Check your internet connection, then try again."
+  zh-CN: 连不上 DeepSeek，没法验证密钥，所以还没有保存。请检查网络，然后重试。
+  zh-TW: 連不上 DeepSeek，沒辦法驗證金鑰，所以還沒有儲存。請檢查網路，然後重試。
+
+setup.key_not_kept:
+  en: "dsh didn't answer, so the key isn't saved. Try again in a moment."
+  zh-CN: dsh 没有响应，密钥还没有保存。请稍后重试。
+  zh-TW: dsh 沒有回應，金鑰還沒有儲存。請稍後重試。
+
+setup.change_key:
+  en: "Change the model key"
+  zh-CN: 更换模型密钥
+  zh-TW: 更換模型金鑰
+
+setup.key_changed:
+  en: "The new key is saved. What you say next uses it."
+  zh-CN: 新密钥已保存，你接下来说的话就会用它。
+  zh-TW: 新金鑰已儲存，你接下來說的話就會用它。
