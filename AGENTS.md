@@ -22,6 +22,7 @@ or later: dsh runs on nothing else.
   without a screen. Either connects to the dsh that is running with our plugin in it, or starts the `dsh` in PATH. With `pair` instead of `run`, beside it, it shows a
   pairing code to scan or paste in the app; `status` says what is missing. It uses our relay unless `run` is given
   `--no-relay`.
+- The host brings the plugin: building `dsh-host` builds it with Bun, and the app then adds it to your dsh when you say so.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
   default Space is there from then on, in the project DSH Shell; a new session with a Bot's preset is another Space, which
   that Bot leads.
@@ -30,7 +31,7 @@ or later: dsh runs on nothing else.
 
 - The plugin holds the SuperAgent and three Bots, each of which can lead a Space of the others, and implements the DSH
   protocol, which reads, speaks in a Space and answers decisions so far; the host connects to dsh, signing in through the plugin, and carries the
-  protocol to paired devices over link; the app holds the host on a desktop, also with its window closed, or pairs with one elsewhere, shows spaces
+  protocol to paired devices over link; the app holds the host on a desktop, also with its window closed, leads through what dsh lacks there, or pairs with one elsewhere, shows spaces
   and tasks as they change, has the conversation in each Space, and puts decisions to the person. What M0 adds, and in
   which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
   ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and host designs. Like the

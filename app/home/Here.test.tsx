@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 test("it says what is missing, and shows what dsh has once nothing is", async () => {
   const app = await open("./fake-here.tsx");
-  await app.waitFor("dsh has no model to ask. Give it a model key.");
+  await app.waitFor("dsh has no model to ask yet.");
   expect(app.shows("Chat")).toBe(false);
 
   await app.press("Give it a key");
@@ -17,6 +17,9 @@ test("it says what is missing, and shows what dsh has once nothing is", async ()
 
 test("it shows a code until a device has used it", async () => {
   const app = await open("./fake-here.tsx");
+  // There is nothing for a device to do here before.
+  expect(app.shows("role:button[Add a device]")).toBe(false);
+  await app.press("Give it a key");
   await app.press("role:button[Add a device]");
   await app.waitFor("link1code");
   expect(app.shows("id:qr-code")).toBe(true);

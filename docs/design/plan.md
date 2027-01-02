@@ -20,9 +20,10 @@ release.
    way, and the SDK for whatever the web API lacks.
 4. **The desktop app holds the host**: install steps when dsh is missing, an API key on first use; closing the window
    closes only the interface, quitting from the menu bar or tray stops it
-   ([how](../specs/2027-01-01-host-in-the-app.md)). Built: the app holds the host, says what is missing, lets a phone in, and
-   behaves as a desktop app: menu bar or tray, a question before quitting stops work, opening at login, and the dsh of a host
-   that was killed is taken over. Left: the install steps.
+   ([how](../specs/2027-01-01-host-in-the-app.md)). Built: the app holds the host, leads through installing dsh, adding our
+   plugin and a model key ([how](host.md#setting-up-dsh)), lets a phone in, and behaves as a desktop app: menu bar or tray, a
+   question before quitting stops work, opening at login, and the dsh of a host that was killed is taken over. Left: a path
+   of dsh in the settings, and by hand, a real key and the steps on macOS and Windows.
 5. **Upstream capabilities**: the dsh plugin's skeleton with the SuperAgent and one space (a Team-mode root session, a
    lead Bot and two members); verify that the plugin dispatches members you pick, @-mentions work, task board progress
    is readable, a member's question reaches Needs you through the lead Bot, the plugin carries messages between two
@@ -52,9 +53,6 @@ skills of its own ([how](plugin.md#what-a-space-adds)).
 Left of M0: in the app, making a space with the lead, members and folders you pick, which so far only dsh's own
 interface can (step 5; a lead does pick its members itself); @-mentions; the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
-
-Beside it, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
-model key, and saying that web searches are billed apart from the model.
 
 After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
 

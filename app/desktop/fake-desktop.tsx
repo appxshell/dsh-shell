@@ -23,6 +23,8 @@ const computer = signal<ThisComputer>({
   host: {
     status: () => status(),
     createCode: () => Promise.reject(new Error("not in this test")),
+    addPlugin: () => Promise.reject(new Error("not in this test")),
+    keepKey: () => Promise.reject(new Error("not in this test")),
     connection: {
       here: true,
       call: (method) => Promise.resolve(ANSWERS[method] ?? {}),

@@ -25,6 +25,8 @@ const code: PairingCode = {
 const host: Here = {
   status: () => status(),
   createCode: () => Promise.resolve(code),
+  addPlugin: () => Promise.resolve(),
+  keepKey: () => Promise.resolve(),
   connection: {
     here: true,
     call(method) {
@@ -48,10 +50,12 @@ const host: Here = {
 mount(() => (
   <Window id="main">
     <View>
+      <View class="flex-row">
+        <Button label="Give it a key" onPress={() => status.set({ state: "ready" })} />
+        <Button label="Stop dsh" onPress={() => status.set({ state: "offline", reason: "gone" })} />
+        <Button label="Pair" onPress={() => used("My iPhone")} />
+      </View>
       <Running host={host} />
-      <Button label="Give it a key" onPress={() => status.set({ state: "ready" })} />
-      <Button label="Stop dsh" onPress={() => status.set({ state: "offline", reason: "gone" })} />
-      <Button label="Pair" onPress={() => used("My iPhone")} />
     </View>
   </Window>
 ));

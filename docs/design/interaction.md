@@ -147,6 +147,22 @@ is in [protocol.md](protocol.md#deliverables).
 Two things differ from the space screen above until there is a cache: what was read stays while the app is open and no longer, and
 the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.
 
+### Setting up dsh
+
+Built, on a computer that is to be used here. In place of the spaces there is a card with one step of three: DeepSeek
+Harness, our plugin in it, and a model key. Each says why it is needed.
+
+- **What the person installs** is a command to copy, or a link for Node.js. The app looks every few seconds and goes on to the
+  next step by itself.
+- **What the app does** waits for a press: Add the plugin, or Update the plugin where there is another version. It says
+  what that changes.
+- **The model key** is typed or pasted into a hidden field. The step says that the person's DeepSeek account pays, and that web
+  searches are billed apart from the model. A key that isn't taken stays in the field, with why. Later it can be changed on
+  the same page.
+- **Not now** is at every step. It changes nothing and leaves one button to go on.
+- **Ready** shows the default Space. A greeting and a few examples to tap, as in [flow 1](#key-flows), are to come; an
+  empty Space has one.
+
 ### The menu bar or tray
 
 Built, on a computer whose app is the host. Tried on Linux; macOS and Windows are unverified.
