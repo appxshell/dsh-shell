@@ -97,12 +97,12 @@ Bots and spaces rather than entities of their own.
 2. **Working**: a Bot works in a subsession, or the lead and its members do; the tasks page shows progress.
 3. **Needs you**: while a decision is open the task waits here, and returns to working once you answer.
 4. **Ended**, one of four: completed (the result goes back to whoever handed it out and is reported in the space),
-   failed (with the reason and next step), canceled (you told the SuperAgent or lead Bot to stop), rejected (the Bot
+   failed (with the reason and next step), canceled (you stopped it, or told the SuperAgent or lead Bot to), rejected (the Bot
    judged it outside its field and handed it back).
 5. Long-running work (tidy my notes every week) uses an upstream goal and adds a paused state between runs.
 
 You never change a task's state directly: you tell the SuperAgent or the lead Bot, and they stop, change or reassign
-it.
+it. Stopping also has a button (2027-01-02), because a lead that is busy wouldn't hear you in time; the lead is told.
 
 ## A decision from raised to handled
 
@@ -228,7 +228,7 @@ A2A's states, in plain words in the app:
 | auth-required      | Needs you   | Needs you to sign in to or authorise an account                      |
 | completed          | Done        | Result and deliverables handed over                                  |
 | failed             | Failed      | With the reason and next step                                        |
-| canceled           | Canceled    | You told the SuperAgent or lead Bot to stop                          |
+| canceled           | Canceled    | You stopped it, or told the SuperAgent or lead Bot to                |
 | rejected           | Handed back | The Bot judged it outside its field and returned it                  |
 
 An ended task takes no new messages; a follow-up opens a new task that references the old one, which is how a
