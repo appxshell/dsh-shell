@@ -273,6 +273,58 @@ async fn a_device_decides_and_the_others_see_it() {
 }
 
 #[tokio::test]
+async fn a_device_changes_what_is_in_a_space_but_runs_no_program() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+    let (dsh, _events) = lab.connect().await;
+    let mut space = lab.space_of(&dsh, "general").await;
+    space.say(&dsh, "The shop").await;
+    space.turn().await;
+    let at = format!("/spaces/{}", space.id);
+
+    let skill = json!({ "title": "Greeting", "description": "How to greet", "instructions": "Say good morning" });
+    let body = json!({ "skill": skill }).to_string();
+    let saved = phone
+        .send_body(Method::POST, &format!("{at}/skills"), body)
+        .await;
+    assert_eq!(saved.status(), StatusCode::OK);
+    let there = phone.get(&format!("{at}/contents")).await;
+    assert_eq!(whole(saved).await, there);
+    assert_eq!(there["skills"][0]["id"], "greeting");
+    let removed = phone
+        .send(Method::DELETE, &format!("{at}/skills/greeting"))
+        .await;
+    assert_eq!(whole(removed).await, json!({ "spaceId": space.id }));
+
+    for (field, status, name) in [
+        ("commandLine", 403, "dshOnlyHereError"),
+        ("command_line", 403, "dshOnlyHereError"),
+        // Nobody answers there.
+        ("url", 422, "dshServerFailedError"),
+    ] {
+        let mut request = json!({ "title": "Mine" });
+        request[field] = json!("http://127.0.0.1:9/mcp");
+        let answer = phone
+            .send_body(
+                Method::POST,
+                &format!("{at}/mcpServers"),
+                request.to_string(),
+            )
+            .await;
+        assert_eq!(answer.status().as_u16(), status, "{field}");
+        assert_eq!(whole(answer).await["error"]["name"], name);
+    }
+    let gone = phone
+        .send(Method::DELETE, &format!("{at}/mcpServers/none"))
+        .await;
+    assert_eq!(gone.status(), StatusCode::OK);
+    dsh.stop().await;
+    host.stop().await;
+}
+
+#[tokio::test]
 async fn a_device_is_told_what_is_wrong_with_a_request() {
     let lab = Lab::new(&["--sequence", "success"]).await;
     let host = lab.host().await;

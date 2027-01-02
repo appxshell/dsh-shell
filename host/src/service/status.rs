@@ -60,7 +60,10 @@ pub(super) async fn look(dsh: &Dsh) -> Status {
             };
         }
         Err(CallError::Dsh(error)) => return error.into(),
-        Err(CallError::UnknownMethod(_)) => unreachable!("Sync isn't called by a name"),
+        // Only calls are refused so, and `Sync` is none.
+        Err(CallError::UnknownMethod(_) | CallError::OnlyHere | CallError::Refused { .. }) => {
+            unreachable!("Sync isn't called by a name")
+        }
         Ok(()) => {}
     }
     match can_think(dsh).await {

@@ -115,6 +115,81 @@ message Deliverable {
   string message_id = 5;
 }
 
+// What the person has put into a Space for the agents that work there, and for no others.
+message SpaceContents {
+  string space_id = 1;
+  repeated McpServer mcp_servers = 2;
+  repeated Skill skills = 3;
+}
+
+// Tools that someone else made, over the Model Context Protocol. What it signs in with is never in here.
+message McpServer {
+  // What its Space knows it by.
+  string id = 1;
+  // What the person calls it.
+  string title = 2;
+  oneof at {
+    // A program that dsh runs on the host's computer, with its arguments. One that may be a secret is a row of dots.
+    string command_line = 3;
+    // An address, without what comes after its path.
+    string url = 4;
+  }
+  // The names of the secrets that it is given.
+  repeated string secret_names = 5;
+  // What it could do when it was added, as it names it.
+  repeated string tools = 6;
+  // The person has said that its tools only look things up. Otherwise they are asked before each use.
+  bool only_reads = 7;
+}
+
+// Written know-how that the agents of a Space follow when it applies.
+message Skill {
+  // What its Space knows it by.
+  string id = 1;
+  // What the person calls it.
+  string title = 2;
+  // What it is for, which agents go by to take it up.
+  string description = 3;
+  // What to do then, as Markdown.
+  string instructions = 4;
+}
+
+message GetSpaceContentsRequest {
+  string space_id = 1;
+}
+
+message AddMcpServerRequest {
+  string space_id = 1;
+  string title = 2;
+  oneof at {
+    // The program and its arguments, as in a terminal, but without variables or anything else that a shell does.
+    string command_line = 3;
+    // https, or http on the host's own computer.
+    string url = 4;
+  }
+  // Variables in the program's environment, or headers of each request. They go to dsh's store for credentials, and no
+  // answer has them.
+  map<string, string> secrets = 5;
+  // Its tools change nothing anywhere, so agents may use them without asking the person each time.
+  bool only_reads = 6;
+}
+
+message RemoveMcpServerRequest {
+  string space_id = 1;
+  string server_id = 2;
+}
+
+message SaveSkillRequest {
+  string space_id = 1;
+  // A new one without an id, or what the one with it is from now on.
+  Skill skill = 2;
+}
+
+message RemoveSkillRequest {
+  string space_id = 1;
+  string skill_id = 2;
+}
+
 message ListSpacesRequest {}
 
 message ListSpacesResponse {
@@ -205,5 +280,7 @@ message SyncFrame {
     // A Space that is new or has changed, whole.
     Space space = 3;
     Activity activity = 4;
+    // What is in a Space now, whole, when the person has changed it.
+    SpaceContents contents = 10;
   }
 }

@@ -16,6 +16,8 @@ import {
   TaskSchema,
 } from "@appxshell/dsh-protocol/a2a";
 import {
+  AddMcpServerRequestSchema,
+  GetSpaceContentsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
   ListSpacesRequestSchema,
@@ -24,9 +26,14 @@ import {
   ListSpaceTimelineResponseSchema,
   OpenFileRequestSchema,
   OpenFileResponseSchema,
+  RemoveMcpServerRequestSchema,
+  RemoveSkillRequestSchema,
   RenderPreviewRequestSchema,
   RenderPreviewResponseSchema,
+  SaveSkillRequestSchema,
   type Space,
+  type SpaceContents,
+  SpaceContentsSchema,
   type SyncFrame,
   SyncFrameSchema,
 } from "@appxshell/dsh-protocol/dsh";
@@ -35,12 +42,15 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 
+import { equip, inject as EQUIPS } from "../contents/equip.ts";
+import { Contents, inject as HOLDS } from "../contents/index.ts";
 import { Decisions, inject as DECIDES } from "../decisions/index.ts";
 import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
 import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
 import { SERVICE as DELIVERY } from "../delivery/tool.ts";
 import { Records } from "../records/index.ts";
+import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
 import { inject as SPEAKS, Timeline } from "../timeline/index.ts";
 import { list, shorten } from "./list-tasks.ts";
@@ -57,6 +67,7 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
     dshNoFileError: object;
     dshNoPreviewError: object;
     dshNotWaitingError: object;
+    dshServerFailedError: object;
   }
 }
 
@@ -64,31 +75,46 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 const SERVICE = "dshShell";
 
 export const name = "dsh-shell:protocol";
-export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...DELIVERS, ...READS, "storageDomain"])];
+export const inject = [
+  ...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...DELIVERS, ...HOLDS, ...EQUIPS, ...READS, "storageDomain"]),
+];
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const storage: DomainFacility = ctx.storageDomain;
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
+  const contents = await Contents.open(ctx);
+  contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
+  const bringTo = equip(ctx, contents);
   const decisions = new Decisions(ctx, follow(ctx, records));
   const files = new Files(ctx, () => records.tasks());
   ctx.provide(DELIVERY, new Delivery(ctx, records));
-  await ctx.use(Protocol, { records, decisions, timeline: new Timeline(ctx, records), files });
-  return () => records.close();
+  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline: new Timeline(ctx, records), files });
+  return async () => {
+    await Promise.all([records.close(), contents.close()]);
+  };
 }
 
 const METHODS = [
+  "AddMcpServer",
+  "GetSpaceContents",
   "GetTask",
   "ListDeliverables",
   "ListSpaces",
   "ListSpaceTimeline",
   "ListTasks",
   "OpenFile",
+  "RemoveMcpServer",
+  "RemoveSkill",
   "RenderPreview",
+  "SaveSkill",
   "SendMessage",
 ] as const;
 
 interface Parts {
   records: Records;
+  contents: Contents;
+  /** Brings a change in a Space to the agents at work there. */
+  bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
   timeline: Timeline;
   files: Files;
@@ -97,13 +123,17 @@ interface Parts {
 class Protocol extends TypertRemoteService {
   // dsh calls methods on a stand-in for this object, which has no way to a `#private` field.
   private readonly records: Records;
+  private readonly contents: Contents;
+  private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
   private readonly timeline: Timeline;
   private readonly files: Files;
 
-  constructor(ctx: Context, { records, decisions, timeline, files }: Parts) {
+  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, files }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
+    this.contents = contents;
+    this.bringTo = bringTo;
     this.decisions = decisions;
     this.timeline = timeline;
     this.files = files;
@@ -152,6 +182,39 @@ class Protocol extends TypertRemoteService {
     const nextPageToken = earlier === undefined ? "" : String(earlier);
     const response = create(ListSpaceTimelineResponseSchema, { messages, nextPageToken });
     return toJson(ListSpaceTimelineResponseSchema, response);
+  }
+
+  GetSpaceContents(request: JsonValue): JsonValue {
+    const { id } = this.matter(parse(GetSpaceContentsRequestSchema, request).spaceId);
+    return toJson(SpaceContentsSchema, this.contents.of(id).contents);
+  }
+
+  AddMcpServer(request: JsonValue): Promise<JsonValue> {
+    const asked = parse(AddMcpServerRequestSchema, request);
+    return this.changed(asked.spaceId, () => this.contents.addServer(asked));
+  }
+
+  RemoveMcpServer(request: JsonValue): Promise<JsonValue> {
+    const { spaceId, serverId } = parse(RemoveMcpServerRequestSchema, request);
+    return this.changed(spaceId, () => this.contents.removeServer(spaceId, serverId));
+  }
+
+  SaveSkill(request: JsonValue): Promise<JsonValue> {
+    const { spaceId, skill } = parse(SaveSkillRequestSchema, request);
+    if (skill === undefined) throw new RemoteError("InvalidParamsError", "There is no skill in it", {});
+    return this.changed(spaceId, () => this.contents.saveSkill(spaceId, skill));
+  }
+
+  RemoveSkill(request: JsonValue): Promise<JsonValue> {
+    const { spaceId, skillId } = parse(RemoveSkillRequestSchema, request);
+    return this.changed(spaceId, () => this.contents.removeSkill(spaceId, skillId));
+  }
+
+  private async changed(spaceId: string, change: () => Promise<SpaceContents>): Promise<JsonValue> {
+    this.matter(spaceId);
+    const now = await change();
+    await this.bringTo(spaceId);
+    return toJson(SpaceContentsSchema, now);
   }
 
   async SendMessage(request: JsonValue): Promise<JsonValue> {
@@ -206,6 +269,18 @@ class Protocol extends TypertRemoteService {
     if (space === undefined) throw new RemoteError("InvalidParamsError", `There is no space "${id}"`, {});
     return space;
   }
+
+  /** A space of one matter, which alone can have contents. */
+  private matter(id: string): Space {
+    if (id === DEFAULT_SPACE) {
+      throw new RemoteError("UnsupportedOperationError", "The default Space has no MCP servers or skills", {});
+    }
+    return this.space(id);
+  }
+}
+
+function contentsFrame(value: SpaceContents): SyncFrame {
+  return create(SyncFrameSchema, { payload: { case: "contents", value } });
 }
 
 /**

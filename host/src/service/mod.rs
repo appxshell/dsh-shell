@@ -29,18 +29,23 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 8] = [
+const METHODS: [&str; 13] = [
+    "AddMcpServer",
+    "GetSpaceContents",
     "GetTask",
     "ListDeliverables",
     "ListSpaceTimeline",
     "ListSpaces",
     "ListTasks",
     "OpenFile",
+    "RemoveMcpServer",
+    "RemoveSkill",
     "RenderPreview",
+    "SaveSkill",
     "SendMessage",
 ];
 /// The plugin's own refusals, by A2A's names for them or ours. Any other is one of dsh's, which apps don't know.
-const REFUSALS: [&str; 7] = [
+const REFUSALS: [&str; 8] = [
     "ContentTypeNotSupportedError",
     "InvalidParamsError",
     "TaskNotFoundError",
@@ -48,6 +53,7 @@ const REFUSALS: [&str; 7] = [
     "dshNoFileError",
     "dshNoPreviewError",
     "dshNotWaitingError",
+    "dshServerFailedError",
 ];
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
@@ -66,6 +72,11 @@ pub enum CallError {
         .0.dsh, .0.a2a
     )]
     OtherVersion(Versions),
+    #[error("which programs run on the host's computer is settled there alone")]
+    OnlyHere,
+    /// The plugin's, in its own words.
+    #[error("{message}")]
+    Refused { name: &'static str, message: String },
     #[error(transparent)]
     Dsh(DshError),
 }
@@ -77,11 +88,9 @@ impl CallError {
             Self::UnknownMethod(_) => "MethodNotFoundError",
             Self::NoPlugin => "dshNoPluginError",
             Self::OtherVersion(_) => "dshOtherVersionError",
-            Self::Dsh(DshError::Refused { code, .. }) => REFUSALS
-                .into_iter()
-                .find(|name| name == code)
-                .unwrap_or("InternalError"),
-            Self::Dsh(DshError::Protocol(_)) => "InternalError",
+            Self::OnlyHere => "dshOnlyHereError",
+            Self::Refused { name, .. } => name,
+            Self::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => "InternalError",
             Self::Dsh(_) => "dshOfflineError",
         }
     }
@@ -89,11 +98,15 @@ impl CallError {
 
 impl From<DshError> for CallError {
     fn from(error: DshError) -> Self {
-        match error {
-            DshError::Refused { code, .. } if code == "gateway/invocation-unavailable" => {
-                Self::NoPlugin
-            }
-            error => Self::Dsh(error),
+        let DshError::Refused { code, message } = error else {
+            return Self::Dsh(error);
+        };
+        if code == "gateway/invocation-unavailable" {
+            return Self::NoPlugin;
+        }
+        match REFUSALS.into_iter().find(|name| *name == code) {
+            Some(name) => Self::Refused { name, message },
+            None => Self::Dsh(DshError::Refused { code, message }),
         }
     }
 }

@@ -443,17 +443,11 @@ async fn nothing_but_the_protocol_goes_through() {
     let refused = service::call(&dsh, "GetTask", json!({ "id": "none" }))
         .await
         .unwrap_err();
-    assert!(
-        refused.to_string().contains("TaskNotFoundError"),
-        "{refused}"
-    );
+    assert_eq!(refused.name(), "TaskNotFoundError");
     let refused = service::call(&dsh, "ListTasks", json!({ "pageSize": "many" }))
         .await
         .unwrap_err();
-    assert!(
-        refused.to_string().contains("InvalidParamsError"),
-        "{refused}"
-    );
+    assert_eq!(refused.name(), "InvalidParamsError");
     dsh.stop().await;
 
     let lab = lab.without_plugin();
