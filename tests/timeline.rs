@@ -79,7 +79,7 @@ impl Heard {
                     self.messages.push(message);
                 }
             }
-            Payload::Versions(_) | Payload::Space(_) => {}
+            Payload::Versions(_) | Payload::Space(_) | Payload::Contents(_) => {}
         }
     }
 

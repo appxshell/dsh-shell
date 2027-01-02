@@ -87,6 +87,12 @@ Decided.
   so the card in dsh's own interface may stay until the tool call is over. (From source; not seen in a browser.)
 - Presets of ours use `complete` for the instructions, which drops every other section of the system prompt: the notes of
   MCP servers, on Team and on schedules too. Only context marked required still reaches the agent.
+- An MCP server's tools run without an approval, in every permission preset, and dsh drops what the server says of them
+  (`readOnlyHint` and the like). `tools/pre-execute` can turn a call into an approval; one that a subagent asks for is
+  always rejected. (From source, and `tests/contents.rs`.)
+- `ctx.loader.import` loads another plugin of dsh's as its presets do, and `unwrapExports` gives what `ctx.use` takes. Awaiting
+  the fiber that `ctx.use` returns gives the plugin's service, or throws what stopped it.
+- `mcpClientHost.probe` tries a server without giving it to anyone. It leaves secrets out of what it says went wrong.
 - `subagent/start` and `subagent/end` don't say what the work is called, nor what went wrong in it. The name is the child
   session's `subagent` projection, the error is in the last `turn/end` of its log.
 - That a member has ended is put to its lead before `subagent/end` is told, so a lead never looks idle in between.
@@ -167,7 +173,7 @@ repository; each of these gets its test with the code that uses it.
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | One preset that leads in a root session and works in a subagent (leading) | Right instructions and tools in both, from the first turn; also when the preset is picked in an empty session                                                                 |
 | Upstream's `subagent` from a root session (the SuperAgent hands out work) | `subagent/start` and `subagent/end` carry the run, the parent, how it ended and the result; the one who asked is told; a later message starts the same Bot again as a new run |
-| An MCP server and a skill folder on one space's agents                    | The lead and its member had them, an agent in another space didn't                                                                                                            |
+| An MCP server and a skill folder on one space's agents                    | The lead and its member had them, an agent in another space didn't. Now in `tests/contents.rs`                                                                                |
 | Memory as required context                                                | Reaches the model beside `complete` instructions, and is sent again after it has changed                                                                                      |
 | Speaking from the plugin                                                  | `sessionController.prompt`; the same request id twice is one message, also after dsh has started again                                                                        |
 | Posting into another space                                                | Into a session that was loaded and into one that wasn't, with a source of our own                                                                                             |

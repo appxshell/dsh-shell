@@ -1,7 +1,7 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
-answers what waits for the person and opens what was handed to them; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+answers what waits for the person, opens what was handed to them, and gives a space MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
@@ -11,7 +11,7 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
@@ -36,24 +36,32 @@ Search terms: A2A, chat, send a message, history, typing, streaming, tasks, need
 | `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                                            |
 | `OpenFile`          | `OpenFileRequest`          | `OpenFileResponse`                 | The [file of a deliverable](#opening-a-deliverable) from `offset` on, 1 MiB at most, and the `size` of the whole                                                                                                 |
 | `RenderPreview`     | `RenderPreviewRequest`     | `RenderPreviewResponse`            | One page of a document or sheet as a PNG, from 1, and how many there are                                                                                                                                         |
+| `GetSpaceContents`  | `GetSpaceContentsRequest`  | `SpaceContents`                    | The MCP servers and skills [of a space](#what-is-in-a-space)                                                                                                                                                     |
+| `AddMcpServer`      | `AddMcpServerRequest`      | `SpaceContents`                    | Adds an MCP server, by a program or an address, once it has answered                                                                                                                                             |
+| `RemoveMcpServer`   | `RemoveMcpServerRequest`   | `SpaceContents`                    | Takes it away, with its secrets                                                                                                                                                                                  |
+| `SaveSkill`         | `SaveSkillRequest`         | `SpaceContents`                    | Adds a skill, or changes the one with its `id`                                                                                                                                                                   |
+| `RemoveSkill`       | `RemoveSkillRequest`       | `SpaceContents`                    | Takes it away                                                                                                                                                                                                    |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                              |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
 
 ### Messages
 
-| Name            | Where                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Space`         | `ListSpaces`, `Sync`                                                                                                                | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads                                                                                                                                                        |
-| `TaskDetails`   | `Task.metadata["dsh.task"]`                                                                                                         | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                   |
-| `Decision`      | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits, and of the timeline once it is settled | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
-| `Answer`        | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits, and of the timeline once it is settled               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                              |
-| `Deliverable`   | `Artifact.metadata["dsh.deliverable"]`                                                                                              | `spaceId`, `taskId`, `version` from 1, `deliveredAt`, and `messageId`, the message of its space's timeline that it came with. Every version has the same `artifactId`                                                                                                                                                             |
-| `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                               |
-| `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                         |
-| `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                                                                                                                                                                          |
-| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`) and `activity`                                                                                                                                                                                                        |
-| `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                        |
+| Name            | Where                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Space`         | `ListSpaces`, `Sync`                                                                                                                | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads                                                                                                                                                                                                             |
+| `TaskDetails`   | `Task.metadata["dsh.task"]`                                                                                                         | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                                                                        |
+| `Decision`      | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits, and of the timeline once it is settled | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed, or for a tool of an MCP server the server's `title`. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
+| `Answer`        | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits, and of the timeline once it is settled               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                                                                                   |
+| `Deliverable`   | `Artifact.metadata["dsh.deliverable"]`                                                                                              | `spaceId`, `taskId`, `version` from 1, `deliveredAt`, and `messageId`, the message of its space's timeline that it came with. Every version has the same `artifactId`                                                                                                                                                                                                                  |
+| `SpaceContents` | The methods for what is in a space, `Sync`                                                                                          | `spaceId`, `mcpServers` and `skills`, in the order they were added                                                                                                                                                                                                                                                                                                                     |
+| `McpServer`     | `SpaceContents`                                                                                                                     | `id`, `title`, `commandLine` or `url`, `secretNames`, `tools` by the server's names for them, and `onlyReads`                                                                                                                                                                                                                                                                          |
+| `Skill`         | `SpaceContents`                                                                                                                     | `id`, `title`, `description` and `instructions`                                                                                                                                                                                                                                                                                                                                        |
+| `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                                                                                    |
+| `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                                                                              |
+| `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                                                                                                                                                                                                                               |
+| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`) and `activity`                                                                                                                                                                                                                       |
+| `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                                                                             |
 
 A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` and a `filename`.
 
@@ -75,42 +83,51 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 | `InvalidParamsError`           | The request isn't the message that the method takes, or names a space that isn't there                                     | 400       |
 | `TaskNotFoundError`            | `GetTask` or `SendMessage` for a task that isn't there                                                                     | 404       |
 | `ContentTypeNotSupportedError` | `SendMessage` to a space with a part that isn't text                                                                       | 400       |
-| `UnsupportedOperationError`    | `SendMessage` with a `taskId` and a part that is no `Answer`                                                               | 400       |
+| `UnsupportedOperationError`    | `SendMessage` with a `taskId` and a part that is no `Answer`; any method for the contents of the default Space             | 400       |
 | `dshNotWaitingError`           | `SendMessage` with an answer to what doesn't wait for one any more: it was answered already, maybe elsewhere, or withdrawn | 409       |
 | `dshNoFileError`               | `OpenFile` or `RenderPreview` with an address that nothing was handed over under, or whose copy is gone                    | 404       |
+| `dshServerFailedError`         | `AddMcpServer` with a server that doesn't start, answer or list its tools. The message says why, for the person too        | 422       |
 | `dshNoPreviewError`            | `RenderPreview` of a file that has no such page, or that dsh can't draw                                                    | 422       |
 
 Over link, the host adds its own:
 
-| Name                   | When                                                             | Over link |
-| ---------------------- | ---------------------------------------------------------------- | --------- |
-| `MethodNotFoundError`  | The host has nothing at that path, or takes another method there | 404       |
-| `InternalError`        | dsh or the plugin failed at it                                   | 500       |
-| `dshOfflineError`      | The host is there, but dsh isn't                                 | 503       |
-| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                            | 503       |
-| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host   | 503       |
+| Name                   | When                                                                                                 | Over link |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | --------- |
+| `MethodNotFoundError`  | The host has nothing at that path, or takes another method there                                     | 404       |
+| `InternalError`        | dsh or the plugin failed at it                                                                       | 500       |
+| `dshOfflineError`      | The host is there, but dsh isn't                                                                     | 503       |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                                                                | 503       |
+| `dshOnlyHereError`     | `AddMcpServer` with a `commandLine` over link: only the host's own computer may name programs to run | 403       |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host                                       | 503       |
 
 ### Over link
 
 HTTP requests, which link carries to the host; the host opens no port for them. The paths are those that A2A gives
 its own methods in `a2a.proto`, and ours follow them:
 
-| Request                       | Method              |
-| ----------------------------- | ------------------- |
-| `GET /spaces`                 | `ListSpaces`        |
-| `GET /spaces/{id}/timeline`   | `ListSpaceTimeline` |
-| `POST /message:send`          | `SendMessage`       |
-| `GET /tasks`                  | `ListTasks`         |
-| `GET /tasks/{id}`             | `GetTask`           |
-| `GET /deliverables?spaceId=…` | `ListDeliverables`  |
-| `GET /files?url=…&offset=…`   | `OpenFile`          |
-| `GET /previews?url=…&page=…`  | `RenderPreview`     |
-| `GET /sync`                   | `Sync`              |
+| Request                                     | Method              |
+| ------------------------------------------- | ------------------- |
+| `GET /spaces`                               | `ListSpaces`        |
+| `GET /spaces/{id}/timeline`                 | `ListSpaceTimeline` |
+| `POST /message:send`                        | `SendMessage`       |
+| `GET /spaces/{id}/contents`                 | `GetSpaceContents`  |
+| `POST /spaces/{id}/mcpServers`              | `AddMcpServer`      |
+| `DELETE /spaces/{id}/mcpServers/{serverId}` | `RemoveMcpServer`   |
+| `POST /spaces/{id}/skills`                  | `SaveSkill`         |
+| `DELETE /spaces/{id}/skills/{skillId}`      | `RemoveSkill`       |
+| `GET /tasks`                                | `ListTasks`         |
+| `GET /tasks/{id}`                           | `GetTask`           |
+| `GET /deliverables?spaceId=…`               | `ListDeliverables`  |
+| `GET /files?url=…&offset=…`                 | `OpenFile`          |
+| `GET /previews?url=…&page=…`                | `RenderPreview`     |
+| `GET /sync`                                 | `Sync`              |
 
 - **The request's other fields** are the query, by their names in proto JSON:
-  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`. Of a `POST` the whole request is the body, as JSON.
+  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`. Of a `POST` the whole request is the body, as JSON; the
+  space in the path is the one that counts.
 - **The answer** is the method's, as JSON, with status 200. An error has the status above and the body
-  `{"error": {"name": …, "message": …}}`. Go by the name; the message is for a log, not for the person.
+  `{"error": {"name": …, "message": …}}`. Go by the name; the message is for a log, and
+  only that of `dshServerFailedError` for the person.
 - **`Sync`** answers with a line for each `SyncFrame` (`application/x-ndjson`), the first with the versions, for as long as
   the device reads. The answer ends when the host loses the plugin. The device then asks for `/sync` again, which says
   why while it can't be had, and reads the lists again.
@@ -231,6 +248,39 @@ What `Sync` then tells, a line each:
 {"activity":{"spaceId":"default","idle":{}}}
 ```
 
+Giving a space tools at an address, over link:
+
+```http
+POST /spaces/space-1/mcpServers
+
+{
+  "title": "Maps",
+  "url": "https://maps.example/mcp",
+  "secrets": { "Authorization": "Bearer …" },
+  "onlyReads": true
+}
+```
+
+What everyone who follows then hears, the answer being the same without the frame around it:
+
+```json
+{
+  "contents": {
+    "spaceId": "space-1",
+    "mcpServers": [
+      {
+        "id": "maps",
+        "title": "Maps",
+        "url": "https://maps.example/mcp",
+        "secretNames": ["Authorization"],
+        "tools": ["search", "route"],
+        "onlyReads": true
+      }
+    ]
+  }
+}
+```
+
 More messages, which the tests of both languages read, are in `protocol/fixtures/`.
 
 ## Speaking in a space
@@ -277,6 +327,26 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   questions with their answers reach it as a message of the person's, in the space's timeline like any other. An
   approval holds its action for as long as it takes, and is withdrawn when dsh stops.
 
+## What is in a space
+
+- **The person puts it there, for the agents that work in this space**: its lead and its members, and nobody in another. The
+  default Space has none, and refuses.
+- **It reaches agents at work too.** A change is answered once those that are open have it, or after 10 seconds. What is
+  removed is gone from them as well.
+- **An MCP server is tried before it is kept.** `AddMcpServer` starts the program, or asks at the address, for 90 seconds at
+  most, since the first start often downloads it. One that fails leaves nothing behind. `tools` are those that it had then.
+- **Its secrets go in and never come out.** `secrets` are variables for a program and headers for an address. They are kept in
+  dsh's own store of credentials and deleted with the server or the space. Answers have their names alone. So it is with an argument
+  that looks like a secret, shown as `•••`, and with what follows the path of an address, which isn't shown.
+- **A program is named on the host's own computer only**, since it can do whatever the person can. Over link, a request with a
+  `commandLine` is refused by the host. `commandLine` is split at its spaces, quotation marks aside; no shell reads it, so
+  variables and `|` mean nothing. An address has to be `https`, or on the host's own computer.
+- **The person is asked before each use** of its tools, as an approval of the lead's. A member can't ask, so it leaves that
+  use to its lead. With `onlyReads`, which the person says of the server, nobody is asked.
+- **A skill** has a `title`, a `description` that agents go by to take it up, and `instructions`, which they read then.
+  `SaveSkill` without an `id` adds one, and with an `id` replaces that one.
+- A space has 20 of each at most.
+
 ## Opening a deliverable
 
 - **The address** is the `url` of its part, `dsh-file:<artifactId>/<version>`, for any version. It is looked up among what was
@@ -309,6 +379,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   dsh's interface can answer too; a question that isn't waited for any more is answered with upstream's `userQuestions`.
 - What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
   in the log.
+- What is in a space is in `plugin/src/contents/`: kept in dsh's storage, by upstream's configuration for its MCP client, and
+  given to each agent as upstream's own plugins for MCP servers and skills.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
 - `OpenFile` and `RenderPreview` are in `plugin/src/deliverables/files.ts`. Previews come from upstream's `officeKit`; where
   dsh runs without it, there are none.

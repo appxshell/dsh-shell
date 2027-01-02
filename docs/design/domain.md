@@ -195,7 +195,8 @@ can only narrow its reach (which repository, which folder, read only).
 - **Memory**: instances keep no long-term memory. Role experience goes back to the Bot's memory; the matter's progress
   and decisions go to the space notes.
 - **Upstream**: each instance is a subagent started from the preset; its permissions are fixed at start and can't
-  grow, so a space's MCP servers are given when the member starts, and folders follow the space. Narrowing by
+  grow, and folders follow the space. A space's MCP servers and skills reach those at work too
+  ([how](plugin.md#what-a-space-adds)). Narrowing by
   repository or account has no upstream support yet (see [upstream.md](upstream.md)).
 
 ## Aligned with A2A: three Agent Cards

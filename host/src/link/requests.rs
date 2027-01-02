@@ -9,7 +9,7 @@ use axum::{
     extract::{Path, Query, State},
     http::{StatusCode, Uri, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use futures_util::{StreamExt, stream};
 use serde_json::{Map, Value, json};
@@ -25,6 +25,14 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
     Router::new()
         .route("/spaces", get(list_spaces))
         .route("/spaces/{id}/timeline", get(list_space_timeline))
+        .route("/spaces/{id}/contents", get(get_space_contents))
+        .route("/spaces/{id}/mcpServers", post(add_mcp_server))
+        .route(
+            "/spaces/{id}/mcpServers/{server}",
+            delete(remove_mcp_server),
+        )
+        .route("/spaces/{id}/skills", post(save_skill))
+        .route("/spaces/{id}/skills/{skill}", delete(remove_skill))
         .route("/message:send", post(send_message))
         .route("/tasks", get(list_tasks))
         .route("/tasks/{id}", get(get_task))
@@ -50,10 +58,52 @@ async fn list_space_timeline(
     call(&service, "ListSpaceTimeline", fields.into()).await
 }
 
+async fn get_space_contents(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Answer {
+    call(&service, "GetSpaceContents", json!({ "spaceId": id })).await
+}
+
+async fn add_mcp_server(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    body: String,
+) -> Answer {
+    let request = in_space(&body, id);
+    // A device that got into the wrong hands could otherwise run anything here.
+    if ["commandLine", "command_line"]
+        .iter()
+        .any(|field| request.get(field).is_some())
+    {
+        return Err(CallError::OnlyHere.into());
+    }
+    call(&service, "AddMcpServer", request).await
+}
+
+async fn remove_mcp_server(
+    State(service): State<Arc<Service>>,
+    Path((id, server)): Path<(String, String)>,
+) -> Answer {
+    let request = json!({ "spaceId": id, "serverId": server });
+    call(&service, "RemoveMcpServer", request).await
+}
+
+async fn save_skill(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    body: String,
+) -> Answer {
+    call(&service, "SaveSkill", in_space(&body, id)).await
+}
+
+async fn remove_skill(
+    State(service): State<Arc<Service>>,
+    Path((id, skill)): Path<(String, String)>,
+) -> Answer {
+    let request = json!({ "spaceId": id, "skillId": skill });
+    call(&service, "RemoveSkill", request).await
+}
+
 async fn send_message(State(service): State<Arc<Service>>, body: String) -> Answer {
-    // What isn't JSON is no message either, and the plugin says so.
-    let request = serde_json::from_str(&body).unwrap_or(Value::Null);
-    call(&service, "SendMessage", request).await
+    call(&service, "SendMessage", in_body(&body)).await
 }
 
 async fn list_tasks(State(service): State<Arc<Service>>, Query(mut fields): Fields) -> Answer {
@@ -85,6 +135,20 @@ async fn open_file(State(service): State<Arc<Service>>, Query(fields): Fields) -
 
 async fn render_preview(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
     call(&service, "RenderPreview", fields.into()).await
+}
+
+/// What isn't JSON is no request either, and the plugin says so.
+fn in_body(body: &str) -> Value {
+    serde_json::from_str(body).unwrap_or(Value::Null)
+}
+
+/// The same for a Space that the path names.
+fn in_space(body: &str, id: String) -> Value {
+    let mut request = in_body(body);
+    if let Some(fields) = request.as_object_mut() {
+        fields.insert("spaceId".into(), id.into());
+    }
+    request
 }
 
 async fn call(service: &Service, method: &str, request: Value) -> Answer {
@@ -128,7 +192,8 @@ impl IntoResponse for Refusal {
             "ContentTypeNotSupportedError" | "InvalidParamsError" | "UnsupportedOperationError" => {
                 StatusCode::BAD_REQUEST
             }
-            "dshNoPreviewError" => StatusCode::UNPROCESSABLE_ENTITY,
+            "dshOnlyHereError" => StatusCode::FORBIDDEN,
+            "dshNoPreviewError" | "dshServerFailedError" => StatusCode::UNPROCESSABLE_ENTITY,
             "dshNotWaitingError" => StatusCode::CONFLICT,
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,

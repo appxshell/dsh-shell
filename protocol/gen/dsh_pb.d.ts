@@ -411,6 +411,282 @@ export declare type Deliverable = Message<"xshell.dsh.v1.Deliverable"> & {
 export declare const DeliverableSchema: GenMessage<Deliverable>;
 
 /**
+ * What the person has put into a Space for the agents that work there, and for no others.
+ *
+ * @generated from message xshell.dsh.v1.SpaceContents
+ */
+export declare type SpaceContents = Message<"xshell.dsh.v1.SpaceContents"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: repeated xshell.dsh.v1.McpServer mcp_servers = 2;
+   */
+  mcpServers: McpServer[];
+
+  /**
+   * @generated from field: repeated xshell.dsh.v1.Skill skills = 3;
+   */
+  skills: Skill[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.SpaceContents.
+ * Use `create(SpaceContentsSchema)` to create a new message.
+ */
+export declare const SpaceContentsSchema: GenMessage<SpaceContents>;
+
+/**
+ * Tools that someone else made, over the Model Context Protocol. What it signs in with is never in here.
+ *
+ * @generated from message xshell.dsh.v1.McpServer
+ */
+export declare type McpServer = Message<"xshell.dsh.v1.McpServer"> & {
+  /**
+   * What its Space knows it by.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * What the person calls it.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from oneof xshell.dsh.v1.McpServer.at
+   */
+  at: {
+    /**
+     * A program that dsh runs on the host's computer, with its arguments. One that may be a secret is a row of dots.
+     *
+     * @generated from field: string command_line = 3;
+     */
+    value: string;
+    case: "commandLine";
+  } | {
+    /**
+     * An address, without what comes after its path.
+     *
+     * @generated from field: string url = 4;
+     */
+    value: string;
+    case: "url";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * The names of the secrets that it is given.
+   *
+   * @generated from field: repeated string secret_names = 5;
+   */
+  secretNames: string[];
+
+  /**
+   * What it could do when it was added, as it names it.
+   *
+   * @generated from field: repeated string tools = 6;
+   */
+  tools: string[];
+
+  /**
+   * The person has said that its tools only look things up. Otherwise they are asked before each use.
+   *
+   * @generated from field: bool only_reads = 7;
+   */
+  onlyReads: boolean;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.McpServer.
+ * Use `create(McpServerSchema)` to create a new message.
+ */
+export declare const McpServerSchema: GenMessage<McpServer>;
+
+/**
+ * Written know-how that the agents of a Space follow when it applies.
+ *
+ * @generated from message xshell.dsh.v1.Skill
+ */
+export declare type Skill = Message<"xshell.dsh.v1.Skill"> & {
+  /**
+   * What its Space knows it by.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * What the person calls it.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * What it is for, which agents go by to take it up.
+   *
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * What to do then, as Markdown.
+   *
+   * @generated from field: string instructions = 4;
+   */
+  instructions: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Skill.
+ * Use `create(SkillSchema)` to create a new message.
+ */
+export declare const SkillSchema: GenMessage<Skill>;
+
+/**
+ * @generated from message xshell.dsh.v1.GetSpaceContentsRequest
+ */
+export declare type GetSpaceContentsRequest = Message<"xshell.dsh.v1.GetSpaceContentsRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.GetSpaceContentsRequest.
+ * Use `create(GetSpaceContentsRequestSchema)` to create a new message.
+ */
+export declare const GetSpaceContentsRequestSchema: GenMessage<GetSpaceContentsRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.AddMcpServerRequest
+ */
+export declare type AddMcpServerRequest = Message<"xshell.dsh.v1.AddMcpServerRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from oneof xshell.dsh.v1.AddMcpServerRequest.at
+   */
+  at: {
+    /**
+     * The program and its arguments, as in a terminal, but without variables or anything else that a shell does.
+     *
+     * @generated from field: string command_line = 3;
+     */
+    value: string;
+    case: "commandLine";
+  } | {
+    /**
+     * https, or http on the host's own computer.
+     *
+     * @generated from field: string url = 4;
+     */
+    value: string;
+    case: "url";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * Variables in the program's environment, or headers of each request. They go to dsh's store for credentials, and no
+   * answer has them.
+   *
+   * @generated from field: map<string, string> secrets = 5;
+   */
+  secrets: { [key: string]: string };
+
+  /**
+   * Its tools change nothing anywhere, so agents may use them without asking the person each time.
+   *
+   * @generated from field: bool only_reads = 6;
+   */
+  onlyReads: boolean;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.AddMcpServerRequest.
+ * Use `create(AddMcpServerRequestSchema)` to create a new message.
+ */
+export declare const AddMcpServerRequestSchema: GenMessage<AddMcpServerRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.RemoveMcpServerRequest
+ */
+export declare type RemoveMcpServerRequest = Message<"xshell.dsh.v1.RemoveMcpServerRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string server_id = 2;
+   */
+  serverId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RemoveMcpServerRequest.
+ * Use `create(RemoveMcpServerRequestSchema)` to create a new message.
+ */
+export declare const RemoveMcpServerRequestSchema: GenMessage<RemoveMcpServerRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.SaveSkillRequest
+ */
+export declare type SaveSkillRequest = Message<"xshell.dsh.v1.SaveSkillRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * A new one without an id, or what the one with it is from now on.
+   *
+   * @generated from field: xshell.dsh.v1.Skill skill = 2;
+   */
+  skill?: Skill | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.SaveSkillRequest.
+ * Use `create(SaveSkillRequestSchema)` to create a new message.
+ */
+export declare const SaveSkillRequestSchema: GenMessage<SaveSkillRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.RemoveSkillRequest
+ */
+export declare type RemoveSkillRequest = Message<"xshell.dsh.v1.RemoveSkillRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from field: string skill_id = 2;
+   */
+  skillId: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.RemoveSkillRequest.
+ * Use `create(RemoveSkillRequestSchema)` to create a new message.
+ */
+export declare const RemoveSkillRequestSchema: GenMessage<RemoveSkillRequest>;
+
+/**
  * @generated from message xshell.dsh.v1.ListSpacesRequest
  */
 export declare type ListSpacesRequest = Message<"xshell.dsh.v1.ListSpacesRequest"> & {
@@ -747,6 +1023,14 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
      */
     value: Activity;
     case: "activity";
+  } | {
+    /**
+     * What is in a Space now, whole, when the person has changed it.
+     *
+     * @generated from field: xshell.dsh.v1.SpaceContents contents = 10;
+     */
+    value: SpaceContents;
+    case: "contents";
   } | { case: undefined; value?: undefined };
 };
 
