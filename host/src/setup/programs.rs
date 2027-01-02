@@ -1,4 +1,5 @@
 use std::{
+    env,
     ffi::{OsStr, OsString},
     io,
     path::{Path, PathBuf},
@@ -10,13 +11,12 @@ use semver::{Version, VersionReq};
 use tokio::{process::Command, time::timeout};
 
 use super::brought::{DSH, NODE};
-#[cfg(unix)]
 use super::search_path;
-use crate::HostConfig;
+use crate::{
+    HostConfig,
+    program::{self, NODE as NODE_PROGRAM, NPM, PNPM},
+};
 
-/// npm installs commands as `.cmd` files on Windows.
-const NPM: &str = if cfg!(windows) { "npm.cmd" } else { "npm" };
-const PNPM: &str = if cfg!(windows) { "pnpm.cmd" } else { "pnpm" };
 /// dsh adds plugins with pnpm and brings none. This is the one that our plugin was added with.
 const PNPM_TO_INSTALL: &str = "pnpm@10";
 /// Telling its version is the first and last thing a program does then.
@@ -52,14 +52,9 @@ pub(crate) enum Lacking {
 
 impl Programs {
     pub(crate) async fn find(config: &HostConfig) -> Self {
-        #[cfg_attr(
-            not(unix),
-            expect(unused_mut, reason = "a shell is asked on Unix only")
-        )]
         let mut path = config.path.clone();
-        #[cfg(unix)]
         if path.is_none() {
-            let wanted = [config.dsh.as_os_str(), "node".as_ref(), PNPM.as_ref()];
+            let wanted = [config.dsh.as_os_str(), NODE_PROGRAM.as_ref(), PNPM.as_ref()];
             path = search_path::beyond_ours(&wanted).await;
         }
         Self {
@@ -112,7 +107,10 @@ impl Programs {
     }
 
     async fn has_node(&self) -> bool {
-        let version = self.version("node".as_ref()).await.unwrap_or_default();
+        let version = self
+            .version(NODE_PROGRAM.as_ref())
+            .await
+            .unwrap_or_default();
         let version = Version::parse(version.trim_start_matches('v'));
         version.is_ok_and(|version| {
             NODE.split("||").any(|range| {
@@ -141,6 +139,8 @@ impl Programs {
         let asked = self
             .command(program)
             .args(arguments)
+            // In a project that uses another package manager, pnpm says nothing but that.
+            .current_dir(env::temp_dir())
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true)
@@ -153,7 +153,7 @@ impl Programs {
     }
 
     fn command(&self, program: &OsStr) -> Command {
-        let mut command = Command::new(program);
+        let mut command = program::command(program);
         if let Some(path) = &self.path {
             command.env("PATH", path);
         }
@@ -177,7 +177,8 @@ fn npm_install(dsh: bool, pnpm: bool, blocked: Option<Blocked>) -> String {
         Some(Blocked::Elsewhere) => ("", " --prefix ~/.local"),
         Some(Blocked::AsRoot) => ("sudo ", ""),
     };
-    let mut command = format!("{start}npm install --global{folder}");
+    // By the name `npm` PowerShell finds a script, and a Windows that nobody has set up for it runs none.
+    let mut command = format!("{start}{NPM} install --global{folder}");
     if dsh {
         command += &format!(" @deepseek-ai/dsh@{DSH}");
     }
@@ -211,19 +212,19 @@ mod tests {
         let dsh = format!("@deepseek-ai/dsh@{DSH}");
         assert_eq!(
             npm_install(true, true, None),
-            format!("npm install --global {dsh} pnpm@10")
+            format!("{NPM} install --global {dsh} pnpm@10")
         );
         assert_eq!(
             npm_install(true, false, Some(Blocked::Elsewhere)),
-            format!("npm install --global --prefix ~/.local {dsh}")
+            format!("{NPM} install --global --prefix ~/.local {dsh}")
         );
         assert_eq!(
             npm_install(true, false, Some(Blocked::AsRoot)),
-            format!("sudo npm install --global {dsh}")
+            format!("sudo {NPM} install --global {dsh}")
         );
         assert_eq!(
             npm_install(false, true, None),
-            "npm install --global pnpm@10"
+            format!("{NPM} install --global pnpm@10")
         );
     }
 

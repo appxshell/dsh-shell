@@ -11,10 +11,12 @@ use tokio::{
 };
 
 use super::{DshError, address::DshAddress};
+use crate::program;
 
 /// The first start of a dsh also writes its profile, and takes longest.
 const READY_WITHIN: Duration = Duration::from_secs(60);
 /// How long dsh may take to save its work when asked to stop.
+#[cfg(unix)]
 const STOP_WITHIN: Duration = Duration::from_secs(10);
 /// How often to look whether one that isn't our child has ended, which the system doesn't tell.
 #[cfg(unix)]
@@ -27,7 +29,8 @@ pub(super) struct DshProcess {
 }
 
 /// Adds what makes a dsh command serve only this computer, on a free port, without opening a browser.
-pub(super) fn serve_locally(mut dsh: Command) -> Command {
+pub(super) fn serve_locally(dsh: Command) -> Command {
+    let mut dsh = program::unseen(dsh);
     dsh.args([
         "--profile",
         "web",
@@ -65,9 +68,13 @@ impl DshProcess {
                 .await
                 .map_or_else(DshError::NotStarted, DshError::Exited))
         };
-        let address = timeout(READY_WITHIN, ready)
-            .await
-            .unwrap_or(Err(DshError::StartTimedOut(READY_WITHIN)))?;
+        let address = match timeout(READY_WITHIN, ready).await {
+            Ok(address) => address?,
+            Err(_) => {
+                stop_child(child).await;
+                return Err(DshError::StartTimedOut(READY_WITHIN));
+            }
+        };
 
         // Keep reading, or dsh would block once the pipe is full. Nothing is passed on: a line can hold the launch
         // token. What dsh reports goes to stderr.
@@ -83,18 +90,26 @@ impl DshProcess {
         matches!(self.child.try_wait(), Ok(None))
     }
 
-    /// Asks dsh to stop and waits for it; ends it when it takes too long.
-    pub(super) async fn stop(mut self) {
-        #[cfg(unix)]
-        if let Some(pid) = self.child.id().and_then(pid) {
-            let asked = kill_process(pid, Signal::TERM);
-            if asked.is_ok() && timeout(STOP_WITHIN, self.child.wait()).await.is_ok() {
-                return;
-            }
-        }
-        // It may have ended by itself; either way there is nothing left to stop.
-        let _ = self.child.kill().await;
+    pub(super) async fn stop(self) {
+        stop_child(self.child).await;
     }
+}
+
+/// Asks dsh to stop and waits for it; ends it when it takes too long, and at once on Windows, which has no way to ask.
+async fn stop_child(mut dsh: Child) {
+    #[cfg(unix)]
+    if let Some(pid) = dsh.id().and_then(pid) {
+        let asked = kill_process(pid, Signal::TERM);
+        if asked.is_ok() && timeout(STOP_WITHIN, dsh.wait()).await.is_ok() {
+            return;
+        }
+    }
+    #[cfg(windows)]
+    if let Some(id) = dsh.id() {
+        end(id).await;
+    }
+    // It may have ended by itself; either way there is nothing left to stop.
+    let _ = dsh.kill().await;
 }
 
 /// The same for a dsh that isn't this host's child.
@@ -114,12 +129,18 @@ pub(super) async fn stop(id: u32) {
     }
 }
 
-/// The same for a dsh that isn't this host's child. Windows has no way to ask it.
-#[cfg(not(unix))]
+/// The same for a dsh that isn't this host's child.
+#[cfg(windows)]
 pub(super) async fn stop(id: u32) {
+    end(id).await;
+}
+
+/// Ends a process with all that it has started: the one that was started may be only npm's `dsh.cmd`, and dsh its child.
+#[cfg(windows)]
+async fn end(id: u32) {
     // It may have ended by itself; either way there is nothing left to stop.
-    let _ = Command::new("taskkill")
-        .args(["/F", "/PID", &id.to_string()])
+    let _ = program::command("taskkill")
+        .args(["/T", "/F", "/PID", &id.to_string()])
         .stdin(Stdio::null())
         .output()
         .await;

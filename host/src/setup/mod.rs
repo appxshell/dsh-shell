@@ -4,7 +4,6 @@
 mod key;
 mod plugin;
 mod programs;
-#[cfg(unix)]
 mod search_path;
 
 use thiserror::Error;
