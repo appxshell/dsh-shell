@@ -1,5 +1,5 @@
 [workspace]
-members = ["protocol", "host", "cli", "tests"]
+members = ["protocol", "host", "cli", "tests", "app/ext/host"]
 resolver = "3"
 
 [workspace.package]

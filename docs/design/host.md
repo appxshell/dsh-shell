@@ -1,7 +1,7 @@
 # Host
 
 The host is the Rust library `dsh-host`, in two programs: the desktop app, and `dsh-shell` for computers without a screen
-(decided 2027-01-01, [0013](../decisions/0013-host-is-a-library.md); the desktop app doesn't hold it yet,
+(decided 2027-01-01, [0013](../decisions/0013-host-is-a-library.md);
 [what is to come](../specs/2027-01-01-host-in-the-app.md)). Since the plugin implements the protocol (decided 2026-12-22),
 it has six duties: holding or connecting to dsh web, signing in to dsh, checking and installing the plugin, carrying the
 apps' calls and the event stream to the plugin over link, sending files, and sending notifications. It runs no agents and
@@ -23,8 +23,10 @@ when a device was last online.
 
 ## Processes and stack
 
-- **Desktop**: the app holds the host in its own process (to come). Closing the window leaves the app in the menu bar or
-  tray; quitting stops the dsh it started.
+- **Desktop**: the app holds the host in its own process, through `app/ext/host`, once the person chose to use DSH on this
+  computer, and remembers that. Quitting the app stops the host and the dsh it started. Where `dsh-shell` already holds
+  the state folder, the app gets a code through the control socket and is its client over link. To come: closing the
+  window leaves the app in the menu bar or tray.
 - **Headless Linux**: `dsh-shell run`, which `dsh-shell install-service` makes a systemd user service. It keeps the PATH
   that the person had when they installed it, since dsh and Node.js are often only there, and asks systemd to go on
   after they log out. `pair`, `status` and `devices` talk to the running host and never edit its files. A future Docker
@@ -41,8 +43,8 @@ when a device was last online.
    the dsh web that is running or start one, sign in (see [How the host reaches dsh](#how-the-host-reaches-dsh)), and check
    the plugin's version and that dsh has a model to ask. Whatever is missing is the host's status, and the host goes on
    looking until it is there. Asking a device to install the plugin is to come.
-2. **Pair**: `dsh-shell pair` shows a pairing code in the terminal, as a QR code and as text, for as long as it runs and at
-   most five minutes (built); in the desktop app, tap Pair (to come). The device scans or pastes the code in DSH Shell and
+2. **Pair** (built): `dsh-shell pair` shows a pairing code in the terminal, as a QR code and as text, for as long as it runs
+   and at most five minutes; the desktop app shows the same when the person chooses to add a device. The device scans or pastes the code in DSH Shell and
    joins the trusted list with full control by default. In the first release every paired device can add devices and revoke
    others. See [Pairing a device](link.md#pairing-a-device).
 3. **A device connects**: it opens `Sync`, whose first frame has the versions, reads the lists, and follows the changes
@@ -68,6 +70,9 @@ Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux an
 - **Which dsh**: the one that is running with our plugin in it, otherwise one the host starts. The host follows a
   running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
   isn't seen, and the host starts another beside it on the same folder.
+- **Finding it**: by the path in the options, otherwise `dsh` in PATH. A program opened from the Finder or a launcher doesn't
+  have a terminal's PATH, so when `dsh` or Node.js isn't in it the host asks the person's login shell for its PATH, and
+  adds the usual folders.
 - **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
   once it is ready. The host reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
   which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).

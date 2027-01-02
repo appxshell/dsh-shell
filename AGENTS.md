@@ -17,8 +17,8 @@ or later: dsh runs on nothing else.
 - `bun run fix`: copies the release version, regenerates the protocol's TypeScript, then fixes lint and formats.
 - `bun run test`: the tests of every part, TypeScript and Rust. Those in `tests/` run the real dsh and upstream's scripted model,
   both from `node_modules`, in temporary folders; no key is needed.
-- `nsh run app`: opens the app. `cargo run -p dsh-shell -- run`: starts the host, which connects to the dsh that is
-  running with our plugin in it, or starts the `dsh` in PATH. With `pair` instead of `run`, beside it, it shows a
+- `nsh run app`: opens the app, which on a desktop can hold the host. `cargo run -p dsh-shell -- run`: starts the host
+  without a screen. Either connects to the dsh that is running with our plugin in it, or starts the `dsh` in PATH. With `pair` instead of `run`, beside it, it shows a
   pairing code to scan or paste in the app; `status` says what is missing. It uses our relay unless `run` is given
   `--no-relay`.
 - `bun run --cwd plugin build`, then `dsh plugin --profile web add ./plugin`: puts the plugin into your own dsh. Your
@@ -28,7 +28,8 @@ or later: dsh runs on nothing else.
 
 - The plugin holds the SuperAgent, three Bots and one kind of Space, which a Bot leads, and implements the DSH
   protocol, which can only read so far; the host connects to dsh, signing in through the plugin, and carries the
-  protocol to paired devices over link; the app pairs and shows spaces and tasks as they change. What M0 adds, and in
+  protocol to paired devices over link; the app holds the host on a desktop or pairs with one elsewhere, and shows spaces
+  and tasks as they change. What M0 adds, and in
   which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
   ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and host designs. Like the
   architecture, it is English only, and it marks each statement Decided, Proposed or Unverified.
@@ -41,7 +42,7 @@ or later: dsh runs on nothing else.
 
 - Only the host talks to dsh, and only through dsh web's API on the loopback; nothing on a device knows dsh. Product
   logic goes in the dsh plugin, never in the host. What both of the host's programs need goes in `host/`; `cli/` has only
-  what a terminal and systemd need.
+  what a terminal and systemd need, and `app/ext/host/` only what turns the library's calls into TSX's.
 - Never fork or patch dsh; add capabilities only through dsh plugins.
 - The DSH protocol uses A2A v1.0's types and state names; what A2A lacks is a DSH extension, never a renamed A2A type.
 

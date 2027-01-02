@@ -125,6 +125,8 @@ above it knows which it has.
 7. **After a crash** the next start finds the dsh that is still running, by the file our plugin writes, and its sessions
    with it. The app then hasn't started it and wouldn't stop it, so the host keeps a note of the dsh it started and takes it
    over.
+8. **What dsh prints** as errors goes to a log file of limited size in the state folder, since nobody sees the output of
+   an app.
 
 A program opened from the Finder or a Start menu doesn't have the PATH of a terminal, so `dsh` and Node.js are looked for
 in the person's login shell and in the usual folders too. A path can be given in the settings.
@@ -156,7 +158,11 @@ Each is a pull request that leaves everything working.
 1. **dsh 0.4.1 and the app's first screens**: what is done and not yet committed.
 2. **link's new packages**: the names, pairing by code with a scanner, the protocol as HTTP. Still with `server/`.
 3. **`host/` and `cli/`** from `server/`, with `pair`, `status` and `devices` through the socket, and the service.
-4. **The host in the desktop app**: the nshm, the adapter for this computer, the first start, tray and quitting.
+4. **The host in the desktop app**, in two parts:
+   - **It works**: the nshm, the adapter for this computer, the first start, saying what is missing, a code for a phone, and
+     connecting to a `dsh-shell` that already runs.
+   - **It behaves like a desktop app**: the tray, asking before quitting stops tasks, starting at login, taking over the dsh
+     of a host that was killed, and dsh's log.
 5. **Setting up dsh from the app**: finding it, the plugin, the model key.
 
 ## Done when
@@ -168,14 +174,16 @@ Each is a pull request that leaves everything working.
 - The tests against a real dsh and upstream's scripted model pass for the library, and the gate fails when `host/` depends
   on NSH or a phone's build contains it.
 
-## To find out first
+## Found out first
 
-| Question                                                                                | If not                                                     |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Does dsh end when the app that started it is killed, on each system?                    | If it ends, step 7 of the desktop has nothing to take over |
-| Does `"targets"` keep the host out of a phone's build, and does `import()` type check?  | A stand-in by `"resolve"` `"alias"`, which NSH offers too  |
-| Do link's two packages, each with its own copy of the core's state, run in one process? | The app's client moves into our nshm as well               |
-| How much memory do dsh and `dsh-shell` need on a small server?                          | Say what size of server it takes                           |
+On macOS on Apple silicon, with dsh 0.4.1-alpha.1 and NSH 0.12.0, on 2027-01-02. Linux and Windows are still to be tried.
+
+| Question                                                                               | Answer                                                                                                                                                     |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does dsh end when the app that started it is killed?                                   | No. It goes on, the next host connects to it, and since that one hasn't started it, it doesn't stop it either: the note in step 7 of the desktop is needed |
+| Does `"targets"` keep the host out of a phone's build, and does `import()` type check? | Yes, both. None of the host's text is in an app for the iOS simulator. The crate has to be a member of our Cargo workspace                                 |
+| Do link's two packages, each with its own copy of the core, run in one process?        | Yes. A client paired with the host in its own app and read `/spaces` from it, and the host started again after it had stopped                              |
+| How much memory do dsh and the host need?                                              | dsh about 310 MB when idle. The host adds 1 to 2 MB to the app, and `dsh-shell` takes about 25 MB                                                          |
 
 ## Not in this
 

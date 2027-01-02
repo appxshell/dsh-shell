@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { layers, layout, pins, versions } from "./gate.ts";
+import { hostModule, layers, layout, pins, versions } from "./gate.ts";
 import { staleVersions } from "./versions.ts";
 
 let root: string;
@@ -27,6 +27,7 @@ beforeEach(() => {
     "protocol/Cargo.toml": "",
     "host/Cargo.toml": "[dependencies]\ndsh-protocol.workspace = true\nxshell-link-rust.workspace = true\n",
     "cli/Cargo.toml": "[dependencies]\ndsh-host.workspace = true\n",
+    "app/ext/host/Cargo.toml": '[dependencies]\ndsh-host.workspace = true\nnsh-core = "0.12"\n',
     "Cargo.toml": '[workspace.package]\nversion = "0.2.0"\n',
   });
 });
@@ -87,4 +88,26 @@ test("the tests and the plugin's types come from the dsh that the plugin support
   const peers = { "@deepseek-ai/dsh-tools": "0.1.0" };
   write({ "plugin/package.json": JSON.stringify({ ...plugin, peerDependencies: peers }) });
   expect(pins(root)).toHaveLength(1);
+});
+
+test("the host is built into the desktop app only, and one file loads it", () => {
+  const nshJson = (targets: string[]) =>
+    JSON.stringify({ dependencies: { "dsh-host-nsh": { path: "./ext/host", targets } } });
+  write({
+    "app/nsh.json": nshJson(["macos", "windows", "linux"]),
+    "app/connection/here.ts":
+      'import type { Status } from "dsh-host-nsh/native";\nconst load = () => import("dsh-host-nsh/native");\n',
+  });
+  expect(hostModule(root)).toEqual([]);
+
+  write({
+    "app/nsh.json": nshJson(["macos", "windows", "linux", "ios"]),
+    "app/bad.ts": 'import { Host } from "dsh-host-nsh/native";\n',
+    "app/worse.ts": 'const load = () => import("dsh-host-nsh/native");\n',
+  });
+  expect(hostModule(root).toSorted()).toEqual([
+    'app/bad.ts: has to load "dsh-host-nsh/native" with import()',
+    'app/nsh.json: dsh-host-nsh has to have the "targets" linux, macos, windows',
+    `app/worse.ts: only ${join("app", "connection", "here.ts")} may load "dsh-host-nsh/native"`,
+  ]);
 });

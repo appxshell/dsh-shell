@@ -2,8 +2,8 @@
 
 link.xshell is the platform-layer package apps embed (repository appxshell/link, packages `xshell-link-nsh` and
 `xshell-link-rust`), alongside ui.xshell, and it evolves together with DSH. For DSH, link is the channel between the
-host and the apps: the host is link's host, through `xshell-link-rust`; DSH Shell on the phone, the web and any other
-computer is a client. There is no standalone link program; the relay is Link Relay in the link repository. dsh and dsh web have nothing to do with link.
+host and the apps: the host is link's host, through `xshell-link-rust`, in the desktop app or in `dsh-shell`; DSH Shell on
+the phone, the web and any other computer is a client. There is no standalone link program; the relay is Link Relay in the link repository. dsh and dsh web have nothing to do with link.
 link decides how devices connect and who each device is; DSH decides what they say once connected.
 
 ## What DSH needs from link
@@ -54,7 +54,7 @@ Decided in link (2027-01-01), in its record
 link's [Identity and pairing](https://github.com/appxshell/link/blob/main/docs/design/identity-and-pairing.md); this is what
 people see.
 
-- **One code, scanned or pasted.** The host shows a pairing code that lets one device in, within five minutes: as a QR
+- **One code, scanned or pasted.** The host, in the desktop app or through `dsh-shell pair`, shows a pairing code that lets one device in, within five minutes: as a QR
   code, and as text for a device that can't scan.
 - **Only inside the app.** The person scans with DSH Shell's own scanner or pastes the text there. That act is their
   consent, so the app pairs at once and asks nothing more. A code that came any other way is never used, since anyone can

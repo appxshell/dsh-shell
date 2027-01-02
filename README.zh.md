@@ -19,10 +19,10 @@ App 连到它。
 
 ## 进展
 
-早期开发。命令行程序 `dsh-shell` 能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接。dsh 插件负责让它登录，SuperAgent 也在里面：
+早期开发。桌面版 App 能找到你电脑上正在运行的 dsh，没有就启动一个，并保持连接；没有屏幕的电脑由 `dsh-shell` 做同样的事。dsh 插件负责让它登录，SuperAgent 也在里面：
 它在你的默认 Space 里，把活派给 Bot（General Bot、Researcher 或 Writer），再把结果带回来。插件里还有第一个别的 Space，由
-General Bot 牵头，带着另外两个。App 和这台电脑配对后，会显示你的 Space、任务和待你决定的事，并随变化更新；但还不能在 App
-里说话、作决定或打开文件，这些请在 dsh 自带的网页界面里做。以下文档面向贡献者，只有英文：
+General Bot 牵头，带着另外两个。手机上的 App 用这台电脑显示的配对码和它配对。两边都会显示你的 Space、任务和待你决定的事，并随变化更新；但还不能在 App
+里说话、作决定或打开文件，这些请在 dsh 自带的网页界面里做。App 也还不会帮你安装 dsh、插件或设置模型密钥，只会告诉你缺哪一样。桌面版目前只在 macOS 上试过。以下文档面向贡献者，只有英文：
 
 - [docs/design/](docs/design/README.md)：产品、交互、领域模型、协议、插件和宿主
 - [docs/reference/](docs/reference/README.md)：DSH 协议和登录 dsh 的方式现在的样子
@@ -40,8 +40,8 @@ General Bot 牵头，带着另外两个。App 和这台电脑配对后，会显�
 bun install                      # 安装依赖，并启用提交钩子
 bun run check                    # 检查格式、lint、类型和仓库自己的规则
 bun run test                     # 跑各部分的测试
-nsh run app                      # 打开 App
-cargo run -p dsh-shell -- run    # 找到或启动你的 dsh，并让已配对的设备连接
+nsh run app                      # 打开 App，它能找到或启动你的 dsh，并让你的设备连接
+cargo run -p dsh-shell -- run    # 没有屏幕时做同样的事
 cargo run -p dsh-shell -- pair   # 在它运行时另开一个终端：显示配对码，供 App 扫描或粘贴
 ```
 

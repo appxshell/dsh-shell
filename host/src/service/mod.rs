@@ -1,6 +1,8 @@
 //! What an app can have of dsh: the DSH protocol's methods, which our plugin in dsh answers, and how things stand. What
 //! passes through is proto JSON, untouched; only the versions at the start of a [`sync`] are read here.
 
+#[cfg(unix)]
+mod search_path;
 mod status;
 
 use std::{
@@ -48,6 +50,26 @@ pub enum CallError {
     Dsh(DshError),
 }
 
+impl CallError {
+    /// What apps know it by, over link and in the app itself: `docs/reference/protocol.md` lists them.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::UnknownMethod(_) => "MethodNotFoundError",
+            Self::NoPlugin => "dshNoPluginError",
+            Self::OtherVersion(_) => "dshOtherVersionError",
+            // The plugin's own, under A2A's names.
+            Self::Dsh(DshError::Refused { code, .. }) if code == "InvalidParamsError" => {
+                "InvalidParamsError"
+            }
+            Self::Dsh(DshError::Refused { code, .. }) if code == "TaskNotFoundError" => {
+                "TaskNotFoundError"
+            }
+            Self::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => "InternalError",
+            Self::Dsh(_) => "dshOfflineError",
+        }
+    }
+}
+
 impl From<DshError> for CallError {
     fn from(error: DshError) -> Self {
         match error {
@@ -57,6 +79,11 @@ impl From<DshError> for CallError {
             error => Self::Dsh(error),
         }
     }
+}
+
+/// What an app reads first of `Sync`, before what [`sync`] gives. The plugin's versions are ours too.
+pub fn versions() -> Value {
+    json!({ "versions": { "dsh": DSH_VERSION, "a2a": A2A_VERSION } })
 }
 
 /// Calls a method of the DSH protocol. The request and the answer are proto JSON.
@@ -192,6 +219,10 @@ async fn open(
         Err(DshError::NotRunning) => {
             let mut dsh = Command::new(program);
             dsh.env("DSH_HOME", folder);
+            #[cfg(unix)]
+            if let Some(path) = search_path::beyond_ours(program).await {
+                dsh.env("PATH", path);
+            }
             Dsh::open(DshSource::Hold(dsh)).await
         }
         opened => opened,

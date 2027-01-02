@@ -14,6 +14,7 @@
   "ios": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
   "macos": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
   "dependencies": {
+    "dsh-host-nsh": { "path": "ext/host", "targets": ["macos", "windows", "linux"] },
     "nsh-camera": "0.6",
     "nsh-qr-code": "0.7",
     "xshell-link-nsh": { "github": "appxshell/link", "rev": "41c24da31a70c1365d1ac39f1b9eee682c39ee15" },

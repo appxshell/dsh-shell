@@ -1,15 +1,92 @@
 import { expect, open, test } from "nsh/test";
 
-type Stand = { start?: () => unknown; pair?: (code: string) => unknown };
+type Stand = {
+  start?: () => unknown;
+  pair?: (code: string) => unknown;
+  host?: () => unknown;
+  stop?: () => unknown;
+  code?: () => unknown;
+};
 
-/** The app with link played by the test, which has no data folder for the real one. */
-const opened = (options: Parameters<typeof open>[1] = {}, { start = () => null, pair }: Stand = {}) =>
+const PHONE = { platform: "ios" } as const;
+
+/** The app with link and the host played by the test, which has no data folder for the real ones, nor a dsh to start. */
+const opened = (options: Parameters<typeof open>[1] = {}, { start = () => null, pair, host, stop, code }: Stand = {}) =>
   open("./App.tsx", {
     ...options,
-    modules: { "xshell-link-nsh/native": { "Link.start": start, ...(pair && { "Link.pair": pair }) } },
+    modules: {
+      "xshell-link-nsh/native": { "Link.start": start, ...(pair && { "Link.pair": pair }) },
+      "dsh-host-nsh/native": {
+        "Host.start": host ?? (() => null),
+        "Host.stop": stop ?? (() => null),
+        ...(code && { "Host.codeOfRunning": code }),
+      },
+    },
   });
 
-for (const platform of ["macos", "windows", "linux", "ios", "android"] as const) {
+for (const platform of ["macos", "windows", "linux"] as const) {
+  test(`on ${platform} the app first asks whose dsh to use`, async () => {
+    const app = await opened({ platform });
+    await app.waitFor("role:button[Use DSH on this computer]");
+    expect(app.shows("role:button[Scan the pairing code]")).toBe(false);
+
+    await app.press("role:button[Connect to another computer]");
+    await app.waitFor("role:button[Scan the pairing code]");
+  });
+}
+
+test("this computer is used at once, without pairing, until the person stops it", async () => {
+  const app = await opened({ platform: "macos" });
+  await app.press("role:button[Use DSH on this computer]");
+  await app.waitFor("id:status");
+  await app.waitFor("role:button[Add a device]");
+
+  await app.press("role:button[Remove This computer]");
+  await app.press("role:button[Stop using it]");
+  await app.waitFor("role:button[Add a device]", { state: "gone" });
+  expect(app.shows("role:button[Use DSH on this computer]")).toBe(true);
+});
+
+test("quitting lets go of the host first", async () => {
+  let stopped = 0;
+  const app = await opened({ platform: "macos", storage: { "use-dsh": "here" } }, { stop: () => stopped++ });
+  await app.waitFor("role:button[Add a device]");
+  await app.quitRequest();
+  expect(stopped).toBe(1);
+});
+
+test("the answer is remembered", async () => {
+  const app = await opened({ platform: "macos", storage: { "use-dsh": "here" } });
+  await app.waitFor("role:button[Add a device]");
+});
+
+test("where dsh-shell runs, the app pairs with it by itself", async () => {
+  const codes: string[] = [];
+  const host = () => {
+    throw Object.assign(new Error("already running"), { code: "ERR_HOST_ALREADY_RUNNING" });
+  };
+  const pair = (code: string) => {
+    codes.push(code);
+    return { id: "home", name: "Home computer", joined: 0, presence: { state: "connecting" } };
+  };
+  const app = await opened({ platform: "linux" }, { host, pair, code: () => "link1own" });
+  await app.press("role:button[Use DSH on this computer]");
+  await app.waitFor(
+    "DSH Shell is already running on this computer, outside this app, and this app is connected to it.",
+  );
+  expect(codes).toEqual(["link1own"]);
+});
+
+test("a host that can't start says why", async () => {
+  const host = () => {
+    throw new Error("the state folder can be opened by other users");
+  };
+  const app = await opened({ platform: "macos" }, { host });
+  await app.press("role:button[Use DSH on this computer]");
+  await app.waitFor("DSH Shell can't use this computer: the state folder can be opened by other users");
+});
+
+for (const platform of ["ios", "android"] as const) {
   test(`the app opens on ${platform} and offers to pair with a computer`, async () => {
     const app = await opened({ platform });
     await app.waitFor("DSH Shell");
@@ -26,7 +103,7 @@ test("a pasted code that didn't work stays, says why, and can be tried again", a
     if (codes.length === 1) throw new Error("The first went wrong");
     return { id: "home", name: "Home computer", joined: 0, presence: { state: "connecting" } };
   };
-  const app = await opened({}, { pair });
+  const app = await opened(PHONE, { pair });
   await app.press("role:button[Paste the pairing code]");
   await app.type("label:Pairing code", " link1code ");
   await app.press("role:button[Pair]");
@@ -37,7 +114,7 @@ test("a pasted code that didn't work stays, says why, and can be tried again", a
 });
 
 test("it speaks the person's language", async () => {
-  const app = await opened({ locale: "zh-CN" });
+  const app = await opened({ ...PHONE, locale: "zh-CN" });
   await app.waitFor("我的电脑");
   await app.waitFor("role:button[扫描配对码]");
 });
@@ -46,7 +123,7 @@ test("an app that can't start says so and offers nothing", async () => {
   const start = () => {
     throw new Error("Another host or client is running on this state folder");
   };
-  const app = await opened({}, { start });
+  const app = await opened(PHONE, { start });
   await app.waitFor("Another host or client is running on this state folder");
   expect(app.shows("role:button[Scan the pairing code]")).toBe(false);
   expect(app.shows("role:button[Paste the pairing code]")).toBe(false);

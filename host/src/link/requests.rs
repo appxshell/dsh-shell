@@ -11,14 +11,10 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use dsh_protocol::{A2A_VERSION, DSH_VERSION};
 use futures_util::{StreamExt, stream};
 use serde_json::{Map, Value, json};
 
-use crate::{
-    dsh::DshError,
-    service::{CallError, Service},
-};
+use crate::service::{CallError, Service, versions};
 
 type Answer = Result<Json<Value>, Refusal>;
 /// A request's fields, as the query has them.
@@ -72,13 +68,11 @@ async fn call(service: &Service, method: &str, fields: Map<String, Value>) -> An
 /// device hears when it asks again.
 async fn sync(State(service): State<Arc<Service>>) -> Result<Response, Refusal> {
     let frames = service.sync().await?;
-    // The plugin's, which are ours too.
-    let versions = json!({ "versions": { "dsh": DSH_VERSION, "a2a": A2A_VERSION } });
     let changes = stream::unfold(frames, |mut frames| async {
         let frame = frames.next().await?.ok()?;
         Some((frame, frames))
     });
-    let lines = stream::once(ready(versions))
+    let lines = stream::once(ready(versions()))
         .chain(changes)
         .map(|frame| Ok::<_, Infallible>(format!("{frame}\n")));
     let kind = [(CONTENT_TYPE, "application/x-ndjson")];
@@ -101,21 +95,12 @@ impl From<CallError> for Refusal {
 impl IntoResponse for Refusal {
     fn into_response(self) -> Response {
         let Self(error) = self;
-        let (status, name) = match &error {
-            CallError::UnknownMethod(_) => (StatusCode::NOT_FOUND, "MethodNotFoundError"),
-            CallError::NoPlugin => (StatusCode::SERVICE_UNAVAILABLE, "dshNoPluginError"),
-            CallError::OtherVersion(_) => (StatusCode::SERVICE_UNAVAILABLE, "dshOtherVersionError"),
-            // The plugin's own, under A2A's names.
-            CallError::Dsh(DshError::Refused { code, .. }) if code == "InvalidParamsError" => {
-                (StatusCode::BAD_REQUEST, "InvalidParamsError")
-            }
-            CallError::Dsh(DshError::Refused { code, .. }) if code == "TaskNotFoundError" => {
-                (StatusCode::NOT_FOUND, "TaskNotFoundError")
-            }
-            CallError::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => {
-                (StatusCode::INTERNAL_SERVER_ERROR, "InternalError")
-            }
-            CallError::Dsh(_) => (StatusCode::SERVICE_UNAVAILABLE, "dshOfflineError"),
+        let name = error.name();
+        let status = match name {
+            "MethodNotFoundError" | "TaskNotFoundError" => StatusCode::NOT_FOUND,
+            "InvalidParamsError" => StatusCode::BAD_REQUEST,
+            "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
+            _ => StatusCode::SERVICE_UNAVAILABLE,
         };
         let error = json!({ "name": name, "message": error.to_string() });
         (status, Json(json!({ "error": error }))).into_response()
