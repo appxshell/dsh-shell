@@ -20,15 +20,21 @@ import {
   AddMcpServerRequestSchema,
   type CreateSpaceRequest,
   CreateSpaceRequestSchema,
+  DeleteMemoryRequestSchema,
+  EditMemoryRequestSchema,
   GetSpaceContentsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
+  ListMemoryRequestSchema,
+  ListMemoryResponseSchema,
   ListSpaceActivityRequestSchema,
   ListSpaceActivityResponseSchema,
   ListSpacesRequestSchema,
   ListSpacesResponseSchema,
   ListSpaceTimelineRequestSchema,
   ListSpaceTimelineResponseSchema,
+  type Memory,
+  MemorySchema,
   OpenFileRequestSchema,
   OpenFileResponseSchema,
   RemoveMcpServerRequestSchema,
@@ -57,6 +63,8 @@ import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
 import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
 import { SERVICE as DELIVERY } from "../delivery/tool.ts";
+import { inject as KEEPS, Memories } from "../memory/index.ts";
+import { SERVICE as MEMORY } from "../memory/tools.ts";
 import { Records } from "../records/index.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
@@ -99,6 +107,7 @@ export const inject = [
     ...DELIVERS,
     ...HOLDS,
     ...EQUIPS,
+    ...KEEPS,
     ...READS,
     ...MAKES,
     ...SETTLES,
@@ -112,6 +121,9 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
   const contents = await Contents.open(ctx);
   contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
+  const memories = new Memories(ctx, records);
+  memories.changes.on("change", (now) => records.changes.emit("change", memoryFrame(now)));
+  ctx.provide(MEMORY, memories);
   const bringTo = equip(ctx, contents);
   const joining = new Set<string>();
   const atWork = follow(ctx, records, joining);
@@ -132,7 +144,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   ctx.provide(DELIVERY, new Delivery(ctx, records));
   settleIn(ctx, records);
   const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
-  await ctx.use(Protocol, { records, contents, bringTo, decisions, control, timeline, make, files });
+  await ctx.use(Protocol, { records, contents, memories, bringTo, decisions, control, timeline, make, files });
   return async () => {
     await Promise.all([records.close(), contents.close()]);
   };
@@ -142,9 +154,12 @@ const METHODS = [
   "AddMcpServer",
   "CancelTask",
   "CreateSpace",
+  "DeleteMemory",
+  "EditMemory",
   "GetSpaceContents",
   "GetTask",
   "ListDeliverables",
+  "ListMemory",
   "ListSpaceActivity",
   "ListSpaces",
   "ListSpaceTimeline",
@@ -160,6 +175,7 @@ const METHODS = [
 interface Parts {
   records: Records;
   contents: Contents;
+  memories: Memories;
   /** Brings a change in a Space to the agents at work there. */
   bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
@@ -174,6 +190,7 @@ class Protocol extends TypertRemoteService {
   // dsh calls methods on a stand-in for this object, which has no way to a `#private` field.
   private readonly records: Records;
   private readonly contents: Contents;
+  private readonly memories: Memories;
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
   private readonly control: Control;
@@ -181,10 +198,14 @@ class Protocol extends TypertRemoteService {
   private readonly make: Parts["make"];
   private readonly files: Files;
 
-  constructor(ctx: Context, { records, contents, bringTo, decisions, control, timeline, make, files }: Parts) {
+  constructor(
+    ctx: Context,
+    { records, contents, memories, bringTo, decisions, control, timeline, make, files }: Parts,
+  ) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
+    this.memories = memories;
     this.bringTo = bringTo;
     this.decisions = decisions;
     this.control = control;
@@ -279,6 +300,23 @@ class Protocol extends TypertRemoteService {
   RemoveSkill(request: JsonValue): Promise<JsonValue> {
     const { spaceId, skillId } = parse(RemoveSkillRequestSchema, request);
     return this.changed(spaceId, () => this.contents.removeSkill(spaceId, skillId));
+  }
+
+  ListMemory(request: JsonValue): JsonValue {
+    const { card } = parse(ListMemoryRequestSchema, request);
+    const all = card === "" ? this.memories.cards() : [card];
+    const memories = all.map((one) => this.memories.of(one)).filter(({ entries }) => card !== "" || entries.length > 0);
+    return toJson(ListMemoryResponseSchema, create(ListMemoryResponseSchema, { memories }));
+  }
+
+  EditMemory(request: JsonValue): JsonValue {
+    const { card, entryId, text } = parse(EditMemoryRequestSchema, request);
+    return toJson(MemorySchema, this.memories.keep(card, text, entryId));
+  }
+
+  DeleteMemory(request: JsonValue): JsonValue {
+    const { card, entryIds } = parse(DeleteMemoryRequestSchema, request);
+    return toJson(MemorySchema, this.memories.drop(card, entryIds));
   }
 
   private async changed(spaceId: string, change: () => Promise<SpaceContents>): Promise<JsonValue> {
@@ -382,6 +420,10 @@ function placeIn(pageToken: string): number | undefined {
 
 function contentsFrame(value: SpaceContents): SyncFrame {
   return create(SyncFrameSchema, { payload: { case: "contents", value } });
+}
+
+function memoryFrame(value: Memory): SyncFrame {
+  return create(SyncFrameSchema, { payload: { case: "memory", value } });
 }
 
 /**

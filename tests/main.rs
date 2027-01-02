@@ -9,6 +9,7 @@ mod dsh;
 mod host;
 mod lab;
 mod link;
+mod memory;
 mod new_space;
 #[cfg(unix)]
 mod program;

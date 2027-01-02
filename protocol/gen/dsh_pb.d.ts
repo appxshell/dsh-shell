@@ -844,6 +844,146 @@ export declare type RemoveSkillRequest = Message<"xshell.dsh.v1.RemoveSkillReque
 export declare const RemoveSkillRequestSchema: GenMessage<RemoveSkillRequest>;
 
 /**
+ * What an agent keeps of what it has learned. The person can read, correct and delete all of it.
+ *
+ * @generated from message xshell.dsh.v1.Memory
+ */
+export declare type Memory = Message<"xshell.dsh.v1.Memory"> & {
+  /**
+   * Whose it is, by the A2A card: "superagent" has what it knows about the person, "bot/<id>" what a Bot has learned in its
+   * role, in whichever Space, and "space/<id>" the notes of a Space.
+   *
+   * @generated from field: string card = 1;
+   */
+  card: string;
+
+  /**
+   * In the order they came.
+   *
+   * @generated from field: repeated xshell.dsh.v1.Memory.Entry entries = 2;
+   */
+  entries: Memory_Entry[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Memory.
+ * Use `create(MemorySchema)` to create a new message.
+ */
+export declare const MemorySchema: GenMessage<Memory>;
+
+/**
+ * @generated from message xshell.dsh.v1.Memory.Entry
+ */
+export declare type Memory_Entry = Message<"xshell.dsh.v1.Memory.Entry"> & {
+  /**
+   * Another one once the text is another.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * One line.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Memory.Entry.
+ * Use `create(Memory_EntrySchema)` to create a new message.
+ */
+export declare const Memory_EntrySchema: GenMessage<Memory_Entry>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListMemoryRequest
+ */
+export declare type ListMemoryRequest = Message<"xshell.dsh.v1.ListMemoryRequest"> & {
+  /**
+   * Only this one's. All that have something in them when empty.
+   *
+   * @generated from field: string card = 1;
+   */
+  card: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListMemoryRequest.
+ * Use `create(ListMemoryRequestSchema)` to create a new message.
+ */
+export declare const ListMemoryRequestSchema: GenMessage<ListMemoryRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListMemoryResponse
+ */
+export declare type ListMemoryResponse = Message<"xshell.dsh.v1.ListMemoryResponse"> & {
+  /**
+   * The SuperAgent's first, then the Bots', then the Spaces'.
+   *
+   * @generated from field: repeated xshell.dsh.v1.Memory memories = 1;
+   */
+  memories: Memory[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListMemoryResponse.
+ * Use `create(ListMemoryResponseSchema)` to create a new message.
+ */
+export declare const ListMemoryResponseSchema: GenMessage<ListMemoryResponse>;
+
+/**
+ * @generated from message xshell.dsh.v1.EditMemoryRequest
+ */
+export declare type EditMemoryRequest = Message<"xshell.dsh.v1.EditMemoryRequest"> & {
+  /**
+   * @generated from field: string card = 1;
+   */
+  card: string;
+
+  /**
+   * The entry that the text takes the place of. A new one without it, or when it is gone by now.
+   *
+   * @generated from field: string entry_id = 2;
+   */
+  entryId: string;
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.EditMemoryRequest.
+ * Use `create(EditMemoryRequestSchema)` to create a new message.
+ */
+export declare const EditMemoryRequestSchema: GenMessage<EditMemoryRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.DeleteMemoryRequest
+ */
+export declare type DeleteMemoryRequest = Message<"xshell.dsh.v1.DeleteMemoryRequest"> & {
+  /**
+   * @generated from field: string card = 1;
+   */
+  card: string;
+
+  /**
+   * Those that are gone by now don't matter.
+   *
+   * @generated from field: repeated string entry_ids = 2;
+   */
+  entryIds: string[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.DeleteMemoryRequest.
+ * Use `create(DeleteMemoryRequestSchema)` to create a new message.
+ */
+export declare const DeleteMemoryRequestSchema: GenMessage<DeleteMemoryRequest>;
+
+/**
  * @generated from message xshell.dsh.v1.ListSpacesRequest
  */
 export declare type ListSpacesRequest = Message<"xshell.dsh.v1.ListSpacesRequest"> & {
@@ -1436,6 +1576,14 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
      */
     value: SpaceContents;
     case: "contents";
+  } | {
+    /**
+     * What an agent or the person has changed in a memory, whole.
+     *
+     * @generated from field: xshell.dsh.v1.Memory memory = 5;
+     */
+    value: Memory;
+    case: "memory";
   } | { case: undefined; value?: undefined };
 };
 

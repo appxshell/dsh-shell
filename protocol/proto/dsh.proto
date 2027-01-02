@@ -236,6 +236,45 @@ message RemoveSkillRequest {
   string skill_id = 2;
 }
 
+// What an agent keeps of what it has learned. The person can read, correct and delete all of it.
+message Memory {
+  // Whose it is, by the A2A card: "superagent" has what it knows about the person, "bot/<id>" what a Bot has learned in its
+  // role, in whichever Space, and "space/<id>" the notes of a Space.
+  string card = 1;
+  // In the order they came.
+  repeated Entry entries = 2;
+
+  message Entry {
+    // Another one once the text is another.
+    string id = 1;
+    // One line.
+    string text = 2;
+  }
+}
+
+message ListMemoryRequest {
+  // Only this one's. All that have something in them when empty.
+  string card = 1;
+}
+
+message ListMemoryResponse {
+  // The SuperAgent's first, then the Bots', then the Spaces'.
+  repeated Memory memories = 1;
+}
+
+message EditMemoryRequest {
+  string card = 1;
+  // The entry that the text takes the place of. A new one without it, or when it is gone by now.
+  string entry_id = 2;
+  string text = 3;
+}
+
+message DeleteMemoryRequest {
+  string card = 1;
+  // Those that are gone by now don't matter.
+  repeated string entry_ids = 2;
+}
+
 message ListSpacesRequest {}
 
 message ListSpacesResponse {
@@ -396,5 +435,7 @@ message SyncFrame {
     Activity activity = 4;
     // What is in a Space now, whole, when the person has changed it.
     SpaceContents contents = 10;
+    // What an agent or the person has changed in a memory, whole.
+    Memory memory = 5;
   }
 }

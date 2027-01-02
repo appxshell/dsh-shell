@@ -9,6 +9,7 @@ import { type Config as Leading, ROLE } from "../leading/index.ts";
 import { SUPERAGENT_PRESET } from "../spaces/index.ts";
 import { BOT_IDS, type BotId, BOTS, FORMER_LEAD_PRESET, othersThan, presetOf } from "./bots.ts";
 import LEAD from "./lead.md" with { type: "text" };
+import LEARNING from "./learning.md" with { type: "text" };
 import SUPERAGENT from "./superagent.md" with { type: "text" };
 import WORKER from "./worker.md" with { type: "text" };
 
@@ -41,7 +42,11 @@ function botPreset(id: BotId): PresetDefinition {
     id: presetOf(id),
     name: called,
     description: covers,
-    plugins: [...basics(instructions, { lead, member: WORKER, board: true }), ...plugins, ...forLeading(others)],
+    plugins: [
+      ...basics(`${instructions}\n${LEARNING}`, { lead, member: WORKER, board: true }),
+      ...plugins,
+      ...forLeading(others),
+    ],
   };
 }
 
