@@ -76,7 +76,7 @@ function Approval(props: ReplyProps) {
           <Text>{t("decide.why", { why: action().why })}</Text>
         </If>
       </View>
-      <Text role="caption">{riskOf(action())}</Text>
+      <Text role="caption">{riskOf(asked(), action())}</Text>
       <If
         when={action().command !== ""}
         else={
@@ -106,7 +106,11 @@ function Approval(props: ReplyProps) {
   );
 }
 
-function riskOf({ reach }: Action): string {
+/** Dsh's tools that look at files. Ours asks before they do outside a space's folders. */
+const LOOKS = new Set(["read", "glob", "grep"]);
+
+function riskOf({ tool }: Asked, { reach }: Action): string {
+  if (LOOKS.has(tool)) return t("decide.risk.look");
   if (reach === "danger-full-access") return t("decide.risk.everything");
   if (reach === "workspace-write") return t("decide.risk.folders");
   return t("decide.risk.unknown");

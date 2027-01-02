@@ -5,6 +5,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 /** The methods of the DSH protocol that the app calls. */
 export type Method =
   | "AddMcpServer"
+  | "CreateSpace"
   | "GetSpaceContents"
   | "ListSpaces"
   | "ListSpaceTimeline"
@@ -21,7 +22,10 @@ export type Request = Record<string, JsonValue>;
 
 /** One host, spoken to in the DSH protocol. Messages are proto JSON. */
 export interface Connection {
-  /** Whether the host is on the computer that this app runs on. Only there can it be told to run a program. */
+  /**
+   * Whether the host is on the computer that this app runs on. Only there can it be told to run a program, or where a
+   * folder is.
+   */
   here: boolean;
   /**
    * Calls a method. Rejects with a `HostError` when the host refuses, and with link's own error when it can't be

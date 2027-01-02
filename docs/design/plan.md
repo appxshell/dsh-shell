@@ -50,8 +50,10 @@ on the list of tasks. What was handed over opens in every version, with a previe
 Spaces write to each other with `send_to_space` ([how](plugin.md#messages-between-spaces)), and a space has MCP servers and
 skills of its own ([how](plugin.md#what-a-space-adds)).
 
-Left of M0: in the app, making a space with the lead, members and folders you pick, which so far only dsh's own
-interface can (step 5; a lead does pick its members itself); @-mentions; the SuperAgent posting in spaces as you; and the walks by hand
+In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
+([how](plugin.md#key-flows)).
+
+Left of M0: @-mentions (step 5); the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
 
 After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).

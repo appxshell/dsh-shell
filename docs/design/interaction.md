@@ -107,7 +107,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Activity log   | Every step the SuperAgent took and every permission you gave, newest first                                                                                                                                | `ListSpaceTimeline` (activity only)                    |
 | Tasks          | All, Needs you, Scheduled; each card's name, Bot, space, state and progress; finished ones folded at the bottom; the tab badge counts Needs you                                                           | `ListTasks`, `ListSchedules`                           |
 | Task details   | The summary timeline (taken on, handoffs, questions, result); a composer to the Bot at work; Go to space                                                                                                  | `GetTask`, `SubscribeToTask`, `SendMessage`            |
-| Spaces         | Every space but the default one: its lead Bot, member count, and marks for new messages or something waiting; New space                                                                                   | `ListSpaces`, `CreateSpace`                            |
+| Spaces         | Every space but the default one: its lead Bot, member count, and marks for new messages or something waiting; New space                                                                                   | `ListSpaces`, `CreateSpace` (built)                    |
 | Space          | The lead Bot's status line, members' messages, folded handoffs, messages from other spaces, deliverable cards; members and report level on top                                                            | `ListSpaceTimeline`, `SendMessage`                     |
 | Space settings | In the order of a space's contents: instructions, members, folders and GitHub repositories, skills, MCP servers and connectors, schedules, task board and notes, report level, permissions, Agent Card    | `GetSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` |
 | Deliverables   | Filters by kind, newest first; each row's kind, version and space                                                                                                                                         | `ListDeliverables`                                     |
@@ -129,6 +129,13 @@ first page. To come: cards for tasks, mentions and files, the activity log, and 
 What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
 yet, but you can tell its lead or the SuperAgent to write to it.
 Once answered, a decision stays among the messages as what was asked with what you said.
+
+A new space, from a button under the list of spaces: its name and what it is for, which is all it takes. Who leads it, who else is there
+from the start and which folders it works in are one press away, for whoever wants to say it; otherwise the General Bot leads, brings in
+others when it needs them, and has no folders of yours. The space opens as soon as it is made, with what you wrote as your first message and its
+lead at work on it. On the host's computer you pick folders with the system's own dialog; on any other device, from the names of those that
+spaces work in already, and the page says where to go for others. When it can't be made, the page says why and keeps what you typed.
+Its settings say who works there and in which folders. Changing either is to come.
 
 Of a space's settings: its MCP servers, called tools, and its skills, from a button in the header of every space but the default
 one. Adding tools takes a name, a program or an address, and keys, which are typed hidden. Before the button that adds them, the page

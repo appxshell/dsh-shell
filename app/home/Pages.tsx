@@ -8,6 +8,7 @@ import { ServerPage } from "../contents/ServerPage";
 import { SkillPage } from "../contents/SkillPage";
 import { DeliverablePage } from "../deliverables/DeliverablePage";
 import { DeliverablesPage } from "../deliverables/DeliverablesPage";
+import { NewSpacePage } from "../spaces/NewSpacePage";
 import { SpacePage } from "../spaces/SpacePage";
 import { pages } from "./stack";
 
@@ -19,6 +20,8 @@ export function Pages(props: { home: () => JSX.Element }) {
         switch (page.name) {
           case "home":
             return <NavPage headerVisible={false}>{props.home()}</NavPage>;
+          case "new-space":
+            return <NewSpacePage followed={page.followed} onBack={back} />;
           case "space":
             return <SpacePage followed={page.followed} id={page.id} draft={page.draft} onBack={back} />;
           case "contents":
