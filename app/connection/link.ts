@@ -53,6 +53,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       const { spaceId: _, ...page } = request;
       return [`${inSpace(request)}/timeline?${query(page)}`];
     }
+    case "ListSpending":
+      return ["/spending"];
     case "ListTasks":
       return [`/tasks?${query(request)}`];
     case "OpenFile":

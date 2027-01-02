@@ -3,12 +3,14 @@
 // It ends once the lead has nothing more to do and no member works, or once the person has stopped it.
 
 import type { Artifact, Message, Part, Task } from "@appxshell/dsh-protocol/a2a";
+import type { Spending } from "@appxshell/dsh-protocol/dsh";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 
 import { decisionIn, waitingIn } from "../decisions/parts.ts";
 import type { Records } from "../records/index.ts";
 import type { BotId } from "../roster/bots.ts";
+import { plus } from "../spending/index.ts";
 import { cardAt, cardOf } from "../timeline/messages.ts";
 import {
   cut,
@@ -21,6 +23,7 @@ import {
   waiting,
   whyItFailed,
   withResult,
+  withSpent,
   working,
 } from "./index.ts";
 import { Words } from "./words.ts";
@@ -46,6 +49,8 @@ export class LeadWork {
   #asked: Message | undefined;
   /** What the schedule is for that it is from, if it is from one. */
   #about = "";
+  /** What the lead has used since then without being at a task. It counts for the task that comes of it. */
+  #spent: Spending | undefined;
   #lastTurn: TurnEndReason = { kind: "completed" };
   #words = new Words();
   /** The ids of what the person says about the task, until the lead hears it. */
@@ -66,6 +71,7 @@ export class LeadWork {
   hear(message: Message, about = ""): void {
     this.#asked = message;
     this.#about = about;
+    this.#spent = undefined;
     if (this.#addressed.delete(message.messageId)) this.#add(this.#words.asked(message));
   }
 
@@ -83,6 +89,13 @@ export class LeadWork {
   note(message: Message): void {
     const task = this.#id === undefined ? undefined : this.#records.task(this.#id);
     if (task !== undefined) this.#records.saveTask(told(task, [message]));
+  }
+
+  /** By the lead or a member, while it is at a task. */
+  spend(spent: Spending): void {
+    const task = this.#current();
+    if (task === undefined) this.#spent = plus(this.#spent, spent);
+    else this.#records.saveTask(withSpent(task, spent));
   }
 
   turnEnded(reason: TurnEndReason): void {
@@ -165,7 +178,9 @@ export class LeadWork {
     const id = crypto.randomUUID();
     const messageId = cardAt(place(), id);
     const asked = this.#asked === undefined ? [] : [this.#asked];
-    const task = told(open({ id, spaceId, bot, title: this.#about || titleOf(this.#asked), messageId }), asked);
+    const title = this.#about || titleOf(this.#asked);
+    const begun = told(open({ id, spaceId, bot, title, messageId }), asked);
+    const task = this.#spent === undefined ? begun : withSpent(begun, this.#spent);
     this.#id = id;
     this.#words = new Words();
     this.#stopped = undefined;

@@ -80,6 +80,8 @@ Decided.
   Spaces and Bots don't change.
 - Web search uses DeepSeek's own search by default (0.4.1). It is billed for each search, 5 CNY for 1,000, apart from the
   model's tokens. The Researcher and the General Bot search, so setting up dsh has to say so. (From docs.)
+- dsh's logs have the tokens of every answer, one that broke off included, and no price anywhere. An account's balance can be read
+  only with its sign-in to DeepSeek, not with a key. (From source, 0.4.1-alpha.2.)
 - An answerer of questions or approvals passes the request on with `next()`. In dsh web that waits for as long as the
   request is open, and fails when dsh stops. An answerer that has answered itself still has to catch that failure, or dsh
   reports a fatal error as it stops. (Tried 2027-01-02.)

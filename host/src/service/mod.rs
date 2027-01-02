@@ -27,7 +27,7 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 24] = [
+const METHODS: [&str; 25] = [
     "AddMcpServer",
     "CancelTask",
     "CreateSchedule",
@@ -43,6 +43,7 @@ const METHODS: [&str; 24] = [
     "ListSpaceActivity",
     "ListSpaceTimeline",
     "ListSpaces",
+    "ListSpending",
     "ListTasks",
     "OpenFile",
     "RemoveMcpServer",

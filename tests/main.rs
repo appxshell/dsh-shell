@@ -17,6 +17,8 @@ mod protocol;
 mod schedules;
 mod setup;
 mod space;
+#[cfg(unix)]
+mod spending;
 mod superagent;
 mod tasks;
 mod timeline;

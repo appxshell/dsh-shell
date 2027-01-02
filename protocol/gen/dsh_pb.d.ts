@@ -313,6 +313,13 @@ export declare type TaskDetails = Message<"xshell.dsh.v1.TaskDetails"> & {
    * @generated from field: google.protobuf.Timestamp started_at = 4;
    */
   startedAt?: Timestamp | undefined;
+
+  /**
+   * What it has cost so far. Empty for a task from before that was kept.
+   *
+   * @generated from field: xshell.dsh.v1.Spending spent = 5;
+   */
+  spent?: Spending | undefined;
 };
 
 /**
@@ -320,6 +327,112 @@ export declare type TaskDetails = Message<"xshell.dsh.v1.TaskDetails"> & {
  * Use `create(TaskDetailsSchema)` to create a new message.
  */
 export declare const TaskDetailsSchema: GenMessage<TaskDetails>;
+
+/**
+ * What models cost the person, by the prices that are published for them: an estimate. The bill is their provider's.
+ *
+ * @generated from message xshell.dsh.v1.Spending
+ */
+export declare type Spending = Message<"xshell.dsh.v1.Spending"> & {
+  /**
+   * The same in both currencies, since which of them the person is billed in isn't known.
+   *
+   * @generated from field: double cny = 1;
+   */
+  cny: number;
+
+  /**
+   * @generated from field: double usd = 2;
+   */
+  usd: number;
+
+  /**
+   * All that the models read and wrote.
+   *
+   * @generated from field: int64 tokens = 3;
+   */
+  tokens: bigint;
+
+  /**
+   * Whether a model took part whose price isn't known, so that it cost more than this.
+   *
+   * @generated from field: bool incomplete = 4;
+   */
+  incomplete: boolean;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Spending.
+ * Use `create(SpendingSchema)` to create a new message.
+ */
+export declare const SpendingSchema: GenMessage<Spending>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpendingRequest
+ */
+export declare type ListSpendingRequest = Message<"xshell.dsh.v1.ListSpendingRequest"> & {
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpendingRequest.
+ * Use `create(ListSpendingRequestSchema)` to create a new message.
+ */
+export declare const ListSpendingRequestSchema: GenMessage<ListSpendingRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpendingResponse
+ */
+export declare type ListSpendingResponse = Message<"xshell.dsh.v1.ListSpendingResponse"> & {
+  /**
+   * The days on which something was spent, the latest first.
+   *
+   * @generated from field: repeated xshell.dsh.v1.ListSpendingResponse.Day days = 1;
+   */
+  days: ListSpendingResponse_Day[];
+
+  /**
+   * The day the prices are from, such as "2027-01-02".
+   *
+   * @generated from field: string prices_of = 2;
+   */
+  pricesOf: string;
+
+  /**
+   * The day it is at the host.
+   *
+   * @generated from field: string today = 3;
+   */
+  today: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpendingResponse.
+ * Use `create(ListSpendingResponseSchema)` to create a new message.
+ */
+export declare const ListSpendingResponseSchema: GenMessage<ListSpendingResponse>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpendingResponse.Day
+ */
+export declare type ListSpendingResponse_Day = Message<"xshell.dsh.v1.ListSpendingResponse.Day"> & {
+  /**
+   * On the host's calendar, such as "2027-01-02".
+   *
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * @generated from field: xshell.dsh.v1.Spending spent = 2;
+   */
+  spent?: Spending | undefined;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpendingResponse.Day.
+ * Use `create(ListSpendingResponse_DaySchema)` to create a new message.
+ */
+export declare const ListSpendingResponse_DaySchema: GenMessage<ListSpendingResponse_Day>;
 
 /**
  * Work that a lead hands to a Bot, or a Bot hands back to its lead: Message.metadata["dsh.handoff"]. The message's

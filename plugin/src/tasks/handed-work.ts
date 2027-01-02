@@ -2,6 +2,7 @@
 // a message after that starts again, which is another task.
 
 import type { Message, Task } from "@appxshell/dsh-protocol/a2a";
+import type { Spending } from "@appxshell/dsh-protocol/dsh";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 import type { SubagentRunEndInfo } from "@deepseek-ai/dsh-subagent";
@@ -10,7 +11,7 @@ import type { Records } from "../records/index.ts";
 import type { BotId } from "../roster/bots.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { cardAt, cardOf } from "../timeline/messages.ts";
-import { detailsOf, end, open, told, whyItFailed } from "./index.ts";
+import { detailsOf, end, open, told, whyItFailed, withSpent } from "./index.ts";
 import { Words } from "./words.ts";
 
 interface Handed {
@@ -60,6 +61,10 @@ export class HandedWork {
   /** The Bot says something, which has this content. */
   say(message: Message, content: readonly ContentBlock[]): void {
     this.#add(this.#words.said(message, content));
+  }
+
+  spend(spent: Spending): void {
+    this.#save(withSpent(this.#task, spent));
   }
 
   finish(info: SubagentRunEndInfo): void {

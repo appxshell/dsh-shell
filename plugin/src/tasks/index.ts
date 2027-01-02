@@ -15,7 +15,7 @@ import {
   TaskState,
   TaskStatusSchema,
 } from "@appxshell/dsh-protocol/a2a";
-import { Decision_Kind, type TaskDetails, TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
+import { Decision_Kind, type Spending, type TaskDetails, TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
 import type { ContentBlock } from "@deepseek-ai/dsh-llm";
@@ -24,6 +24,7 @@ import type { SubagentRunEndInfo } from "@deepseek-ai/dsh-subagent";
 
 import { decisionIn, waitingIn } from "../decisions/parts.ts";
 import type { BotId } from "../roster/bots.ts";
+import { plus } from "../spending/index.ts";
 
 /** Where a task's metadata holds its `TaskDetails`. */
 const DETAILS = "dsh.task";
@@ -70,6 +71,13 @@ export function told(task: Task, messages: Message[], earlier: string[] = []): T
   if (messages.length === 0) return task;
   const own = messages.map((one) => ({ ...one, taskId: task.id, referenceTaskIds: earlier }));
   return { ...task, history: [...task.history, ...own] };
+}
+
+/** The same task with what was just spent on it. */
+export function withSpent(task: Task, spent: Spending): Task {
+  const before = detailsOf(task);
+  const details = { ...before, spent: plus(before.spent, spent) };
+  return { ...task, metadata: { ...task.metadata, [DETAILS]: toJson(TaskDetailsSchema, details) } };
 }
 
 /** The same task while it waits for the person, and what for. */

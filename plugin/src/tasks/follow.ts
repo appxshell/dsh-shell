@@ -9,7 +9,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
 import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
-import type { Session, SessionEvent } from "@deepseek-ai/dsh-session";
+import type { Session, SessionEvent, SessionId } from "@deepseek-ai/dsh-session";
 import type { SessionProjectionRegistry } from "@deepseek-ai/dsh-session-projection";
 import type { SubagentRunEndInfo, SubagentRunInfo } from "@deepseek-ai/dsh-subagent";
 import type { PresentedFile } from "@deepseek-ai/dsh-tool-present/types";
@@ -39,6 +39,8 @@ export interface AtWork {
   handedTo: (session: string) => HandedWork | undefined;
   /** The sessions of those that this lead has at work now. */
   membersOf: (session: string) => ReadonlySet<string>;
+  /** The work that counts what the agent of this session uses. */
+  workOf: (session: Session) => HandedWork | LeadWork | undefined;
 }
 
 interface Parts {
@@ -190,7 +192,14 @@ export function follow(ctx: Context, { records, schedules, joining }: Parts): At
   ctx.on("agent/status", ({ agent }: { agent: Agent }) => leads.get(agent.session)?.settle());
   ctx.on("subagent/start", begin);
   ctx.on("subagent/end", finish);
-  return { leadOf, handedTo: (session) => handed.get(session), membersOf };
+
+  function workOf(session: Session): HandedWork | LeadWork | undefined {
+    const [leadId] = [...members].find(([, those]) => those.has(session.id)) ?? [];
+    const lead = leadId === undefined ? session : ctx.agents.get(leadId as SessionId)?.session;
+    return handed.get(session.id) ?? (lead && leadOf(lead));
+  }
+
+  return { leadOf, handedTo: (session) => handed.get(session), membersOf, workOf };
 }
 
 type Said = SessionEvent<"user/message" | "assistant/message">;
