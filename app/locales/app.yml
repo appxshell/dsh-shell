@@ -326,6 +326,51 @@ tasks.rejected:
   zh-CN: 已退回
   zh-TW: 已退回
 
+decide.allow_question:
+  en: "Allow this?"
+  zh-CN: 允许这样做吗？
+  zh-TW: 允許這樣做嗎？
+
+decide.tool:
+  en: "What “%{tool}” would do"
+  zh-CN: "“%{tool}”将要做的事"
+  zh-TW: "「%{tool}」將要做的事"
+
+decide.allow:
+  en: "Allow this once"
+  zh-CN: 允许这一次
+  zh-TW: 允許這一次
+
+decide.refuse:
+  en: "Don't allow"
+  zh-CN: 不允许
+  zh-TW: 不允許
+
+decide.own_words:
+  en: "Or say it in your own words"
+  zh-CN: 或者用自己的话说
+  zh-TW: 或者用自己的話說
+
+decide.your_answer:
+  en: "Your answer"
+  zh-CN: 你的回答
+  zh-TW: 你的回答
+
+decide.answer:
+  en: "Answer"
+  zh-CN: 回答
+  zh-TW: 回答
+
+decide.skip:
+  en: "Skip"
+  zh-CN: 跳过
+  zh-TW: 跳過
+
+decide.not_sent:
+  en: "Not sent. Try again."
+  zh-CN: 没有发出去，请再试一次。
+  zh-TW: 沒有傳出去，請再試一次。
+
 trouble.dsh_offline:
   en: "The computer is there, but its dsh doesn't answer. Trying again."
   zh-CN: 电脑在线，但它的 dsh 没有响应，正在重试。
@@ -382,9 +427,9 @@ talk.not_sent:
   zh-TW: 沒有傳出去，點一下重試
 
 talk.needs_you:
-  en: "A task here waits for your answer. For now, answer it in dsh."
-  zh-CN: 这里有任务在等你回答，目前请在 dsh 里回答。
-  zh-TW: 這裡有任務在等你回答，目前請在 dsh 裡回答。
+  en: "Something at the end of this page waits for your decision"
+  zh-CN: 有事等你决定，在这一页的最后
+  zh-TW: 有事等你決定，在這一頁的最後
 
 talk.working:
   en: "Working"

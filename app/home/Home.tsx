@@ -55,7 +55,7 @@ export async function start() {
 
 export function Home() {
   return (
-    <Scroll class="bg-background flex-1">
+    <Scroll class="bg-background flex-1" keyboardShouldPersistTaps="handled">
       <View class="w-full max-w-xl gap-6 self-center p-6 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         <Text role="headline" headingLevel={1}>
           DSH Shell

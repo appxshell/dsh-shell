@@ -1,0 +1,98 @@
+import { expect, open, test } from "nsh/test";
+
+const opened = async (options: Parameters<typeof open>[1] = {}) => {
+  const app = await open("./fake-decisions.tsx", { platform: "macos", ...options });
+  await app.waitFor("Which day?");
+  return app;
+};
+
+/** The same, in the space with the SuperAgent, where only the first of the tasks is. */
+const inSpace = async (options: Parameters<typeof open>[1] = {}) => {
+  const app = await opened(options);
+  await app.press("Chat");
+  await app.waitFor("Open the shop, please");
+  await app.waitFor("Which day?");
+  return app;
+};
+
+/** On the last of the three cards. */
+const ANSWER_NAME = "id:decision >> nth=2 >> role:button[Answer]";
+
+for (const platform of ["macos", "ios"] as const) {
+  test(`on ${platform} questions are answered in the space they are about`, async () => {
+    const app = await inSpace({ platform });
+    expect(app.shows("Something at the end of this page waits for your decision")).toBe(true);
+    expect(app.shows("The sign goes outside")).toBe(false);
+    expect(app.enabled("role:button[Answer]")).toBe(false);
+    await app.press("Saturday");
+    await app.press("Neighbours");
+    await app.press("Friends");
+    await app.press("role:button[Answer]");
+    await app.waitFor("Which day?", { state: "gone" });
+    expect(app.shows("id:decision")).toBe(false);
+  });
+}
+
+test("the host hears which options were picked", async () => {
+  const app = await inSpace();
+  await app.press("Saturday");
+  await app.press("Neighbours");
+  await app.press("Friends");
+  await app.press("role:button[Answer]");
+  await app.waitFor("Which day?", { state: "gone" });
+  await app.press("role:button[Back]");
+  await app.waitFor("Heard one/day Saturday, one/who Neighbours Friends");
+});
+
+test("the person's own words take the place of an option, or stand beside several", async () => {
+  const app = await inSpace();
+  await app.press("Monday");
+  await app.type("label:Which day? Or say it in your own words", "Sunday");
+  await app.press("Friends");
+  await app.type("label:Who comes? Or say it in your own words", "the baker");
+  await app.press("role:button[Answer]");
+  await app.waitFor("Which day?", { state: "gone" });
+  await app.press("role:button[Back]");
+  await app.waitFor("Heard one/day Sunday, one/who Friends the baker");
+});
+
+test("questions can be skipped", async () => {
+  const app = await inSpace();
+  await app.press("role:button[Skip]");
+  await app.waitFor("Which day?", { state: "gone" });
+  await app.press("role:button[Back]");
+  await app.waitFor("Heard one/day");
+});
+
+for (const [button, verdict] of [
+  ["Allow this once", "ALLOWED"],
+  ["Don't allow", "REFUSED"],
+] as const) {
+  test(`on the list of tasks, an action shows what it would do: ${button}`, async () => {
+    const app = await opened();
+    expect(app.shows("The sign goes outside")).toBe(true);
+    expect(app.shows("What “bash” would do")).toBe(true);
+    expect(app.texts().some((text) => text.includes("command: echo open > ../sign.txt"))).toBe(true);
+    await app.press(`role:button[${button}]`);
+    await app.waitFor("The sign goes outside", { state: "gone" });
+    await app.waitFor(`Heard two ${verdict}`);
+  });
+}
+
+test("an answer that couldn't be sent stays, says so, and can be sent again", async () => {
+  const app = await opened();
+  await app.type("label:What is it called? Your answer", "Lose this");
+  const send = () => app.press(ANSWER_NAME);
+  await send();
+  await app.waitFor("Not sent. Try again.");
+  await send();
+  await app.waitFor("Heard three Lose this");
+});
+
+test("one that another device has answered meanwhile just goes", async () => {
+  const app = await opened();
+  await app.type("label:What is it called? Your answer", "Late");
+  await app.press(ANSWER_NAME);
+  await app.waitFor("What is it called?", { state: "gone" });
+  expect(app.shows("Not sent. Try again.")).toBe(false);
+});

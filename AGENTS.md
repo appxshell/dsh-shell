@@ -28,9 +28,9 @@ or later: dsh runs on nothing else.
 ## Working here
 
 - The plugin holds the SuperAgent and three Bots, each of which can lead a Space of the others, and implements the DSH
-  protocol, which reads and speaks in a Space so far; the host connects to dsh, signing in through the plugin, and carries the
+  protocol, which reads, speaks in a Space and answers decisions so far; the host connects to dsh, signing in through the plugin, and carries the
   protocol to paired devices over link; the app holds the host on a desktop or pairs with one elsewhere, shows spaces
-  and tasks as they change, and has the conversation in each Space. What M0 adds, and in
+  and tasks as they change, has the conversation in each Space, and puts decisions to the person. What M0 adds, and in
   which order, is in `docs/design/plan.md`. `docs/design/` is this repository's own kind of document, beside the
   ones CONTRIBUTING lists: the product, interaction, domain, protocol, plugin and host designs. Like the
   architecture, it is English only, and it marks each statement Decided, Proposed or Unverified.

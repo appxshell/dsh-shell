@@ -25,7 +25,7 @@ Early development. On a Mac, Windows or Linux desktop, the app finds the dsh tha
 one, and stays connected to it; `dsh-shell` does the same on a computer without a screen. The dsh plugin lets it in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
 Bot, the Researcher or the Writer) and brings back the result, and a first other Space, where the General Bot leads the
 other two. The app on your phone pairs with that computer by a code it shows. Both show your Spaces, your tasks and what waits for your decision, as they
-change, and in each Space you talk with its lead. You can't decide or open a document in the app yet: do that in dsh's own web
+change, and in each Space you talk with its lead and answer what it asks. You can't open a document in the app yet: do that in dsh's own web
 interface. Nor does the app install dsh,
 our plugin or a model key yet: it says which is missing. The desktop app is tried on macOS only.
 
