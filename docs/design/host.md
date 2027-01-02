@@ -45,8 +45,9 @@ when a device was last online.
    looking until it is there. Asking a device to install the plugin is to come.
 2. **Pair** (built): `dsh-shell pair` shows a pairing code in the terminal, as a QR code and as text, for as long as it runs
    and at most five minutes; the desktop app shows the same when the person chooses to add a device. The device scans or pastes the code in DSH Shell and
-   joins the trusted list with full control by default. In the first release every paired device can add devices and revoke
-   others. See [Pairing a device](link.md#pairing-a-device).
+   joins the trusted list with full control by default. In the first release every paired device can list, rename and
+   revoke devices, but a new one is added only at the host, where the code is shown. See
+   [Pairing a device](link.md#pairing-a-device).
 3. **A device connects**: it opens `Sync`, whose first frame has the versions, reads the lists, and follows the changes
    (built). To come: it sends the last sequence it received and gets the changes since; if the plugin no longer has
    changes that old, it reads everything first.
@@ -99,8 +100,10 @@ Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux an
 
 Decided with link (2026-12-22):
 
-1. **Who manages devices**: in the first release, every paired device can add devices and revoke others. `xshell-link-rust`
-   leaves a callback so the host can refuse by permission later.
+1. **Who manages devices**: in the first release, every paired device can list, rename and revoke devices.
+   `xshell-link-rust` leaves a callback so the host can refuse by permission later. Adding one is done only at the host,
+   which alone makes pairing codes (changed 2026-12-31 by link's
+   [0023](https://github.com/appxshell/link/blob/main/docs/decisions/0023-one-pairing-code.md)).
 2. **The key on headless Linux**: the system keychain when there is one; otherwise a plaintext file only its user can
    read (folder 700, file 600; the host refuses to start when they are looser); or read from a systemd credential or a
    Docker secret. Encrypted storage comes later. Anyone who can read the file can act as the host.
@@ -114,9 +117,9 @@ link's plan (what is built is in link's own reference):
   before disconnecting.
 - **Pairing codes**: the text, which is also the QR code's content, and an expiry; cancellable.
 - **Devices**: list (identity, name, platform, joined, last online), rename, revoke. Done from a device, these go
-  through link's control protocol, which DSH doesn't implement.
-- **Events**: paired, revoked, connected, disconnected, switched between direct and relayed, each with the device's
-  identity.
+  over link's management protocol, which DSH doesn't implement.
+- **Changes**: no events for paired, revoked, connected or a changed path. A signal says that something changed, and the
+  host reads the devices and each one's presence as they are now.
 - **Streams**: accept and open bidirectional and unidirectional streams with the peer's identity; iroh's stream types
   directly, with priorities and abort.
 - **Path**: whether the connection is direct or relayed, and the round-trip time.
