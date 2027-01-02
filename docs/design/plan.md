@@ -60,13 +60,14 @@ delete all of it in the app.
 Spaces do things at set times: you set them up in the app or ask for them, and change, pause or delete them
 ([how](plugin.md#schedules)).
 
+You make Bots of your own: the SuperAgent drafts one, and you go over it and save it
+([how](plugin.md#the-persons-own-bots)).
+
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 
 Left of M0: @-mentions (step 5); the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
-
-After M0, and after memory and schedules: custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 

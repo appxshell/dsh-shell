@@ -71,7 +71,7 @@ async fn a_lead_sets_it_up_when_asked_and_gets_to_it_on_time() {
     let lab = Lab::with_scripts(&json!([
         { "who": SUPERAGENT,
           "tools": [
-            "ask_user_question", "forget", "interrupt_agent", "list_agents", "present", "remember",
+            "ask_user_question", "draft_bot", "forget", "interrupt_agent", "list_agents", "present", "remember",
             "schedule_create", "schedule_edit", "send_message", "send_to_space", "subagent", "wait_agent",
           ],
           "steps": [

@@ -4,6 +4,7 @@
 import { type Message, MessageSchema, type Part, Role, type Task, TaskState } from "@appxshell/dsh-protocol/a2a";
 import {
   BetweenSpacesSchema,
+  BotDraftSchema,
   HandoffSchema,
   Participant_Kind,
   ParticipantSchema,
@@ -18,7 +19,8 @@ import type { SessionEvent } from "@deepseek-ai/dsh-session";
 import { versions } from "../deliverables/index.ts";
 import { SOURCE as FROM_A_SPACE, textFrom } from "../delivery/messages.ts";
 import { sentIn } from "../delivery/sent.ts";
-import { botCalled, type BotId, botName, botOn, BOTS } from "../roster/bots.ts";
+import { botCalled, type BotId, botName, botOn } from "../roster/bots.ts";
+import { draftedIn } from "../roster/drafted.ts";
 import { dueIn } from "../schedules/due.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { END_STATES, textOf, textPart } from "../tasks/index.ts";
@@ -31,6 +33,8 @@ const BETWEEN = "dsh.between";
 const HANDOFF = "dsh.handoff";
 /** And its `Scheduled`. */
 const SCHEDULED = "dsh.scheduled";
+/** And its `BotDraft`. */
+const BOT_DRAFT = "dsh.bot_draft";
 /** And when it was said, as a timestamp in proto JSON. */
 const TIME = "dsh.time";
 
@@ -69,6 +73,11 @@ export function inWordsOf(space: Pick<Space, "id" | "leadBotId">, event: Session
     return inWords({ messageId, contextId: space.id, role: Role.AGENT, time }, content, leadOf(space));
   }
   if (event.type === "tool/result") {
+    const drafted = draftedIn(event.data.meta);
+    if (drafted !== undefined) {
+      const init = { messageId: placeIn(space.id, event.seq), contextId: space.id, role: Role.AGENT, time };
+      return message(init, [textPart(drafted.name)], leadOf(space), { botDraft: drafted });
+    }
     const sent = sentIn(event.data.meta);
     if (sent === undefined) return undefined;
     const between = { fromSpaceId: space.id, toSpaceId: sent.to };
@@ -173,12 +182,13 @@ interface Added {
   between?: MessageInitShape<typeof BetweenSpacesSchema>;
   handoff?: MessageInitShape<typeof HandoffSchema>;
   scheduled?: MessageInitShape<typeof ScheduledSchema>;
+  botDraft?: MessageInitShape<typeof BotDraftSchema>;
 }
 type Init = MessageInitShape<typeof MessageSchema> & { time: number };
 
 const HUMAN: Who = { kind: Participant_Kind.HUMAN };
 
-const botAs = (id: BotId): Who => ({ kind: Participant_Kind.BOT, botId: id, displayName: BOTS[id].name });
+const botAs = (id: BotId): Who => ({ kind: Participant_Kind.BOT, botId: id, displayName: botName(id) });
 
 function leadOf({ leadBotId }: Pick<Space, "leadBotId">): Who {
   if (leadBotId === "") return { kind: Participant_Kind.SUPERAGENT };
@@ -195,7 +205,7 @@ function message(
   { time, ...init }: Init,
   parts: Part[],
   who: Who,
-  { between, handoff, scheduled }: Added = {},
+  { between, handoff, scheduled, botDraft }: Added = {},
 ): Message {
   const metadata = {
     [PARTICIPANT]: toJson(ParticipantSchema, create(ParticipantSchema, who)),
@@ -203,6 +213,7 @@ function message(
     ...(between && { [BETWEEN]: toJson(BetweenSpacesSchema, create(BetweenSpacesSchema, between)) }),
     ...(handoff && { [HANDOFF]: toJson(HandoffSchema, create(HandoffSchema, handoff)) }),
     ...(scheduled && { [SCHEDULED]: toJson(ScheduledSchema, create(ScheduledSchema, scheduled)) }),
+    ...(botDraft && { [BOT_DRAFT]: toJson(BotDraftSchema, create(BotDraftSchema, botDraft)) }),
   };
   return create(MessageSchema, { ...init, parts, metadata });
 }

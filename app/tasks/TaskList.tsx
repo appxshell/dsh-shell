@@ -59,7 +59,7 @@ export const title = (task: Task): string => detailsOf(task).title;
 /** Who does it: a Bot, or the lead of its space. */
 export function doer(followed: Followed, task: Task): string {
   const { botId } = detailsOf(task);
-  return botId === "" ? leadName(followed, task.contextId) : botName(botId);
+  return botId === "" ? leadName(followed, task.contextId) : botName(followed, botId);
 }
 
 /** What whoever does it is at now. Empty when nobody works on it, or nothing can be told. */

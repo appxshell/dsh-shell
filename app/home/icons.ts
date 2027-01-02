@@ -26,6 +26,14 @@ export const DELIVERABLES: Drawing = [
   ["path", "M9 13h6"],
   ["path", "M9 17h4"],
 ];
+export const BOTS: Drawing = [
+  ["rect", 4, 8, 16, 11, 3],
+  ["path", "M12 8V4"],
+  ["path", "M9 12.5v2"],
+  ["path", "M15 12.5v2"],
+  ["path", "M2 12.5v2"],
+  ["path", "M22 12.5v2"],
+];
 export const PANEL: Drawing = [
   ["rect", 3, 4, 18, 16, 2],
   ["path", "M15 4v16"],

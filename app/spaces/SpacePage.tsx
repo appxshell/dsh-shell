@@ -6,6 +6,7 @@ import { t } from "nsh/i18n";
 import { Icon, IconButton, ListRow, Skeleton, Spinner, Text } from "xshell-ui";
 
 import { nowInWords } from "../activity/steps";
+import { DraftCard } from "../bots/DraftCard";
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
 import { openBeside } from "../home/beside";
@@ -53,8 +54,8 @@ export function SpacePage(props: SpacePageProps) {
   });
   const titleOf = (other: string) => nameIn(followed, other) || t("spaces.untitled");
   /** Who said it, and where from or to when it passed between Spaces. */
-  const who = ({ from, between, task, handoff }: Line) => {
-    if (task !== undefined || handoff !== undefined) return "";
+  const who = ({ from, between, task, handoff, draft }: Line) => {
+    if ([task, handoff, draft].some((one) => one !== undefined)) return "";
     if (between === undefined) return from;
     if (between.toSpaceId === id) return t("talk.from_space", { who: from, space: titleOf(between.fromSpaceId) });
     return t("talk.to_space", { who: from, space: titleOf(between.toSpaceId) });
@@ -128,12 +129,19 @@ export function SpacePage(props: SpacePageProps) {
                         <If
                           when={line().handoff}
                           else={
-                            <Said
-                              line={line()}
-                              who={isFollowUp(index()) ? "" : who(line())}
-                              onAgain={() => void talk.sayAgain(line())}
-                              onOpen={(url) => pages.push({ name: "deliverable", url })}
-                            />
+                            <If
+                              when={line().draft}
+                              else={
+                                <Said
+                                  line={line()}
+                                  who={isFollowUp(index()) ? "" : who(line())}
+                                  onAgain={() => void talk.sayAgain(line())}
+                                  onOpen={(url) => pages.push({ name: "deliverable", url })}
+                                />
+                              }
+                            >
+                              {(draft) => <DraftCard followed={followed} draft={draft()} />}
+                            </If>
                           }
                         >
                           {(handoff) => (

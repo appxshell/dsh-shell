@@ -8,7 +8,7 @@
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { Artifact, Message as Message$1, StreamResponse, TaskState } from "./a2a_pb";
+import type { AgentCard, Artifact, Message as Message$1, StreamResponse, TaskState } from "./a2a_pb";
 
 /**
  * Describes the file dsh.proto.
@@ -1323,6 +1323,154 @@ export declare type Scheduled = Message<"xshell.dsh.v1.Scheduled"> & {
 export declare const ScheduledSchema: GenMessage<Scheduled>;
 
 /**
+ * An agent with a role, which can lead a Space and work in one.
+ *
+ * @generated from message xshell.dsh.v1.Bot
+ */
+export declare type Bot = Message<"xshell.dsh.v1.Bot"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Its name, what it covers (`description`), and one skill, whose `examples` are what a person could ask it for.
+   *
+   * @generated from field: lf.a2a.v1.AgentCard card = 2;
+   */
+  card?: AgentCard | undefined;
+
+  /**
+   * It comes with the plugin, and can only be copied.
+   *
+   * @generated from field: bool built_in = 3;
+   */
+  builtIn: boolean;
+
+  /**
+   * How it works. Empty for one that comes with the plugin.
+   *
+   * @generated from field: string instructions = 4;
+   */
+  instructions: string;
+
+  /**
+   * The person has put it away: nobody picks it any more, and where it is at work it goes on.
+   *
+   * @generated from field: bool archived = 5;
+   */
+  archived: boolean;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Bot.
+ * Use `create(BotSchema)` to create a new message.
+ */
+export declare const BotSchema: GenMessage<Bot>;
+
+/**
+ * The built-in ones first, then the person's.
+ *
+ * @generated from message xshell.dsh.v1.Bots
+ */
+export declare type Bots = Message<"xshell.dsh.v1.Bots"> & {
+  /**
+   * @generated from field: repeated xshell.dsh.v1.Bot bots = 1;
+   */
+  bots: Bot[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Bots.
+ * Use `create(BotsSchema)` to create a new message.
+ */
+export declare const BotsSchema: GenMessage<Bots>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListBotsRequest
+ */
+export declare type ListBotsRequest = Message<"xshell.dsh.v1.ListBotsRequest"> & {
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListBotsRequest.
+ * Use `create(ListBotsRequestSchema)` to create a new message.
+ */
+export declare const ListBotsRequestSchema: GenMessage<ListBotsRequest>;
+
+/**
+ * What a Bot of the person's is to be. Also Message.metadata["dsh.bot_draft"], where the SuperAgent has drafted one: the Bot is
+ * there once the person has saved it, changed or not.
+ *
+ * @generated from message xshell.dsh.v1.BotDraft
+ */
+export declare type BotDraft = Message<"xshell.dsh.v1.BotDraft"> & {
+  /**
+   * The Bot that it changes, or the id that came with the draft. A new one when empty.
+   *
+   * @generated from field: string bot_id = 1;
+   */
+  botId: string;
+
+  /**
+   * One that no other has. 40 characters at most.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Its field in one line, by which work is given to it. 200 characters at most.
+   *
+   * @generated from field: string covers = 3;
+   */
+  covers: string;
+
+  /**
+   * What a person could ask it for: 5 at most, of 200 characters at most.
+   *
+   * @generated from field: repeated string examples = 4;
+   */
+  examples: string[];
+
+  /**
+   * 8,000 characters at most. Can be empty.
+   *
+   * @generated from field: string instructions = 5;
+   */
+  instructions: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.BotDraft.
+ * Use `create(BotDraftSchema)` to create a new message.
+ */
+export declare const BotDraftSchema: GenMessage<BotDraft>;
+
+/**
+ * @generated from message xshell.dsh.v1.ArchiveBotRequest
+ */
+export declare type ArchiveBotRequest = Message<"xshell.dsh.v1.ArchiveBotRequest"> & {
+  /**
+   * @generated from field: string bot_id = 1;
+   */
+  botId: string;
+
+  /**
+   * Takes it out again when false.
+   *
+   * @generated from field: bool archived = 2;
+   */
+  archived: boolean;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ArchiveBotRequest.
+ * Use `create(ArchiveBotRequestSchema)` to create a new message.
+ */
+export declare const ArchiveBotRequestSchema: GenMessage<ArchiveBotRequest>;
+
+/**
  * @generated from message xshell.dsh.v1.ListSpacesRequest
  */
 export declare type ListSpacesRequest = Message<"xshell.dsh.v1.ListSpacesRequest"> & {
@@ -1931,6 +2079,14 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
      */
     value: Schedules;
     case: "schedules";
+  } | {
+    /**
+     * All of them, when one is new or different.
+     *
+     * @generated from field: xshell.dsh.v1.Bots bots = 7;
+     */
+    value: Bots;
+    case: "bots";
   } | { case: undefined; value?: undefined };
 };
 

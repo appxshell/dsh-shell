@@ -8,7 +8,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import type { SessionEvent, SessionId, SessionLogOffset } from "@deepseek-ai/dsh-session";
 
 import { askedBefore, callBefore, type Log, STRETCH } from "../decisions/answered.ts";
-import { BOTS } from "../roster/bots.ts";
+import { botName } from "../roster/bots.ts";
 import { handedBack, placeIn } from "../timeline/messages.ts";
 import { type Call, type Names, short, whatOf } from "./steps.ts";
 
@@ -69,7 +69,7 @@ export async function stepIn(
   }
   const back = handedBack(event);
   if (back !== undefined) {
-    const whom = BOTS[back.bot].name;
+    const whom = botName(back.bot);
     if (back.outcome === TaskState.CANCELED) return step({ kind: Kind.WAS_STOPPED, whom });
     return step({ kind: Kind.GOT_WORK_BACK, whom, failed: back.outcome !== TaskState.COMPLETED });
   }

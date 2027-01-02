@@ -33,27 +33,29 @@ method moves there when it is implemented. That the protocol follows A2A v1.0 (t
 What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
 [reference](../reference/protocol.md#messages).
 
-| Object     | From A2A                                                     | To be added by DSH                                                          |
-| ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Agent Card | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
-| Space      | `context_id`                                                 | Report level                                                                |
-| Message    | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
-| Task       | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
-| Decision   | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
-| Handoff    | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |
-| Schedules  | Nothing                                                      | The schedules extension                                                     |
+| Object     | From A2A                                                     | To be added by DSH                                                 |
+| ---------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Agent Card | `AgentCard`; specialties are its `skills`, with examples     | The accounts it needs; cards for the SuperAgent and for each space |
+| Space      | `context_id`                                                 | Report level                                                       |
+| Message    | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                            |
+| Task       | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                 |
+| Decision   | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                 |
+| Handoff    | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line    |
+| Schedules  | Nothing                                                      | The schedules extension                                            |
 
 ## Methods still to come
 
-| Method                                     | From                          | Does                                                      | Used by    |
-| ------------------------------------------ | ----------------------------- | --------------------------------------------------------- | ---------- |
-| `SendMessage`, in full                     | A2A                           | With files                                                | Space      |
-| `GetAgentCard`, `ListAgentCards`           | A2A; the list is an extension | Read cards                                                | Bot roster |
-| `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Change a space's title or folders, add and remove members | Space      |
-| `DraftBot`, `SaveBot`, `ArchiveBot`        | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster |
-| `RegisterPush`, `GetHostInfo`              | system                        | Push tokens, host status and version                      | Settings   |
+| Method                                     | From   | Does                                                      | Used by  |
+| ------------------------------------------ | ------ | --------------------------------------------------------- | -------- |
+| `SendMessage`, in full                     | A2A    | With files                                                | Space    |
+| `UpdateSpace`, `AddMember`, `RemoveMember` | spaces | Change a space's title or folders, add and remove members | Space    |
+| `RegisterPush`, `GetHostInfo`              | system | Push tokens, host status and version                      | Settings |
 
-A2A's `SubscribeToTask` isn't among them: `Sync` tells every device of each task, whole, whenever it changes.
+A2A's own method for an Agent Card, and a list of cards, aren't among them: `ListBots` gives the card of every Bot with what the roster
+needs beside it, which a card has no place for. They come when agents from elsewhere are to read them. Nor is there a method for drafting a Bot: that is
+said to the SuperAgent.
+
+A2A's `SubscribeToTask` isn't among them either: `Sync` tells every device of each task, whole, whenever it changes.
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it

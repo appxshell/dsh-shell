@@ -55,7 +55,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
             </View>
           )}
         </If>
-        <If when={space()}>{(there) => <Place space={there()} />}</If>
+        <If when={space()}>{(there) => <Place followed={followed} space={there()} />}</If>
         <If when={now()} else={<Skeleton lines={3} />}>
           {(there) => (
             <>
@@ -126,12 +126,12 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
 }
 
 /** Who works in a space, and in which of the person's folders. */
-function Place(props: { space: Space }) {
+function Place(props: { followed: Followed; space: Space }) {
   const { leadBotId, memberBotIds, folders } = props.space;
-  const members = memberBotIds.map(botName).join(t("contents.and"));
+  const members = memberBotIds.map((id) => botName(props.followed, id)).join(t("contents.and"));
   return (
     <Card testID="place" class="gap-1 p-(--space-container)">
-      <Text>{t("contents.led_by", { bot: botName(leadBotId) })}</Text>
+      <Text>{t("contents.led_by", { bot: botName(props.followed, leadBotId) })}</Text>
       <If when={members !== ""}>
         <Text>{t("contents.members", { bots: members })}</Text>
       </If>

@@ -4,6 +4,9 @@ import { View } from "nsh";
 import { NavStack } from "nsh/base";
 
 import { ActivityPage } from "../activity/ActivityPage";
+import { BotPage } from "../bots/BotPage";
+import { BotsPage } from "../bots/BotsPage";
+import { DraftPage } from "../bots/DraftPage";
 import { PairPage } from "../computers/PairPage";
 import type { Followed } from "../connection/follow";
 import { ContentsPage } from "../contents/ContentsPage";
@@ -77,6 +80,12 @@ function Stack(props: PagesProps & { of: Place }) {
             return <MemoryPage followed={followed} card={page.card} onBack={pages.pop} />;
           case "memory-entry":
             return <EntryPage followed={followed} card={page.card} entry={page.entry} onBack={pages.pop} />;
+          case "bots":
+            return <BotsPage followed={followed} onBack={pages.pop} />;
+          case "bot":
+            return <BotPage followed={followed} id={page.id} onBack={pages.pop} />;
+          case "bot-draft":
+            return <DraftPage followed={followed} draft={page.draft} onBack={pages.pop} />;
           case "tasks":
             return <TasksPage followed={followed} />;
           case "task":

@@ -110,7 +110,7 @@ function answer(method: Method, request: Request): JsonValue {
       ],
     };
   }
-  if (method === "ListSchedules") return {};
+  if (method === "ListSchedules" || method === "ListBots") return {};
   if (method === "ListTasks") return { tasks: [] };
   if (method === "ListSpaceTimeline") return timeline(request);
   if (method === "SendMessage") return hear(request);

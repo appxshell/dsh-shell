@@ -18,6 +18,11 @@ import {
 } from "@appxshell/dsh-protocol/a2a";
 import {
   AddMcpServerRequestSchema,
+  ArchiveBotRequestSchema,
+  BotDraftSchema,
+  type Bots,
+  BotSchema,
+  BotsSchema,
   CreateScheduleRequestSchema,
   type CreateSpaceRequest,
   CreateSpaceRequestSchema,
@@ -25,6 +30,7 @@ import {
   DeleteScheduleRequestSchema,
   EditMemoryRequestSchema,
   GetSpaceContentsRequestSchema,
+  ListBotsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
   ListMemoryRequestSchema,
@@ -74,6 +80,8 @@ import { SERVICE as DELIVERY } from "../delivery/tool.ts";
 import { inject as KEEPS, Memories } from "../memory/index.ts";
 import { SERVICE as MEMORY } from "../memory/tools.ts";
 import { Records } from "../records/index.ts";
+import type { Roster } from "../roster/roster.ts";
+import { SERVICE as ROSTER } from "../roster/tools.ts";
 import { inject as TIMES, Schedules } from "../schedules/index.ts";
 import { SERVICE as SCHEDULES } from "../schedules/tools.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
@@ -123,6 +131,7 @@ export const inject = [
     ...SETTLES,
     ...CONTROLS,
     ...TIMES,
+    ROSTER,
     "storageDomain",
   ]),
 ];
@@ -132,6 +141,9 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
   const contents = await Contents.open(ctx);
   contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
+  const roster = ctx[ROSTER];
+  const tellBots = (now: Bots) => records.changes.emit("change", botsFrame(now));
+  roster.changes.on("change", tellBots);
   const memories = new Memories(ctx, records);
   memories.changes.on("change", (now) => records.changes.emit("change", memoryFrame(now)));
   ctx.provide(MEMORY, memories);
@@ -162,6 +174,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     records,
     contents,
     memories,
+    roster,
     schedules,
     bringTo,
     decisions,
@@ -171,12 +184,14 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     files,
   });
   return async () => {
+    roster.changes.off("change", tellBots);
     await Promise.all([records.close(), contents.close()]);
   };
 }
 
 const METHODS = [
   "AddMcpServer",
+  "ArchiveBot",
   "CancelTask",
   "CreateSchedule",
   "CreateSpace",
@@ -185,6 +200,7 @@ const METHODS = [
   "EditMemory",
   "GetSpaceContents",
   "GetTask",
+  "ListBots",
   "ListDeliverables",
   "ListMemory",
   "ListSchedules",
@@ -197,6 +213,7 @@ const METHODS = [
   "RemoveSkill",
   "RenderPreview",
   "RunSchedule",
+  "SaveBot",
   "SaveSkill",
   "SendMessage",
   "UpdateSchedule",
@@ -206,6 +223,7 @@ interface Parts {
   records: Records;
   contents: Contents;
   memories: Memories;
+  roster: Roster;
   schedules: Schedules;
   /** Brings a change in a Space to the agents at work there. */
   bringTo: (spaceId: string) => Promise<void>;
@@ -222,6 +240,7 @@ class Protocol extends TypertRemoteService {
   private readonly records: Records;
   private readonly contents: Contents;
   private readonly memories: Memories;
+  private readonly roster: Roster;
   private readonly schedules: Schedules;
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
@@ -232,12 +251,13 @@ class Protocol extends TypertRemoteService {
 
   constructor(
     ctx: Context,
-    { records, contents, memories, schedules, bringTo, decisions, control, timeline, make, files }: Parts,
+    { records, contents, memories, roster, schedules, bringTo, decisions, control, timeline, make, files }: Parts,
   ) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
     this.memories = memories;
+    this.roster = roster;
     this.schedules = schedules;
     this.bringTo = bringTo;
     this.decisions = decisions;
@@ -350,6 +370,20 @@ class Protocol extends TypertRemoteService {
   DeleteMemory(request: JsonValue): JsonValue {
     const { card, entryIds } = parse(DeleteMemoryRequestSchema, request);
     return toJson(MemorySchema, this.memories.drop(card, entryIds));
+  }
+
+  ListBots(request: JsonValue): JsonValue {
+    parse(ListBotsRequestSchema, request);
+    return toJson(BotsSchema, this.roster.all());
+  }
+
+  async SaveBot(request: JsonValue): Promise<JsonValue> {
+    return toJson(BotSchema, await this.roster.save(parse(BotDraftSchema, request)));
+  }
+
+  async ArchiveBot(request: JsonValue): Promise<JsonValue> {
+    const { botId, archived } = parse(ArchiveBotRequestSchema, request);
+    return toJson(BotSchema, await this.roster.archive(botId, archived));
   }
 
   async ListSchedules(request: JsonValue): Promise<JsonValue> {
@@ -483,6 +517,10 @@ function memoryFrame(value: Memory): SyncFrame {
 
 function schedulesFrame(value: AllSchedules): SyncFrame {
   return create(SyncFrameSchema, { payload: { case: "schedules", value } });
+}
+
+function botsFrame(value: Bots): SyncFrame {
+  return create(SyncFrameSchema, { payload: { case: "bots", value } });
 }
 
 /**

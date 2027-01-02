@@ -20,6 +20,7 @@ export const ABOUT_THE_PERSON = "superagent";
 const BOT = "bot/";
 const SPACE = "space/";
 export const ofSpace = (id: string) => SPACE + id;
+export const ofBot = (id: string) => BOT + id;
 export const isBots = (card: string) => card.startsWith(BOT);
 export const isSpaces = (card: string) => card.startsWith(SPACE);
 
@@ -28,7 +29,7 @@ export const LONGEST_ENTRY = 500;
 
 /** What the app calls a memory. */
 export function memoryName(followed: Followed, card: string): string {
-  if (isBots(card)) return t("memory.of_bot", { bot: botName(card.slice(BOT.length)) });
+  if (isBots(card)) return t("memory.of_bot", { bot: botName(followed, card.slice(BOT.length)) });
   if (isSpaces(card)) {
     return t("memory.of_space", { space: nameIn(followed, card.slice(SPACE.length)) || t("spaces.untitled") });
   }

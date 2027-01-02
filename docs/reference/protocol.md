@@ -11,7 +11,7 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, memory, remember, forget, notes, schedules, recurring, reminder, every day, pause, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, memory, remember, forget, notes, schedules, recurring, reminder, every day, pause, Bots, custom Bot, Bot roster, draft, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
@@ -53,6 +53,9 @@ Search terms: A2A, new space, members, folders, MCP, tools, skills, space settin
 | `UpdateSchedule`    | `UpdateScheduleRequest`    | `Schedule`                         | Changes one, pauses it, or lets it go on. What the request leaves out stays                                                                                                                                                                                                 |
 | `RunSchedule`       | `RunScheduleRequest`       | `Schedule`                         | Has the space do it now too                                                                                                                                                                                                                                                 |
 | `DeleteSchedule`    | `DeleteScheduleRequest`    | Nothing                            | Deletes one. That it is gone already is fine                                                                                                                                                                                                                                |
+| `ListBots`          | `ListBotsRequest`          | `Bots`                             | Every [Bot](#bots), the built-in ones first                                                                                                                                                                                                                                 |
+| `SaveBot`           | `BotDraft`                 | `Bot`                              | Makes a Bot of the person's, or changes one                                                                                                                                                                                                                                 |
+| `ArchiveBot`        | `ArchiveBotRequest`        | `Bot`                              | Puts a Bot of the person's away, or takes it out again                                                                                                                                                                                                                      |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                                                                                         |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
@@ -75,10 +78,12 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `Schedule`      | The methods for schedules, `Sync`                                                                                                   | `title`, the `instruction` that the lead is told, its `timing`, its `state` (active, paused or ended), when it is due next (`next_at`) and when it last was (`last_at`)                                                                                                                                                                                                                |
 | `Timing`        | In a `Schedule`                                                                                                                     | `repeat`: once on a `date`, daily, weekly on `weekdays` (1 is Monday) or monthly on `day_of_month`, at a `time` in a `time_zone`. `REPEAT_UNSPECIFIED` is a rule of an agent's that the others have no room for                                                                                                                                                                        |
 | `Scheduled`     | `Message.metadata["dsh.scheduled"]`                                                                                                 | The `schedule_ids` that made the lead begin. The message has their instructions as its text, and the person as its participant                                                                                                                                                                                                                                                         |
+| `Bot`           | The methods for Bots, `Sync`                                                                                                        | `id`; `card`, an A2A `AgentCard` with its `name`, what it covers as `description`, and one skill with `examples`; `builtIn`; its `instructions`, empty for a built-in one; and `archived`, when the person has put it away                                                                                                                                                             |
+| `BotDraft`      | `SaveBot`, `Message.metadata["dsh.bot_draft"]`                                                                                      | `botId`, `name`, what it `covers`, `examples` and `instructions`. On a message of the SuperAgent's it is a Bot that it has drafted, whose name is the text                                                                                                                                                                                                                             |
 | `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                                                                                    |
 | `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                                                                              |
 | `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, with the `step` that it has just begun, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off. With a `taskId` it is what the Bot does that the task was handed to, of which only `working` is told                                                                                                 |
-| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`), `memory` (a whole `Memory`), `schedules` (all `Schedules`, when one has changed) and `activity`                                                                                                                                     |
+| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`), `memory` (a whole `Memory`), `schedules` (all `Schedules`, when one has changed), `bots` (all `Bots`, when one is new or has changed) and `activity`                                                                                |
 | `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                                                                             |
 
 Every message on a timeline and in a task has when it was said in `Message.metadata["dsh.time"]`, a timestamp in proto JSON.
@@ -152,6 +157,9 @@ its own methods in `a2a.proto`, and ours follow them:
 | `PATCH /schedules/{id}`                     | `UpdateSchedule`    |
 | `POST /schedules/{id}/runs`                 | `RunSchedule`       |
 | `DELETE /schedules/{id}`                    | `DeleteSchedule`    |
+| `GET /bots`                                 | `ListBots`          |
+| `POST /bots`                                | `SaveBot`           |
+| `POST /bots:archive`                        | `ArchiveBot`        |
 | `GET /files?url=…&offset=…`                 | `OpenFile`          |
 | `GET /previews?url=…&page=…`                | `RenderPreview`     |
 | `GET /sync`                                 | `Sync`              |
@@ -478,6 +486,22 @@ a message in that space, like any answer, and a task when it takes work.
 - A paused one goes on at its next time once `paused` is `false`. One that has ended goes on when it gets a new `timing`.
 - `RunSchedule` refuses with `UnsupportedOperationError` while the space is at the same one.
 
+## Bots
+
+A Bot has a role. It can lead a space, be a member of one, and do work for the SuperAgent. Some come with the plugin, and the person
+makes more.
+
+- **The SuperAgent drafts one** when the person asks for it. The draft is a message with `dsh.bot_draft`, and there is no such Bot until
+  an app sends it to `SaveBot`, changed or not. Its `botId` is the id that the Bot gets then, so whoever reads the message again
+  sees whether it was saved.
+- `SaveBot` changes the Bot with that `botId`. Without one it makes a new one.
+- **What it refuses** with `InvalidParamsError`: a Bot without a name or without what it covers, a name that another Bot has, a
+  built-in Bot, and what is too long. A name has 40 characters at most, what it covers 200, each of 5 examples 200, and the
+  instructions 8,000.
+- **A change counts** from the next thing that is said to the Bot, wherever it works.
+- **One that is put away** can't be picked any more, for a new space or for work. Where it leads or is a member it goes on, and its
+  memory stays. Nothing deletes a Bot.
+
 ## Opening a deliverable
 
 - **The address** is the `url` of its part, `dsh-file:<artifactId>/<version>`, for any version. It is looked up among what was
@@ -523,6 +547,7 @@ a message in that space, like any answer, and a task when it takes work.
   line. They are read anew each time, so the person can change them by hand as well.
 - Schedules are upstream's (`dsh-schedule`), and `plugin/src/schedules/` puts them in these words and keeps each lead to those of
   its own space. A schedule of dsh's that is for none of our spaces isn't listed.
+- Bots are presets of upstream's, which `plugin/src/roster/` registers on every start. Those of the person's are in dsh's storage.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
 - `OpenFile` and `RenderPreview` are in `plugin/src/deliverables/files.ts`. Previews come from upstream's `officeKit`; where
   dsh runs without it, there are none.

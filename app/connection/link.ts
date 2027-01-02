@@ -23,6 +23,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
   switch (method) {
     case "AddMcpServer":
       return [`${inSpace(request)}/mcpServers`, { method: "POST", body: JSON.stringify(request) }];
+    case "ArchiveBot":
+      return ["/bots:archive", { method: "POST", body: JSON.stringify(request) }];
     case "CancelTask":
       return [`/tasks/${segment(request["id"])}:cancel`, { method: "POST", body: JSON.stringify(request) }];
     case "CreateSchedule":
@@ -39,6 +41,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`${inSpace(request)}/contents`];
     case "GetTask":
       return [`/tasks/${segment(request["id"])}`];
+    case "ListBots":
+      return ["/bots"];
     case "ListSpaceActivity": {
       const { spaceId: _, ...page } = request;
       return [`${inSpace(request)}/activity?${query(page)}`];
@@ -65,6 +69,8 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
       return [`/previews?${query(request)}`];
     case "RunSchedule":
       return [`${schedule(request)}/runs`, { method: "POST" }];
+    case "SaveBot":
+      return ["/bots", { method: "POST", body: JSON.stringify(request) }];
     case "SaveSkill":
       return [`${inSpace(request)}/skills`, { method: "POST", body: JSON.stringify(request) }];
     case "SendMessage":

@@ -15,7 +15,7 @@ import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 import type { Workspace, WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import type { Records } from "../records/index.ts";
-import { BOT_IDS, type BotId, BOTS, presetOf } from "../roster/bots.ts";
+import { type BotId, botIds, botName, presetOf } from "../roster/bots.ts";
 import type { Timeline } from "../timeline/index.ts";
 import { allowed, foldersOf, inject as KNOWS_FOLDERS, OWN_FOLDERS, pathOf } from "./folders.ts";
 import { botLedSpace } from "./index.ts";
@@ -58,7 +58,7 @@ export async function createSpace(ctx: Context, parts: Parts, request: CreateSpa
     // eslint-disable-next-line no-await-in-loop -- in the order that the person picked them
     await putIn(ctx, joining, found.agent, member).catch((error: unknown) =>
       // The Space does without, and shows who is there. Its lead can still bring that Bot in.
-      ctx.logger.error(`${BOTS[member].name} can't be put into the new Space`, error),
+      ctx.logger.error(`${botName(member)} can't be put into the new Space`, error),
     );
   }
   const space = records.space(sessionId);
@@ -79,7 +79,7 @@ async function putIn(ctx: Context, joining: Set<string>, lead: Agent, member: Bo
     provider: "spawn",
     childId,
     name: member,
-    label: BOTS[member].name,
+    label: botName(member),
     agentPreset: presetOf(member),
     prompt: [{ type: "text", text: "The person has put you into this Space. Your work comes with the next message." }],
     parent: lead,
@@ -120,9 +120,8 @@ async function workspaceFor(ctx: Context, title: string, folders: string[]): Pro
 }
 
 function botIn(id: string): BotId {
-  const bot = BOT_IDS.find((one) => one === id);
-  if (bot === undefined) throw invalid(`There is no Bot "${id}"`);
-  return bot;
+  if (!botIds().includes(id)) throw invalid(`There is no Bot "${id}"`);
+  return id;
 }
 
 function invalid(message: string): RemoteError {

@@ -48,6 +48,7 @@ const host: Connection = {
 
 function answer(method: Method, request: Request): JsonValue {
   if (method === "ListSpaces") return { spaces };
+  if (method === "ListBots") return { bots: ["general", "researcher", "writer"].map((id) => ({ id, builtIn: true })) };
   if (method !== "CreateSpace") return {};
   asked.set(JSON.stringify(request));
   if (request["title"] === "Broken") throw new HostError("dshNoFolderError", "There is no folder");
