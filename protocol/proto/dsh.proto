@@ -104,6 +104,8 @@ message Deliverable {
   // From 1.
   int32 version = 3;
   google.protobuf.Timestamp delivered_at = 4;
+  // The message on its Space's timeline that it was handed over with.
+  string message_id = 5;
 }
 
 message ListSpacesRequest {}
@@ -123,6 +125,33 @@ message ListDeliverablesResponse {
   repeated lf.a2a.v1.Artifact deliverables = 1;
 }
 
+message OpenFileRequest {
+  // The address of a deliverable's file, as its part has it.
+  string url = 1;
+  // How many bytes to leave out at the start.
+  int64 offset = 2;
+}
+
+message OpenFileResponse {
+  // What comes there, 1 MiB at most. Empty only at the end.
+  bytes data = 1;
+  // How many bytes the whole file has.
+  int64 size = 2;
+}
+
+message RenderPreviewRequest {
+  // The address of a deliverable's file, as its part has it.
+  string url = 1;
+  // From 1, which 0 stands for too. A sheet has a page for each piece of it.
+  int32 page = 2;
+}
+
+message RenderPreviewResponse {
+  // The page as a PNG.
+  bytes image = 1;
+  int32 page_count = 2;
+}
+
 message ListSpaceTimelineRequest {
   string space_id = 1;
   // 50 when it is 0, 100 at most.
@@ -132,7 +161,7 @@ message ListSpaceTimelineRequest {
 }
 
 message ListSpaceTimelineResponse {
-  // What the person and the lead said, in the order they said it.
+  // What the person and the lead said, and what the lead handed over, in that order.
   repeated lf.a2a.v1.Message messages = 1;
   // Empty when nothing was said earlier.
   string next_page_token = 2;

@@ -1,6 +1,8 @@
 //! The plugin, the host and the programs against a real dsh that thinks with a scripted model.
 
 mod decisions;
+#[cfg(unix)]
+mod deliverables;
 mod dsh;
 #[cfg(unix)]
 mod host;

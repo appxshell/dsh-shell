@@ -1,23 +1,23 @@
 # DSH protocol
 
-`v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space and
-answers what waits for the person; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+`v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
+answers what waits for the person and opens what was handed to them; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
 
 For whatever shows a person their spaces, what is said and the tasks in them, what waits for their decision and what was
-handed to them, and lets them speak there and decide: the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
+handed to them, and lets them speak there, decide and open it: the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, versions, live updates, subscribe, events.
+Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
 | Need                                            | Use instead                                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there              |
+| Open any other file on the host's computer      | Nothing: only what was handed over can be opened, on purpose                   |
 | Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only     |
 | Show how an answer came about                   | Nothing: reasoning, tools and what agents tell each other stay out, on purpose |
 | Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                |
@@ -34,6 +34,8 @@ Search terms: A2A, chat, send a message, history, typing, streaming, tasks, need
 | `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person, whose answer comes with `Sync`. With a `taskId`, [answers](#answering-a-decision) what that task waits for                  |
 | `GetTask`           | A2A's `GetTaskRequest`     | A2A's `Task`                       | One task, with its artifacts                                                                                                                                                                     |
 | `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                            |
+| `OpenFile`          | `OpenFileRequest`          | `OpenFileResponse`                 | The [file of a deliverable](#opening-a-deliverable) from `offset` on, 1 MiB at most, and the `size` of the whole                                                                                 |
+| `RenderPreview`     | `RenderPreviewRequest`     | `RenderPreviewResponse`            | One page of a document or sheet as a PNG, from 1, and how many there are                                                                                                                         |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                              |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
@@ -46,7 +48,7 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `TaskDetails` | `Task.metadata["dsh.task"]`                                                                 | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                   |
 | `Decision`    | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
 | `Answer`      | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                              |
-| `Deliverable` | `Artifact.metadata["dsh.deliverable"]`                                                      | `spaceId`, `taskId`, `version` from 1, `deliveredAt`. Every version has the same `artifactId`                                                                                                                                                                                                                                     |
+| `Deliverable` | `Artifact.metadata["dsh.deliverable"]`                                                      | `spaceId`, `taskId`, `version` from 1, `deliveredAt`, and `messageId`, the message of its space's timeline that it came with. Every version has the same `artifactId`                                                                                                                                                             |
 | `Participant` | `Message.metadata["dsh.participant"]`                                                       | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                               |
 | `Activity`    | `Sync`                                                                                      | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                                                                                                                                                                          |
 | `SyncFrame`   | `Sync`                                                                                      | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`) and `activity`                                                                                                                                                                                                        |
@@ -74,6 +76,8 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 | `ContentTypeNotSupportedError` | `SendMessage` to a space with a part that isn't text                                                                       | 400       |
 | `UnsupportedOperationError`    | `SendMessage` with a `taskId` and a part that is no `Answer`                                                               | 400       |
 | `dshNotWaitingError`           | `SendMessage` with an answer to what doesn't wait for one any more: it was answered already, maybe elsewhere, or withdrawn | 409       |
+| `dshNoFileError`               | `OpenFile` or `RenderPreview` with an address that nothing was handed over under, or whose copy is gone                    | 404       |
+| `dshNoPreviewError`            | `RenderPreview` of a file that has no such page, or that dsh can't draw                                                    | 422       |
 
 Over link, the host adds its own:
 
@@ -98,6 +102,8 @@ its own methods in `a2a.proto`, and ours follow them:
 | `GET /tasks`                  | `ListTasks`         |
 | `GET /tasks/{id}`             | `GetTask`           |
 | `GET /deliverables?spaceId=…` | `ListDeliverables`  |
+| `GET /files?url=…&offset=…`   | `OpenFile`          |
+| `GET /previews?url=…&page=…`  | `RenderPreview`     |
 | `GET /sync`                   | `Sync`              |
 
 - **The request's other fields** are the query, by their names in proto JSON:
@@ -238,7 +244,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   place when it comes. `working` and `idle` void what has grown, since the model can break off and start over.
 - **Whoever joins in the middle** gets, right after the versions, what each lead at work has said so far. A lead that isn't
   told of is idle.
-- **What is said** is what the person and the lead say in words. Left out are reasoning, tools, and what members, dsh and
+- **What is said** is what the person and the lead say in words, and what the lead hands over: a message whose parts are the
+  files, once their copies are kept. What was handed over before the plugin did this is only among the deliverables. Left out are reasoning, tools, and what members, dsh and
   our plugin tell the lead.
 - **The default Space** goes on in the latest of its sessions in dsh that isn't archived. Its timeline has what was said in
   that one; earlier ones are in dsh's own interface.
@@ -257,6 +264,17 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   the answer still reaches the lead, also after dsh has started again. When dsh stopped before the lead went on, the
   questions with their answers reach it as a message of the person's, in the space's timeline like any other. An
   approval holds its action for as long as it takes, and is withdrawn when dsh stops.
+
+## Opening a deliverable
+
+- **The address** is the `url` of its part, `dsh-file:<artifactId>/<version>`, for any version. It is looked up among what was
+  handed over and is never taken for a path, so it leads to nothing else on the host's computer.
+- **A file comes in pieces**: ask from `offset` 0, add up the `data`, and ask again from where it ends until that is the `size`.
+  A version never changes, so a device can go on later, or after link was lost. The bytes are base64 in the JSON.
+- **A preview** is for what a device can't show itself: Word, PowerPoint, Excel, OpenDocument and PDF, drawn by dsh. A document has its
+  pages; a sheet has a picture for each piece of it, 50 at most. Whatever else a file is, its name says so.
+- **It is made by an agent**, who may have read anything: show a page of the web shut in, without the network, the app's data or other
+  windows ([how the app does it](../design/protocol.md#deliverables)).
 
 ## What a task is
 
@@ -280,5 +298,7 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 - What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
   in the log.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
+- `OpenFile` and `RenderPreview` are in `plugin/src/deliverables/files.ts`. Previews come from upstream's `officeKit`; where
+  dsh runs without it, there are none.
 - A deliverable's versions are copies in dsh's folder, `dsh-shell/deliverables/<artifactId>/<version>/`. The same path
   handed over again in the same space is the next version.

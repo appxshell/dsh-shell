@@ -79,6 +79,10 @@ impl Phone {
         (status, error["name"].as_str().unwrap().into())
     }
 
+    pub async fn refused_get(&self, path: &str) -> (u16, String) {
+        self.refused(Method::GET, path).await
+    }
+
     async fn sync(&self) -> Sync {
         let answer = self.send(Method::GET, "/sync").await;
         assert_eq!(answer.status(), StatusCode::OK);
@@ -116,7 +120,7 @@ impl Sync {
 }
 
 /// A phone that is paired with this host.
-async fn paired(host: &Host) -> Phone {
+pub async fn paired(host: &Host) -> Phone {
     let code = host.create_code(Duration::from_secs(60)).await;
     Phone::pair(code.text()).await
 }

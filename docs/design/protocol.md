@@ -1,11 +1,10 @@
 # DSH protocol: what is to come
 
 The messages between the apps and the host, carried over link. What the protocol can do now, to read spaces, what is
-said in them, tasks, decisions and deliverables, to follow their changes, to speak in a space and to answer a decision,
-is in [reference/protocol.md](../reference/protocol.md); this page has the principles, and the draft of the rest. A
+said in them, tasks, decisions and deliverables, to follow their changes, to speak in a space, to answer a decision and to open a
+deliverable, is in [reference/protocol.md](../reference/protocol.md); this page has the principles, and the draft of the rest. A
 method moves there when it is implemented. That the protocol follows A2A v1.0 (the official `a2a.proto`, package
-`lf.a2a.v1`), and that the plugin implements most of it, are decided; the rest is proposed. What comes first (decided
-2027-01-02, [plan](plan.md#m0)): `OpenFile`.
+`lf.a2a.v1`), and that the plugin implements most of it, are decided; the rest is proposed.
 
 ## Principles
 
@@ -40,26 +39,24 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | Space             | `context_id`                                                 | Report level, folders                                                       |
 | Message           | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
 | Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
-| Deliverable       | `Artifact`                                                   | How to preview it. By whom isn't needed: it is the lead of its space        |
 | Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
 | Handoff           | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |
 | Memory, schedules | Nothing                                                      | The memory and schedules extensions                                         |
 
 ## Methods still to come
 
-| Method                                                    | From                          | Does                                                                                       | Used by           |
-| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ | ----------------- |
-| `SendMessage`, in full                                    | A2A                           | With files                                                                                 | Space             |
-| `CancelTask`                                              | A2A                           | Stop a task                                                                                | Space             |
-| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                                   | Task details      |
-| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                                                 | Bot roster        |
-| `ListSpaceTimeline`, in full                              | spaces                        | Task cards, deliverable cards, handoffs and messages from other spaces among what was said | Space             |
-| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders                    | Space             |
-| `OpenFile`, `RenderPreview`                               | deliverables                  | Downloads, Office previews                                                                 | Deliverables      |
-| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                                   | Settings          |
-| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                                                  | Tasks (Scheduled) |
-| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                                       | Bot roster        |
-| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                                       | Settings          |
+| Method                                                    | From                          | Does                                                                    | Used by           |
+| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- | ----------------- |
+| `SendMessage`, in full                                    | A2A                           | With files                                                              | Space             |
+| `CancelTask`                                              | A2A                           | Stop a task                                                             | Space             |
+| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                | Task details      |
+| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                              | Bot roster        |
+| `ListSpaceTimeline`, in full                              | spaces                        | Task cards, handoffs and messages from other spaces among what was said | Space             |
+| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders | Space             |
+| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                | Settings          |
+| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                               | Tasks (Scheduled) |
+| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                    | Bot roster        |
+| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                    | Settings          |
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -69,7 +66,7 @@ too.
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
 that changes, whole, every message that is said and what each lead does; a device that lost the stream reads the lists and
-the timelines again. To come: what else belongs on a timeline (task and deliverable cards, handoffs), memory, schedules,
+the timelines again. To come: what else belongs on a timeline (task cards, handoffs), memory, schedules,
 host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
@@ -90,10 +87,19 @@ it has been away too long, it still reads everything once and then follows the s
 
 ## Deliverables
 
+Built, and the app shows them so:
+
 - File contents are never in messages. A device fetches the `dsh-file:` address of a `Part` in chunks with `OpenFile`,
   over link.
-- Previews: Office files through `RenderPreview`, pages in the app's sandboxed window, images directly, anything else
-  downloads.
+- **The file's name says how it shows**, so the protocol has no field for it: Office files and PDF through `RenderPreview`,
+  Markdown, text and images by the app itself, pages in the app's sandboxed window, anything else downloads.
+- **The sandboxed window**: a web view that keeps nothing and may go nowhere. In it, the page is in a frame without an origin,
+  under a content security policy that lets its own scripts and styles run and loads nothing. So a page can't reach the
+  network, the app, the host or other files; what it needs has to be in the file. Its links don't open yet.
+- **Nothing in a preview is fetched from elsewhere**, because the address would tell whoever it names that you read it, and maybe
+  what it says: pictures in Markdown show as their descriptions.
+- **Limits**, so that a phone can take them: text up to 1 MiB, pages of the web 10 MiB, images 20 MiB. Larger ones can
+  still be downloaded, up to 64 MiB, which is the most that NSH writes at once.
 
 ## Extensions
 
@@ -104,10 +110,6 @@ What exists is in `protocol/proto/dsh.proto`. A first draft of what is to come:
 enum ReportLevel { REPORT_LEVEL_UNSPECIFIED = 0; REPORT_LEVEL_ALL = 1; REPORT_LEVEL_RESULTS = 2; REPORT_LEVEL_DECISIONS = 3; }
 ReportLevel report_level = 5;
 repeated string folders = 6; // the first is the main folder
-
-// To be added to Deliverable
-enum Preview { PREVIEW_UNSPECIFIED = 0; PREVIEW_OFFICE = 1; PREVIEW_WEB = 2; PREVIEW_IMAGE = 3; PREVIEW_DOWNLOAD = 4; }
-Preview preview = 5;
 
 // To be added to Decision
 KIND_SIGN_IN = 3;

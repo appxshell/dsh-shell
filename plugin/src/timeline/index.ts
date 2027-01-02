@@ -16,7 +16,7 @@ import type { Records } from "../records/index.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
 import { whyItFailed } from "../tasks/index.ts";
-import { said } from "./messages.ts";
+import { handedOver, handoverIn, said } from "./messages.ts";
 
 /** The services of dsh that `Timeline` uses. */
 export const inject = [...MAKES, "sessionQuery"];
@@ -86,7 +86,8 @@ export class Timeline {
    */
   async read(space: Space, most: number, before?: number): Promise<{ messages: Message[]; earlier?: number }> {
     const query: SessionQueryEngine = this.#ctx.sessionQuery;
-    using log = await query.observeSession(await this.#session(space.id), { projectionMode: "none" });
+    const session = await this.#session(space.id);
+    using log = await query.observeSession(session, { projectionMode: "none" });
     const messages: Message[] = [];
     let end = Math.min(before ?? log.data.seq, log.data.seq);
     while (end > 0) {
@@ -94,7 +95,10 @@ export class Timeline {
       // eslint-disable-next-line no-await-in-loop -- most of a long log is never read
       const events = await log.data.readEvents(start as SessionLogOffset, end as SessionLogOffset);
       for (const event of events.toReversed()) {
-        const message = said(space, event);
+        const message =
+          event.type === "deliverables/presented"
+            ? handedOver(space, handoverIn(session, event.seq), this.#records.tasks())
+            : said(space, event);
         if (message === undefined) continue;
         if (messages.length === most) return { messages: messages.toReversed(), earlier: event.seq + 1 };
         messages.push(message);
@@ -123,7 +127,7 @@ export class Timeline {
       const message = space === undefined ? undefined : said(space, event);
       if (message === undefined) return;
       if (event.type === "assistant/message" && work !== undefined) work.saying = "";
-      this.#tell({ case: "a2a", value: { payload: { case: "message", value: message } } });
+      this.#records.tell(message);
     }
   }
 
