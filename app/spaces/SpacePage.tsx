@@ -5,10 +5,12 @@ import type { Space } from "@appxshell/dsh-protocol/dsh";
 import { cleanup, computed, keyboardFrame, List, type ListRef, safeAreaInsets, signal, View } from "nsh";
 import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
-import { Button, Icon, IconButton, Panel, Skeleton, Spinner, Text, Textarea } from "xshell-ui";
+import { Button, Panel, Skeleton, Spinner, Text, Textarea } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
+import { PageHeader } from "../home/PageHeader";
+import { pages } from "../home/stack";
 import { Decisions } from "../tasks/Decisions";
 import { needsYou, title } from "../tasks/TaskList";
 import { converse, type Line, SUPERAGENT } from "./conversation";
@@ -18,12 +20,12 @@ import { DEFAULT_SPACE, spaceName } from "./SpaceList";
 /** What the lead is saying, as the last of the lines. */
 const GROWING = "growing";
 
-export function SpacePage(props: { followed: Followed; id: string; onBack: () => void }) {
+export function SpacePage(props: { followed: Followed; id: string; draft?: string; onBack: () => void }) {
   // Both stay the same for as long as the page is there.
   const { followed, id } = props;
   const talk = converse(followed, id);
   cleanup(talk.stop);
-  const draft = signal("");
+  const draft = signal(props.draft ?? "");
   const insets = safeAreaInsets();
   let list: ListRef | undefined;
 
@@ -37,7 +39,7 @@ export function SpacePage(props: { followed: Followed; id: string; onBack: () =>
     const { saying } = followed.work(id);
     if (saying === "") return said;
     const from = id === DEFAULT_SPACE ? SUPERAGENT : (said.findLast(({ mine }) => !mine)?.from ?? "");
-    return [...said, { id: GROWING, mine: false, from, text: saying, state: "said", growing: true }];
+    return [...said, { id: GROWING, mine: false, from, text: saying, files: [], state: "said", growing: true }];
   });
   /** What the panel keeps clear of, unless the keyboard covers it. */
   const homeIndicator = () => (keyboardFrame().height > 0 ? 0 : insets().bottom);
@@ -49,7 +51,7 @@ export function SpacePage(props: { followed: Followed; id: string; onBack: () =>
     list?.scrollToEnd({ animated: true });
   };
   return (
-    <NavPage title={name()} header={<Header title={name()} onBack={props.onBack} />}>
+    <NavPage title={name()} header={<PageHeader title={name()} onBack={props.onBack} />}>
       <View testID="space" class="bg-background flex-1" style={{ paddingBottom: "env(keyboard-inset-height)" }}>
         <Status followed={followed} id={id} trouble={talk.trouble()} />
         <If when={talk.lines() !== undefined} else={<Skeleton lines={3} class="m-4" />}>
@@ -72,7 +74,13 @@ export function SpacePage(props: { followed: Followed; id: string; onBack: () =>
               }
               empty={<Empty onPick={(text) => draft.set(text)} />}
             >
-              {(line) => <Said line={line()} onAgain={() => void talk.sayAgain(line())} />}
+              {(line) => (
+                <Said
+                  line={line()}
+                  onAgain={() => void talk.sayAgain(line())}
+                  onOpen={(url) => pages.push({ name: "deliverable", followed, url })}
+                />
+              )}
             </List>
           </View>
         </If>
@@ -95,25 +103,6 @@ export function SpacePage(props: { followed: Followed; id: string; onBack: () =>
         </Panel>
       </View>
     </NavPage>
-  );
-}
-
-/** Where the system has no header of its own. */
-function Header(props: { title: string; onBack: () => void }) {
-  return (
-    <Panel edge="top">
-      <View class="min-h-12 flex-row items-center gap-2 px-3">
-        <IconButton
-          variant="ghost"
-          accessibilityLabel={t("talk.back")}
-          icon={<Icon name="chevron-left" size={16} />}
-          onPress={props.onBack}
-        />
-        <Text role="headline" headingLevel={1}>
-          {props.title}
-        </Text>
-      </View>
-    </Panel>
   );
 }
 

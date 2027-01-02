@@ -111,7 +111,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Space          | The lead Bot's status line, members' messages, folded handoffs, messages from other spaces, deliverable cards; members and report level on top                                                            | `ListSpaceTimeline`, `SendMessage`                     |
 | Space settings | In the order of a space's contents: instructions, members, folders and GitHub repositories, skills, MCP servers and connectors, schedules, task board and notes, report level, permissions, Agent Card    | `GetSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` |
 | Deliverables   | Filters by kind, newest first; each row's kind, version and space                                                                                                                                         | `ListDeliverables`                                     |
-| Preview        | Version switcher, which task it came from, Ask for changes, Download                                                                                                                                      | `GetDeliverable`, `RenderPreview`, `OpenFile`          |
+| Preview        | Version switcher, which task it came from, Ask for changes, Download                                                                                                                                      | `RenderPreview`, `OpenFile`                            |
 | Bot roster     | Each Bot's specialties; New Bot (asks the SuperAgent)                                                                                                                                                     | `ListAgentCards`                                       |
 | Bot            | What it covers, specialties with examples, accounts it needs, the spaces it is in, its memory, Edit                                                                                                       | `GetAgentCard`, `ListMemory`, `SaveBot`                |
 | Settings       | Default permission tier (four tiers), devices and pairing (drawn by DSH on link's calls), memory, notifications, host status                                                                              | `RegisterPush`, `GetHostInfo`, the memory methods      |
@@ -122,9 +122,16 @@ Of the space screen, one for every space: the timeline with what you and the lea
 the lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top
 with what matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. What waits for
 your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
-room for your own words, or an action with what it would do. Return sends. It opens from the list of spaces, over the
-first page. To come: cards for tasks and deliverables, mentions and files, the activity log, and the navigation above.
+room for your own words, or an action with what it would do. Return sends. What the lead hands over is a
+card with the files, each of which opens in the version that it was then. It opens from the list of spaces, over the
+first page. To come: cards for tasks, mentions and files, the activity log, and the navigation above.
 Once answered, a decision isn't kept among the messages yet.
+
+Of the deliverables: the first page has the newest three and opens the whole list, which a space and a kind narrow. A
+deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the
+deliverable's name and version in the composer, for you to go on from. Download asks where to save, on a desktop; phones have no place for it
+until the app uses their share sheet. What can't be previewed says so and can still be downloaded. How each kind shows, and what keeps a page that an agent made from doing harm,
+is in [protocol.md](protocol.md#deliverables).
 
 Two things differ from the space screen above until there is a cache: what was read stays while the app is open and no longer, and
 the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.

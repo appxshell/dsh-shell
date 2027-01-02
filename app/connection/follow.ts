@@ -78,7 +78,9 @@ export function follow(host: Connection): Followed {
       // At once, or what has grown would show twice, or not at all for a moment.
       batch(() => {
         const work = works()[message.contextId];
-        if (work && message.role === Role.AGENT) setWork(message.contextId, { ...work, saying: "" });
+        // What it hands over can come while it is saying something.
+        const isSaid = message.parts.some(({ content }) => content.case === "text");
+        if (work && message.role === Role.AGENT && isSaid) setWork(message.contextId, { ...work, saying: "" });
         for (const hear of hearers) hear(message);
       });
     }
@@ -171,7 +173,13 @@ async function listTasks(host: Connection): Promise<Task[]> {
   let pageToken = "";
   do {
     // eslint-disable-next-line no-await-in-loop -- each page says where the next begins
-    const answer = await host.call("ListTasks", { pageSize: PAGE, pageToken, historyLength: 0 });
+    const answer = await host.call("ListTasks", {
+      pageSize: PAGE,
+      pageToken,
+      historyLength: 0,
+      // What was handed over is among them, in every version.
+      includeArtifacts: true,
+    });
     const page = fromJson(ListTasksResponseSchema, answer, LENIENT);
     all.push(...page.tasks);
     pageToken = page.nextPageToken;

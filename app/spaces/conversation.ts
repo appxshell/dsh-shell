@@ -13,12 +13,20 @@ import { effect, signal } from "nsh";
 import { type Followed, LENIENT } from "../connection/follow";
 import type { Request } from "../connection/index";
 
+export interface HandedOver {
+  /** What the host knows it by. */
+  url: string;
+  name: string;
+}
+
 export interface Line {
   id: string;
   mine: boolean;
   /** Who said it, when that is a Bot or the SuperAgent. */
   from: string;
   text: string;
+  /** What was handed over, which then is all there is to it. */
+  files: HandedOver[];
   /** `sent` until the lead has taken it up, which waits while it is at something else. */
   state: "said" | "sent" | "failed";
 }
@@ -119,7 +127,7 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
       }
       readingEarlier = false;
     },
-    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, state: "sent" }),
+    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, files: [], state: "sent" }),
     sayAgain: send,
     stop,
   };
@@ -128,7 +136,10 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
 function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
   const text = parts.flatMap(({ content }) => (content.case === "text" ? [content.value] : [])).join("\n\n");
   const participant = fromJson(ParticipantSchema, metadata?.["dsh.participant"] ?? {}, LENIENT);
-  return { id, mine: role === Role.USER, from: nameOf(participant), text, state: "said" };
+  const files = parts.flatMap(({ content, filename: name }) =>
+    content.case === "url" ? [{ url: content.value, name }] : [],
+  );
+  return { id, mine: role === Role.USER, from: nameOf(participant), text, files, state: "said" };
 }
 
 function nameOf({ kind, displayName }: Participant): string {
