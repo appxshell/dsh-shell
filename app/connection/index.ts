@@ -3,7 +3,7 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 
 /** The methods of the DSH protocol that the app calls. */
-export type Method = "ListSpaces" | "ListSpaceTimeline" | "ListTasks" | "SendMessage";
+export type Method = "ListSpaces" | "ListSpaceTimeline" | "ListTasks" | "OpenFile" | "RenderPreview" | "SendMessage";
 
 /** A method's request, as proto JSON. */
 export type Request = Record<string, JsonValue>;

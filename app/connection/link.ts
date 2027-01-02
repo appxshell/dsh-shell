@@ -28,6 +28,10 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
     }
     case "ListTasks":
       return [`/tasks?${query(request)}`];
+    case "OpenFile":
+      return [`/files?${query(request)}`];
+    case "RenderPreview":
+      return [`/previews?${query(request)}`];
     case "SendMessage":
       return ["/message:send", { method: "POST", body: JSON.stringify(request) }];
   }

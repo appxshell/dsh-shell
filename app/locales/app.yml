@@ -406,7 +406,7 @@ talk.send:
   zh-CN: 发送
   zh-TW: 傳送
 
-talk.back:
+back:
   en: "Back"
   zh-CN: 返回
   zh-TW: 返回
@@ -515,3 +515,148 @@ desktop.login_failed:
   en: "The system refused: %{why}"
   zh-CN: "系统没有同意：%{why}"
   zh-TW: "系統沒有同意：%{why}"
+
+deliverables.title:
+  en: "Deliverables"
+  zh-CN: "产物"
+  zh-TW: "產物"
+
+deliverables.none:
+  en: "Documents and pages that are made for you appear here."
+  zh-CN: "为你做好的文档和网页会出现在这里。"
+  zh-TW: "為你做好的文件和網頁會出現在這裡。"
+
+deliverables.none_such:
+  en: "Nothing like that yet."
+  zh-CN: "还没有这样的产物。"
+  zh-TW: "還沒有這樣的產物。"
+
+deliverables.all:
+  en: "All %{count}"
+  zh-CN: "全部 %{count} 个"
+  zh-TW: "全部 %{count} 個"
+
+deliverables.handed_over:
+  en: "%{who} made this for you"
+  zh-CN: "%{who} 交给你"
+  zh-TW: "%{who} 交給你"
+
+deliverables.by_space:
+  en: "Space"
+  zh-CN: Space
+  zh-TW: Space
+
+deliverables.every_space:
+  en: "Every space"
+  zh-CN: "所有 Space"
+  zh-TW: "所有 Space"
+
+deliverables.by_kind:
+  en: "Kind"
+  zh-CN: "类型"
+  zh-TW: "類型"
+
+deliverables.every_kind:
+  en: "Every kind"
+  zh-CN: "所有类型"
+  zh-TW: "所有類型"
+
+deliverables.document:
+  en: "Documents"
+  zh-CN: "文档"
+  zh-TW: "文件"
+
+deliverables.page:
+  en: "Pages"
+  zh-CN: "网页"
+  zh-TW: "網頁"
+
+deliverables.sheet:
+  en: "Sheets"
+  zh-CN: "表格"
+  zh-TW: "試算表"
+
+deliverables.image:
+  en: "Images"
+  zh-CN: "图片"
+  zh-TW: "圖片"
+
+deliverables.file:
+  en: "Other files"
+  zh-CN: "其他文件"
+  zh-TW: "其他檔案"
+
+deliverables.version:
+  en: "Version %{number}"
+  zh-CN: "第 %{number} 版"
+  zh-TW: "第 %{number} 版"
+
+deliverables.which_version:
+  en: "Version"
+  zh-CN: "版本"
+  zh-TW: "版本"
+
+deliverables.origin:
+  en: "%{place} · From “%{task}”"
+  zh-CN: "%{place} · 来自“%{task}”"
+  zh-TW: "%{place} · 來自「%{task}」"
+
+deliverables.change:
+  en: "Ask for changes"
+  zh-CN: "请它修改"
+  zh-TW: "請它修改"
+
+deliverables.about:
+  en: "About “%{name}”, version %{number}: "
+  zh-CN: "关于“%{name}”第 %{number} 版："
+  zh-TW: "關於「%{name}」第 %{number} 版："
+
+deliverables.save:
+  en: "Download"
+  zh-CN: "下载"
+  zh-TW: "下載"
+
+deliverables.saved:
+  en: "Saved."
+  zh-CN: "已保存。"
+  zh-TW: "已儲存。"
+
+deliverables.not_saved:
+  en: "Not saved. %{why}"
+  zh-CN: "没有保存。%{why}"
+  zh-TW: "沒有儲存。%{why}"
+
+deliverables.too_large_to_save:
+  en: "It is larger than 64 MB, which is more than this app can save."
+  zh-CN: "文件超过 64 MB，这个应用还保存不了这么大的文件。"
+  zh-TW: "檔案超過 64 MB，這個應用程式還無法儲存這麼大的檔案。"
+
+preview.none:
+  en: "This file can't be shown here."
+  zh-CN: "这个文件在这里显示不了。"
+  zh-TW: "這個檔案在這裡無法顯示。"
+
+preview.too_large:
+  en: "This file is too large to be shown here."
+  zh-CN: "这个文件太大，在这里显示不了。"
+  zh-TW: "這個檔案太大，在這裡無法顯示。"
+
+preview.gone:
+  en: "The file isn't on the computer any more."
+  zh-CN: "电脑上已经没有这个文件了。"
+  zh-TW: "電腦上已經沒有這個檔案了。"
+
+preview.again:
+  en: "Try again"
+  zh-CN: "再试一次"
+  zh-TW: "再試一次"
+
+preview.image:
+  en: "The image"
+  zh-CN: "图片"
+  zh-TW: "圖片"
+
+preview.page:
+  en: "Page %{page} of %{pages}"
+  zh-CN: "第 %{page} 页，共 %{pages} 页"
+  zh-TW: "第 %{page} 頁，共 %{pages} 頁"

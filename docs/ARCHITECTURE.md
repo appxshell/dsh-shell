@@ -8,7 +8,7 @@ hard-to-undo choices were made is in [decisions/](decisions/).
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
 two, all inside dsh, answers what spaces, tasks, decisions and deliverables there are and what was said, opens the files handed over, and passes on what the person says and decides; the host connects to dsh,
 signing in through the plugin, and carries the answers over link to the devices paired with it; the app holds the host on
-a desktop or pairs with one elsewhere, shows the spaces and tasks as they change, has the conversation in each space, and puts decisions to the person. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+a desktop or pairs with one elsewhere, shows the spaces, tasks and deliverables as they change, has the conversation in each space, puts decisions to the person, and opens what was handed over. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
 code, not before.
 
 ## Parts

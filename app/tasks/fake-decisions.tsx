@@ -104,6 +104,9 @@ function answer(method: Method, request: Request): JsonValue {
       };
     case "SendMessage":
       return hear(request);
+    case "OpenFile":
+    case "RenderPreview":
+      throw new HostError("dshNoFileError", "nothing was handed over");
   }
 }
 

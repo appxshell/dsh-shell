@@ -31,8 +31,8 @@ release.
 6. **The smallest protocol**: spaces, the default one included, tasks, decisions and deliverables, implemented by the
    plugin and carried by the host over link, with one protocol description generating the Rust and TSX types; tasks,
    messages, artifacts, task states and the two events follow A2A v1.0; an open A2A interface comes later. Built:
-   reading, following changes, speaking in a space and answering a decision, from the plugin to the app over link
-   ([reference](../reference/protocol.md)). Left: opening a file.
+   reading, following changes, speaking in a space, answering a decision and opening a deliverable, from the plugin to the app over link
+   ([reference](../reference/protocol.md)).
 7. **Interface**: the default Space, other spaces, tasks, decisions and deliverables (documents and pages previewable),
    with ui.xshell components; no reasoning or subagent process.
 8. **Headless Linux once**: the same host on headless Linux with an API key, reached from the desktop app over
@@ -43,14 +43,12 @@ release.
 Built since: every Bot leads spaces and works in them on one preset ([domain](domain.md#presets-bots-and-capabilities)),
 and the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)). In the app you open a
 space, read what was said in it and speak to its lead, whose answer shows as it comes, and answer what it asks, there or
-on the list of tasks ([what of the screen is there](interaction.md#what-is-built)).
+on the list of tasks. What was handed over opens in every version, with a preview, and can be saved or sent back for changes
+([what of the screens is there](interaction.md#what-is-built)).
 
-What comes next, in this order (decided 2027-01-02):
+What comes next (decided 2027-01-02): **`send_to_space`, and the MCP servers and skills of a space**.
 
-1. **Opening a deliverable**: documents and pages previewed.
-2. **`send_to_space`, and the MCP servers and skills of a space**.
-
-Beside step 1, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
+Beside it, because it doesn't touch the plugin: **setting up dsh from the app**, which is installing dsh, our plugin, a
 model key, and saying that web searches are billed apart from the model.
 
 After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).

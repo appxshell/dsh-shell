@@ -4,8 +4,9 @@
 import { computed, View } from "nsh";
 import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
-import { Button, Text } from "xshell-ui";
+import { Button, Card, ListGroup, Text } from "xshell-ui";
 
+import { FileRow } from "../deliverables/DeliverableList";
 import type { Line } from "./conversation";
 
 /**
@@ -14,7 +15,32 @@ import type { Line } from "./conversation";
  */
 const MARKDOWN = { html: false, images: false } as const;
 
-export function Said(props: { line: Line & { growing?: boolean }; onAgain: () => void }) {
+type SaidProps = { line: Line & { growing?: boolean }; onAgain: () => void; onOpen: (url: string) => void };
+
+export function Said(props: SaidProps) {
+  return (
+    <If when={props.line.files.length > 0} else={<Words {...props} />}>
+      <Card testID="handed-over" class="w-full max-w-4/5 self-start">
+        <ListGroup accessibilityLabel={t("deliverables.handed_over", { who: props.line.from })}>
+          <ListHeading text={t("deliverables.handed_over", { who: props.line.from })} />
+          <Each of={props.line.files} key={({ url }) => url}>
+            {(file) => <FileRow title={file().name} onPress={() => props.onOpen(file().url)} />}
+          </Each>
+        </ListGroup>
+      </Card>
+    </If>
+  );
+}
+
+function ListHeading(props: { text: string }) {
+  return (
+    <Text role="caption" tone="muted" class="px-3 pt-2">
+      {props.text}
+    </Text>
+  );
+}
+
+function Words(props: SaidProps) {
   const mine = computed(() => props.line.mine);
   return (
     <View testID={mine() ? "mine" : "theirs"} class={mine() ? "items-end gap-1" : "items-start gap-1"}>
