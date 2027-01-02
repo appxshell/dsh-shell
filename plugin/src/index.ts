@@ -15,6 +15,12 @@ export function apply(ctx: Context): void {
   ctx.logger.info(`DSH Shell plugin ${version} loaded (DSH protocol ${DSH_VERSION})`);
   // Plugins of their own, because they wait for services that not every dsh has. Nothing here waits for them.
   for (const part of [Roster, SignIn, DefaultSpace, ProtocolEntry]) {
-    Promise.resolve(ctx.use(part)).catch((error: unknown) => ctx.logger.error(`${part.name} can't start`, error));
+    // One that waits has settled too. Awaiting it instead would call that a failure.
+    void ctx
+      .use(part)
+      .settle()
+      .then((settled) => {
+        if ("reason" in settled) ctx.logger.error(`${part.name} can't start`, settled.reason);
+      });
   }
 }
