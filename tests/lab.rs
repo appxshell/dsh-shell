@@ -92,12 +92,6 @@ impl Lab {
         Self::with(model).await
     }
 
-    /// Gives every agent upstream's tools for files. dsh web leaves them to presets, and none of ours has them yet.
-    pub fn with_file_tools(self) -> Self {
-        self.patch(&[json!({ "id": "tool-fs", "disabled": false })]);
-        self
-    }
-
     /// Gives every agent upstream's tool for commands.
     pub fn with_shell(self) -> Self {
         self.patch(&[json!({ "id": "tool-bash", "disabled": false })]);

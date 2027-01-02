@@ -1,7 +1,7 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
-answers what waits for the person, opens what was handed to them, and gives a space MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+answers what waits for the person, opens what was handed to them, makes spaces, and gives them MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
@@ -11,7 +11,7 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
@@ -29,6 +29,7 @@ Search terms: A2A, MCP, tools, skills, space settings, secrets, API keys, chat, 
 | Name                | Takes                      | Gives                              | Description                                                                                                                                                                                                      |
 | ------------------- | -------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ListSpaces`        | `ListSpacesRequest`        | `ListSpacesResponse`               | Every space: the default one, then the others, the newest first                                                                                                                                                  |
+| `CreateSpace`       | `CreateSpaceRequest`       | `Space`                            | [Makes a space](#making-a-space) for a matter, and has its lead start on it                                                                                                                                      |
 | `ListTasks`         | A2A's `ListTasksRequest`   | A2A's `ListTasksResponse`          | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts`                 |
 | `ListSpaceTimeline` | `ListSpaceTimelineRequest` | `ListSpaceTimelineResponse`        | What was said in a space, in the order it was said, messages from and to other spaces included: the latest page, or with `pageToken` the one before. Pages hold 50 unless `pageSize` says otherwise, 100 at most |
 | `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person, whose answer comes with `Sync`. With a `taskId`, [answers](#answering-a-decision) what that task waits for                                  |
@@ -49,7 +50,7 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 
 | Name            | Where                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Space`         | `ListSpaces`, `Sync`                                                                                                                | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads                                                                                                                                                                                                             |
+| `Space`         | `ListSpaces`, `Sync`                                                                                                                | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads. `memberBotIds` are the Bots that the person put there or the lead brought in, and `folders`, each a `Folder` with `id` and `title`, those of the person's that they work in, the main one first            |
 | `TaskDetails`   | `Task.metadata["dsh.task"]`                                                                                                         | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                                                                        |
 | `Decision`      | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits, and of the timeline once it is settled | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed, or for a tool of an MCP server the server's `title`. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
 | `Answer`        | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits, and of the timeline once it is settled               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                                                                                   |
@@ -87,18 +88,20 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 | `dshNotWaitingError`           | `SendMessage` with an answer to what doesn't wait for one any more: it was answered already, maybe elsewhere, or withdrawn | 409       |
 | `dshNoFileError`               | `OpenFile` or `RenderPreview` with an address that nothing was handed over under, or whose copy is gone                    | 404       |
 | `dshServerFailedError`         | `AddMcpServer` with a server that doesn't start, answer or list its tools. The message says why, for the person too        | 422       |
+| `dshNoFolderError`             | `CreateSpace` with a folder that isn't there any more, isn't a folder, or isn't named from its root                        | 422       |
+| `dshFolderNotAllowedError`     | `CreateSpace` with a folder that [holds too much](#making-a-space)                                                         | 422       |
 | `dshNoPreviewError`            | `RenderPreview` of a file that has no such page, or that dsh can't draw                                                    | 422       |
 
 Over link, the host adds its own:
 
-| Name                   | When                                                                                                 | Over link |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- | --------- |
-| `MethodNotFoundError`  | The host has nothing at that path, or takes another method there                                     | 404       |
-| `InternalError`        | dsh or the plugin failed at it                                                                       | 500       |
-| `dshOfflineError`      | The host is there, but dsh isn't                                                                     | 503       |
-| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                                                                | 503       |
-| `dshOnlyHereError`     | `AddMcpServer` with a `commandLine` over link: only the host's own computer may name programs to run | 403       |
-| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host                                       | 503       |
+| Name                   | When                                                                                                                                                                | Over link |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `MethodNotFoundError`  | The host has nothing at that path, or takes another method there                                                                                                    | 404       |
+| `InternalError`        | dsh or the plugin failed at it                                                                                                                                      | 500       |
+| `dshOfflineError`      | The host is there, but dsh isn't                                                                                                                                    | 503       |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                                                                                                                               | 503       |
+| `dshOnlyHereError`     | `AddMcpServer` with a `commandLine`, or `CreateSpace` with the `path` of a folder, over link: programs to run and folders are named on the host's own computer only | 403       |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host                                                                                                      | 503       |
 
 ### Over link
 
@@ -108,6 +111,7 @@ its own methods in `a2a.proto`, and ours follow them:
 | Request                                     | Method              |
 | ------------------------------------------- | ------------------- |
 | `GET /spaces`                               | `ListSpaces`        |
+| `POST /spaces`                              | `CreateSpace`       |
 | `GET /spaces/{id}/timeline`                 | `ListSpaceTimeline` |
 | `POST /message:send`                        | `SendMessage`       |
 | `GET /spaces/{id}/contents`                 | `GetSpaceContents`  |
@@ -301,6 +305,27 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 - **The default Space** goes on in the latest of its sessions in dsh that isn't archived. Its timeline has what was said in
   that one; earlier ones are in dsh's own interface.
 
+## Making a space
+
+- **A `title` and a `purpose` are enough.** The title has 80 characters at most. The purpose is the first thing the person says
+  in the new space, so its lead starts on it at once; it is on the timeline like anything else they say. The answer comes
+  when the lead has it, with the whole `Space`, which `Sync` tells everyone else of.
+- **`leadBotId`** is the Bot that leads, the General Bot without one. **`memberBotIds`** are there from the start; who leads
+  is left out. Any space's lead brings in others when the work needs them, and they are its members from then on.
+- **`folders`** are the person's own that the space works in, 20 at most, the main one first. Without any, it has an empty
+  one of its own in dsh's folder, which `Space` doesn't show. Each is a `path`, from the root of the host's computer, or the
+  `id` of one that another space works in already.
+- **A path is taken on the host's own computer only**, and never given out: a device gets a folder's name and an `id`. Over
+  link, a request with a `path` is refused by the host, whichever folder it is. A device can still make a space in a folder
+  that another space has, as it can already speak to the Bots that work there.
+- **A folder that holds too much is refused** everywhere: the person's whole home folder, or one that it is in; a hidden folder
+  in it, where programs keep settings and keys; a whole disk; and dsh's own folder, or one that it is in. Links are followed
+  first.
+- **In their folders, agents read and write as they need to.** Before one looks at anything else on the computer, its lead has to
+  ask the person, as an approval with the `tool` `read`, `glob` or `grep`; a member can't ask, and is refused. Folders for
+  temporary files are open to all, as dsh has it.
+- Two spaces can have the same title, and work in the same folder. What is asked twice is made twice.
+
 ## Messages between spaces
 
 - **The lead of a space writes to another's** with a tool that the agents have; no method does it. The message is on both
@@ -379,6 +404,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   dsh's interface can answer too; a question that isn't waited for any more is answered with upstream's `userQuestions`.
 - What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
   in the log.
+- A space is made in `plugin/src/spaces/create.ts`, its folders are in `folders.ts` beside it, and what agents are told of the
+  place they work in, and may look at, in `place.ts`.
 - What is in a space is in `plugin/src/contents/`: kept in dsh's storage, by upstream's configuration for its MCP client, and
   given to each agent as upstream's own plugins for MCP servers and skills.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.

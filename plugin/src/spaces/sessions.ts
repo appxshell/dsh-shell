@@ -11,10 +11,11 @@ import type { Session, SessionId } from "@deepseek-ai/dsh-session";
 import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import { type BotId, botOn } from "../roster/bots.ts";
+import { OWN_FOLDERS } from "./folders.ts";
 import { DEFAULT_SPACE, SUPERAGENT_PRESET } from "./index.ts";
 
 /** The folder that the default Space's agents work in, inside dsh's. */
-const FOLDER = join("dsh-shell", "spaces", "default");
+const FOLDER = join(OWN_FOLDERS, "default");
 /** What dsh's own interface shows it as, among its projects. */
 const TITLE = "DSH Shell";
 

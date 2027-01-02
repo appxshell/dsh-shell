@@ -45,7 +45,7 @@ async fn one_ask_goes_to_a_bot_which_goes_on_when_asked_for_more() {
             { "after": "Sun all day", "answer": say("Leave it at home") },
         ] },
         // Nothing that only a lead has, and no task board.
-        { "who": "You are the Researcher", "tools": ["web_fetch", "web_search"], "steps": [
+        { "who": "You are the Researcher", "tools": ["edit", "glob", "grep", "read", "web_fetch", "web_search", "write"], "steps": [
             { "answer": say("Rain from noon") },
             { "after": "about Saturday", "answer": say("Sun all day") },
         ] },

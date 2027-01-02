@@ -2,7 +2,7 @@
 
 use crate::{
     decisions::{decisions, reply},
-    lab::{Lab, PATIENCE, stands},
+    lab::{Lab, PATIENCE, Session, stands, texts},
     protocol::{call, details, hand, say, state, until},
 };
 use dsh_host::{Host, service::Status};
@@ -320,6 +320,81 @@ async fn a_device_changes_what_is_in_a_space_but_runs_no_program() {
         .send(Method::DELETE, &format!("{at}/mcpServers/none"))
         .await;
     assert_eq!(gone.status(), StatusCode::OK);
+    dsh.stop().await;
+    host.stop().await;
+}
+
+#[tokio::test]
+async fn a_device_makes_a_space_in_no_folder_but_those_that_others_have() {
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the General Bot", "steps": [{ "answer": say("Good morning") }] },
+        { "who": "You are the Writer", "steps": [
+            { "after": "Write the sign", "answer": say("Which opening hours?") },
+            { "after": "From ten", "answer": say("Open from ten") },
+        ] },
+    ]))
+    .await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+    let (dsh, _events) = lab.connect().await;
+    let mut first = lab.space(&dsh, &[]).await;
+    first.say(&dsh, "The shop").await;
+    first.turn().await;
+
+    // Where the folder is, the phone isn't told, and can't say either.
+    let listed = phone.get("/spaces").await;
+    let folder = &listed["spaces"][1]["folders"][0];
+    assert_eq!(folder["title"], "work");
+    assert!(!listed.to_string().contains(lab.work().to_str().unwrap()));
+    let asked = |folders: Value| {
+        let request = json!({
+            "title": "The sign", "purpose": "Write the sign", "leadBotId": "writer",
+            "memberBotIds": ["researcher"], "folders": folders,
+        });
+        request.to_string()
+    };
+    for (folders, status, name) in [
+        (json!([{ "path": lab.work() }]), 403, "dshOnlyHereError"),
+        (
+            json!([{ "id": folder["id"] }, { "path": "/etc" }]),
+            403,
+            "dshOnlyHereError",
+        ),
+        (json!([{ "id": "another" }]), 400, "InvalidParamsError"),
+    ] {
+        let answer = phone
+            .send_body(Method::POST, "/spaces", asked(folders))
+            .await;
+        assert_eq!(answer.status().as_u16(), status);
+        assert_eq!(whole(answer).await["error"]["name"], name);
+    }
+
+    let body = asked(json!([{ "id": folder["id"] }]));
+    let made = phone.send_body(Method::POST, "/spaces", body).await;
+    assert_eq!(made.status(), StatusCode::OK);
+    let made = whole(made).await;
+    assert_eq!(made["folders"], json!([folder]));
+    assert_eq!(made["memberBotIds"], json!(["researcher"]));
+    assert_eq!(phone.get("/spaces").await["spaces"][1], made);
+
+    // It speaks there, and has its settings.
+    let id = made["id"].as_str().unwrap();
+    let mut space = Session::follow(&dsh, id).await;
+    let asks = "Which opening hours?".to_owned();
+    if !texts(&space.history, "assistant/message").contains(&asks) {
+        assert!(texts(&space.turn().await, "assistant/message").contains(&asks));
+    }
+    let message = json!({ "message": {
+        "messageId": "one", "contextId": id, "role": "ROLE_USER", "parts": [{ "text": "From ten" }],
+    } });
+    let sent = phone
+        .send_body(Method::POST, "/message:send", message.to_string())
+        .await;
+    assert_eq!(sent.status(), StatusCode::OK);
+    while !texts(&space.turn().await, "assistant/message").contains(&"Open from ten".into()) {}
+    let contents = phone.get(&format!("/spaces/{id}/contents")).await;
+    assert_eq!(contents, json!({ "spaceId": id }));
     dsh.stop().await;
     host.stop().await;
 }
