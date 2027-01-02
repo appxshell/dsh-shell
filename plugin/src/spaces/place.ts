@@ -6,11 +6,10 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
 import type { Session } from "@deepseek-ai/dsh-session";
 import type { SystemPrompt } from "@deepseek-ai/dsh-system-prompt";
+import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
-import type { Records } from "../records/index.ts";
 import { botOn } from "../roster/bots.ts";
-import { inject as KNOWS_FOLDERS, isInReach, pathsOf } from "./folders.ts";
-import { spaceOf } from "./sessions.ts";
+import { inject as KNOWS_FOLDERS, isInReach, pathsOf, workspaceOf } from "./folders.ts";
 
 /** The services of dsh that `settleIn` uses. */
 export const inject = ["agentPresets", "workingDirectory", ...KNOWS_FOLDERS];
@@ -22,18 +21,27 @@ const LOOKS: Record<string, string> = { read: "file_path", glob: "path", grep: "
 const NOT_A_MEMBER =
   "That is outside the folders of this Space, and only the Bot that leads it can ask the person for leave. Say in your result what you would have needed.";
 
-export function settleIn(ctx: Context, records: Records): void {
+export function settleIn(ctx: Context): void {
   const presets: AgentPresetRegistry = ctx.agentPresets;
 
   ctx.on("agent/created", ({ agent }: { agent: Agent }) => {
     const { session } = agent;
     const prompt: SystemPrompt = agent.ctx.systemPrompt;
-    // Required, or it is dropped with everything that isn't our own instructions. Neither has an end while the agent is
-    // there, and both are read before each turn.
-    const context = (name: string, text: () => string) =>
-      prompt.context({ name: `dsh-shell:${name}`, order: 0, required: true, interpolate: false, text });
-    context("folders", () => foldersTold(pathsOf(ctx, session)));
-    context("members", () => membersTold(records.space(spaceOf(presets, session)?.id ?? "")?.memberBotIds ?? []));
+    // Required, or it is dropped with everything that isn't our own instructions. Read anew before each turn.
+    const text = () => foldersTold(pathsOf(ctx, session));
+    prompt.context({ name: "dsh-shell:folders", order: 0, required: true, interpolate: false, text });
+  });
+
+  // dsh never moves a session out of the folder it has begun in, and lets it write there also after the person has taken
+  // that from the Space.
+  ctx.on("agent/pre-step", async ({ agent, step }, next) => {
+    const workspace = workspaceOf(ctx, agent.session);
+    if (step === 1 && workspace !== undefined && botOn(presets.presetForSession(agent.session)) !== undefined) {
+      const workspaces: WorkspaceRegistry = ctx.workspaceRegistry;
+      const main = workspaces.environments.mainDirectory(workspace.defaultEnvironmentId);
+      if (ctx.workingDirectory.get(agent.session) !== main) await ctx.workingDirectory.set(agent, main);
+    }
+    return next();
   });
 
   ctx.on("tools/pre-execute", async (call, next) => {
@@ -57,9 +65,4 @@ function foldersTold(paths: string[]): string {
   const [main, ...others] = paths.map((path) => `- ${JSON.stringify(path)}`);
   const list = [`${main}, where you start`, ...others].join("\n");
   return `The person's own folders that you work in:\n${list}\nFind things in them with \`glob\` and \`grep\`. What is there is theirs: change or delete nothing that the work doesn't ask for.`;
-}
-
-function membersTold(names: string[]): string {
-  if (names.length === 0) return "";
-  return `Members who are in this Space already, by \`name\`: ${names.join(", ")}. Give them work with \`send_message\`; they can't be started again.`;
 }

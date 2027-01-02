@@ -73,8 +73,8 @@ function forLeading(bots: BotId[]): PresetDefinition["plugins"] {
 }
 
 function introduce(id: BotId): string {
-  const { name: called, covers } = BOTS[id];
-  return `- ${called}: ${covers}. \`agent_preset\`: "${presetOf(id)}", \`name\`: "${id}".`;
+  const { name: called, inChinese, covers } = BOTS[id];
+  return `- ${called} (in Chinese: ${inChinese}): ${covers}. \`agent_preset\`: "${presetOf(id)}", \`name\`: "${id}".`;
 }
 
 /** What every agent of ours has. */

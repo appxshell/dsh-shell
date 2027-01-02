@@ -29,6 +29,9 @@ message Space {
   repeated string member_bot_ids = 4;
   // The person's folders that its agents work in, the main one first. None in a Space that has only one of its own.
   repeated Folder folders = 6;
+  // The person has put it away: nobody works in it, and nothing can be said in it until they take it out again. Never the
+  // default Space.
+  bool archived = 7;
 }
 
 // A folder on the host's computer. Where it is, only that computer shows.
@@ -49,6 +52,32 @@ message CreateSpaceRequest {
   repeated string member_bot_ids = 4;
   // The main one first. Without any, the Space gets an empty folder of its own.
   repeated FolderChoice folders = 5;
+}
+
+// What it leaves out stays as it is.
+message UpdateSpaceRequest {
+  string space_id = 1;
+  optional string title = 2;
+  // All that it works in from then on, the main one first.
+  FolderChoices folders = 3;
+  // Puts it away, which stops all work in it, or takes it out again.
+  optional bool archived = 4;
+}
+
+message FolderChoices {
+  repeated FolderChoice folders = 1;
+}
+
+// A Bot that has been there before goes on with what it knows of the Space.
+message AddMemberRequest {
+  string space_id = 1;
+  string bot_id = 2;
+}
+
+// Stops what the Bot is at there, and keeps its lead from giving it more.
+message RemoveMemberRequest {
+  string space_id = 1;
+  string bot_id = 2;
 }
 
 message FolderChoice {

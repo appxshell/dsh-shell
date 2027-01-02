@@ -1,5 +1,6 @@
 import { type Folder, type Space, SpaceSchema } from "@appxshell/dsh-protocol/dsh";
 import { create } from "@bufbuild/protobuf";
+import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 
 import type { BotId } from "../roster/bots.ts";
 
@@ -14,6 +15,12 @@ export const SUPERAGENT_PRESET = "dsh-shell-superagent";
 
 export function defaultSpace(): Space {
   return create(SpaceSchema, { id: DEFAULT_SPACE });
+}
+
+/** The same Space, as long as the person hasn't put it away. */
+export function inUse(space: Space): Space {
+  if (space.archived) throw new RemoteError("UnsupportedOperationError", "The Space is put away", {});
+  return space;
 }
 
 /**

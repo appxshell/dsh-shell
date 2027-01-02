@@ -29,7 +29,7 @@ import type { Session, SessionId } from "@deepseek-ai/dsh-session";
 import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 
 import type { Records } from "../records/index.ts";
-import { DEFAULT_SPACE } from "../spaces/index.ts";
+import { DEFAULT_SPACE, inUse } from "../spaces/index.ts";
 import { defaultSession, findDefault, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
 import { fromUpstream, inEnglish, toUpstream } from "./timing.ts";
 
@@ -103,7 +103,9 @@ export class Schedules {
   }
 
   async create({ spaceId, title, instruction, timing }: CreateScheduleRequest): Promise<Schedule> {
-    if (this.#records.space(spaceId) === undefined) throw invalid(`There is no space "${spaceId}"`);
+    const space = this.#records.space(spaceId);
+    if (space === undefined) throw invalid(`There is no space "${spaceId}"`);
+    inUse(space);
     const sessionId = await this.#session(spaceId);
     const request = {
       title,
@@ -127,8 +129,16 @@ export class Schedules {
     return this.#find(scheduleId);
   }
 
+  /** Before a Space is put away, which makes upstream delete all that aren't paused. */
+  async pauseAll(spaceId: string): Promise<void> {
+    if (this.#upstream === undefined) return;
+    const { schedules } = await this.list();
+    const active = schedules.filter((schedule) => schedule.spaceId === spaceId && schedule.state === State.ACTIVE);
+    await Promise.all(active.map(({ id }) => this.#edit(id, { action: "update", patch: { active: false } })));
+  }
+
   async run(id: string): Promise<Schedule> {
-    await this.#find(id);
+    this.#inUse(await this.#find(id));
     const result = await this.#service().run({ id: id as ScheduleId });
     if ("code" in result && result.code === "schedule_execution_pending") {
       throw new RemoteError("UnsupportedOperationError", "The Space is at it already", {});
@@ -144,7 +154,7 @@ export class Schedules {
   }
 
   async #edit(id: string, change: { action: "update"; patch: SchedulePatch } | { action: "delete" }): Promise<void> {
-    const { spaceId } = await this.#find(id);
+    const { spaceId } = this.#inUse(await this.#find(id));
     const request: ScheduleEditRequest = { id: id as ScheduleId, ...change };
     await refusing(this.#service().edit(request, await this.#session(spaceId)));
   }
@@ -153,6 +163,12 @@ export class Schedules {
     const found = (await this.list()).schedules.find((schedule) => schedule.id === id);
     if (found === undefined) throw gone(id);
     return found;
+  }
+
+  #inUse(schedule: Schedule): Schedule {
+    const space = this.#records.space(schedule.spaceId);
+    if (space !== undefined) inUse(space);
+    return schedule;
   }
 
   #service(): ScheduleService {

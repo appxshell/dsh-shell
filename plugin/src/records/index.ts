@@ -17,8 +17,14 @@ const RECORDS = {
   version: 1,
   layout: "per-record",
   tables: {
-    /** A Space as proto JSON, and when it began. */
-    spaces: { valueSchema: z.object({ space: z.json(), began: z.number() }) },
+    /** A Space as proto JSON, when it began, and the Bot of each session in which a member has worked there. */
+    spaces: {
+      valueSchema: z.object({
+        space: z.json(),
+        began: z.number(),
+        agents: z.record(z.string(), z.string()).optional(),
+      }),
+    },
     /** A2A's `Task` as proto JSON. */
     tasks: { valueSchema: z.json() },
   },
@@ -33,7 +39,7 @@ export class Records {
 
   readonly #domain: Domain<typeof RECORDS>;
   readonly #failed: (error: unknown) => void;
-  readonly #spaces = new Map<string, { space: Space; began: number }>();
+  readonly #spaces = new Map<string, { space: Space; began: number; agents: Record<string, string> }>();
   readonly #tasks = new Map<string, Task>();
 
   private constructor(domain: Domain<typeof RECORDS>, failed: (error: unknown) => void) {
@@ -47,8 +53,8 @@ export class Records {
    */
   static async open(storage: DomainFacility, failed: (error: unknown) => void): Promise<Records> {
     const records = new Records(await storage.open(RECORDS), failed);
-    for (const [id, { space, began }] of records.#domain.table("spaces").entries()) {
-      records.#spaces.set(id, { space: fromJson(SpaceSchema, space, FROM_ANY_VERSION), began });
+    for (const [id, { space, began, agents = {} }] of records.#domain.table("spaces").entries()) {
+      records.#spaces.set(id, { space: fromJson(SpaceSchema, space, FROM_ANY_VERSION), began, agents });
     }
     for (const [, value] of records.#domain.table("tasks").entries()) {
       const task = fromJson(TaskSchema, value, FROM_ANY_VERSION);
@@ -77,11 +83,16 @@ export class Records {
     return this.#tasks.get(id);
   }
 
-  saveSpace(space: Space): void {
+  /** The Bot of each session in which a member works, or has worked, in a Space: also of those that were taken out. */
+  agents(spaceId: string): Readonly<Record<string, string>> {
+    return this.#spaces.get(spaceId)?.agents ?? {};
+  }
+
+  saveSpace(space: Space, agents = this.agents(space.id)): void {
     const began = this.#spaces.get(space.id)?.began ?? Date.now();
-    this.#spaces.set(space.id, { space, began });
-    const written = this.#domain.table("spaces").put(space.id, { space: toJson(SpaceSchema, space), began });
-    this.#tell(written, { case: "space", value: space });
+    this.#spaces.set(space.id, { space, began, agents });
+    const json = { space: toJson(SpaceSchema, space), began, agents: { ...agents } };
+    this.#tell(this.#domain.table("spaces").put(space.id, json), { case: "space", value: space });
   }
 
   saveTask(task: Task): void {

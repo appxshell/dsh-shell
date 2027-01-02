@@ -41,7 +41,7 @@ export class Delivery {
   others(session: Session): { id: string; title: string }[] {
     const own = this.#spaceOf(session)?.id;
     if (own === undefined) return [];
-    return this.#records.spaces().filter(({ id }) => id !== own && id !== DEFAULT_SPACE);
+    return this.#records.spaces().filter(({ id, archived }) => id !== own && id !== DEFAULT_SPACE && !archived);
   }
 
   /** Puts a message to the lead of another Space, for this lead. Throws what it is told when that can't be. */

@@ -63,6 +63,8 @@ Spaces do things at set times: you set them up in the app or ask for them, and c
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 
+You change a space that is there, its name, its members and its folders, and put it away and take it out again.
+
 Left of M0: @-mentions (step 5); the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
 
