@@ -88,7 +88,7 @@ app/                  the DSH Shell app: one NSH app for every target
                       `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
                       the first question, pairing, the list of them and which one shows, `setup/`, what this
                       computer lacks for dsh, step by step, `contents/`, what a space has of its own: MCP servers and skills, `memory/`, what
-                      agents remember, `schedules/`, what is done at set times, and
+                      agents remember, `schedules/`, what is done at set times, `spending/`, what it costs, and
                       `desktop/`, the app as a program of a desktop: its window, the menu bar or tray, quitting
                       and opening at login
   locales/            what the app says, in each language
@@ -101,7 +101,7 @@ host/                 the host: `dsh-host`, a Rust library
 cli/                  `dsh-shell`: the host on a computer without a screen, its commands and its systemd service
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
   src/<module>/       protocol entry, records, timeline, activity, roster, leading, spaces, contents, tasks, decisions, deliverables,
-                      sign-in, memory, delivery, schedules
+                      sign-in, memory, spending, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
 website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/

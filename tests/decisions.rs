@@ -265,7 +265,8 @@ async fn a_late_answer_still_counts() {
     } = asking(&lab).await;
     said(&mut space, "I have begun with the sign").await;
     let waiting: Task = read(&dsh, "GetTask", json!({ "id": task.id })).await;
-    assert_eq!(waiting, task, "it waits though nobody works");
+    // What the lead has said since then cost something more.
+    assert_eq!(waiting.status, task.status, "it waits though nobody works");
 
     send(&dsh, saturday(&task)).await.unwrap();
     until(&mut frames, ASK, TaskState::Completed).await;
@@ -318,7 +319,10 @@ async fn a_question_outlives_dsh() {
     let (dsh, _events) = lab.hold().await;
     let mut frames = service::sync(&dsh).await.unwrap();
     let waiting: Task = read(&dsh, "GetTask", json!({ "id": task.id })).await;
-    assert_eq!(waiting, task);
+    assert_eq!(
+        (&waiting.status, &waiting.history),
+        (&task.status, &task.history)
+    );
     send(&dsh, saturday(&task)).await.unwrap();
     let (states, done) = until(&mut frames, ASK, TaskState::Completed).await;
     assert_eq!(states, [TaskState::Working, TaskState::Completed]);

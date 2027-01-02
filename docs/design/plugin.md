@@ -47,6 +47,7 @@ whether it leads, carries messages between spaces, and keeps the memories.
 | Deliverables   | Copies a version on every `present`, builds the `Deliverable`, and opens and draws the copies                                                                               | `deliverables/`                                                                                                                                                                        | The `deliverables/presented` session event, `officeKit`                                                                |
 | Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                                                     | `sign-in/`                                                                                                                                                                             | `connection:authentication`, `webServer`                                                                               |
 | Memory         | The three memories: into each agent's context; tools to remember and forget; the person's changes                                                                           |                                                                                                                                                                                        | `systemPrompt.context`, `tools.register`                                                                               |
+| Spending       | What the models cost, by DeepSeek's published prices: for each task and each day                                                                                            | `spending/`                                                                                                                                                                            |
 | Delivery       | `send_to_space`: messages between spaces and the SuperAgent in spaces, with our own message source                                                                          | `delivery/`: between spaces; the SuperAgent doesn't post in them as you yet                                                                                                            | `sessionController.resolveAgent`, agents' `followup`; an extended message source                                       |
 | Schedules      | Ties upstream's schedules to the spaces, tells each lead its own, and gives them to the person                                                                              | `schedules/`                                                                                                                                                                           | `schedule`, `dsh-tool-schedule`, `tools.guard`, `systemPrompt.context`                                                 |
 
@@ -284,6 +285,19 @@ design left open is settled here.
 - **Work in several spaces at once** isn't held back. Upstream gives one session all that is due at the same moment in one message, and
   after a pause of the host only the latest time of each.
 - Without upstream's service, as in a dsh of another make, there are no schedules and all else works.
+
+## What it costs
+
+Built (2027-01-02, [protocol](../reference/protocol.md#what-it-costs)). The design had nothing on it, so it is settled here.
+
+- **Only what is known is shown**: dsh has the tokens of each answer, and DeepSeek publishes what they cost. dsh can read an account's
+  balance only when the person has signed in to DeepSeek with it, and not with a key, so the app shows an estimate and
+  leads to DeepSeek's own page for the bill.
+- **Prices are in the code** (`prices.ts`) with the day they were looked up, and have to be looked up again with each version of dsh. A
+  model that isn't there counts as not known, never as free.
+- **Both currencies are kept**, because neither dsh nor the key says which one an account pays in. The app shows yuan to who is
+  in China by the settings of their system, and dollars to everyone else.
+- **No limit yet**: nothing stops when a sum is reached.
 
 ## Permission tiers
 

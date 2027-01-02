@@ -36,6 +36,8 @@ import {
   ListSpacesResponseSchema,
   ListSpaceTimelineRequestSchema,
   ListSpaceTimelineResponseSchema,
+  ListSpendingRequestSchema,
+  ListSpendingResponseSchema,
   type Memory,
   MemorySchema,
   OpenFileRequestSchema,
@@ -79,6 +81,8 @@ import { SERVICE as SCHEDULES } from "../schedules/tools.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { inject as SETTLES, settleIn } from "../spaces/place.ts";
+import { dayOf, inject as COUNTS, Spendings } from "../spending/index.ts";
+import { PRICES_OF } from "../spending/prices.ts";
 import { Control, inject as CONTROLS } from "../tasks/control.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
 import { sessionOf } from "../tasks/handed-work.ts";
@@ -123,6 +127,7 @@ export const inject = [
     ...SETTLES,
     ...CONTROLS,
     ...TIMES,
+    ...COUNTS,
     "storageDomain",
   ]),
 ];
@@ -141,6 +146,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const bringTo = equip(ctx, contents);
   const joining = new Set<string>();
   const atWork = follow(ctx, { records, schedules, joining });
+  const spendings = await Spendings.open(ctx, atWork.workOf);
   const decisions = new Decisions(ctx, atWork.leadOf);
   const namesIn = (spaceId: string): Names => {
     const { mcpServers, skills } = contents.of(spaceId).contents;
@@ -163,6 +169,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     contents,
     memories,
     schedules,
+    spendings,
     bringTo,
     decisions,
     control,
@@ -171,7 +178,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     files,
   });
   return async () => {
-    await Promise.all([records.close(), contents.close()]);
+    await Promise.all([records.close(), contents.close(), spendings.close()]);
   };
 }
 
@@ -191,6 +198,7 @@ const METHODS = [
   "ListSpaceActivity",
   "ListSpaces",
   "ListSpaceTimeline",
+  "ListSpending",
   "ListTasks",
   "OpenFile",
   "RemoveMcpServer",
@@ -215,6 +223,7 @@ interface Parts {
   /** Makes a Space for a matter. */
   make: (request: CreateSpaceRequest) => Promise<Space>;
   files: Files;
+  spendings: Spendings;
 }
 
 class Protocol extends TypertRemoteService {
@@ -229,10 +238,11 @@ class Protocol extends TypertRemoteService {
   private readonly timeline: Timeline;
   private readonly make: Parts["make"];
   private readonly files: Files;
+  private readonly spendings: Spendings;
 
   constructor(
     ctx: Context,
-    { records, contents, memories, schedules, bringTo, decisions, control, timeline, make, files }: Parts,
+    { records, contents, memories, schedules, spendings, bringTo, decisions, control, timeline, make, files }: Parts,
   ) {
     super(ctx, SERVICE);
     this.records = records;
@@ -245,6 +255,7 @@ class Protocol extends TypertRemoteService {
     this.timeline = timeline;
     this.make = make;
     this.files = files;
+    this.spendings = spendings;
     for (const method of METHODS) offer(this, method, {});
     offer(this, "Sync", { mode: "stream" });
   }
@@ -307,6 +318,12 @@ class Protocol extends TypertRemoteService {
     const nextPageToken = earlier === undefined ? "" : String(earlier);
     const response = create(ListSpaceActivityResponseSchema, { steps, nextPageToken });
     return toJson(ListSpaceActivityResponseSchema, response);
+  }
+
+  ListSpending(request: JsonValue): JsonValue {
+    parse(ListSpendingRequestSchema, request);
+    const response = { days: this.spendings.days(), pricesOf: PRICES_OF, today: dayOf(Date.now()) };
+    return toJson(ListSpendingResponseSchema, create(ListSpendingResponseSchema, response));
   }
 
   GetSpaceContents(request: JsonValue): JsonValue {

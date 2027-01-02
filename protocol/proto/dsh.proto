@@ -91,6 +91,36 @@ message TaskDetails {
   // The message on its Space's timeline that stands for it. Empty for a task from before tasks had one.
   string message_id = 3;
   google.protobuf.Timestamp started_at = 4;
+  // What it has cost so far. Empty for a task from before that was kept.
+  Spending spent = 5;
+}
+
+// What models cost the person, by the prices that are published for them: an estimate. The bill is their provider's.
+message Spending {
+  // The same in both currencies, since which of them the person is billed in isn't known.
+  double cny = 1;
+  double usd = 2;
+  // All that the models read and wrote.
+  int64 tokens = 3;
+  // Whether a model took part whose price isn't known, so that it cost more than this.
+  bool incomplete = 4;
+}
+
+message ListSpendingRequest {}
+
+message ListSpendingResponse {
+  // The days on which something was spent, the latest first.
+  repeated Day days = 1;
+  // The day the prices are from, such as "2027-01-02".
+  string prices_of = 2;
+  // The day it is at the host.
+  string today = 3;
+
+  message Day {
+    // On the host's calendar, such as "2027-01-02".
+    string day = 1;
+    Spending spent = 2;
+  }
 }
 
 // Work that a lead hands to a Bot, or a Bot hands back to its lead: Message.metadata["dsh.handoff"]. The message's

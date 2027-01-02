@@ -15,6 +15,8 @@ const HUMAN = { kind: "KIND_HUMAN" };
 const RESEARCHER = { kind: "KIND_BOT", botId: "researcher", displayName: "Researcher" };
 const AT = "2026-12-23T02:00:00Z";
 
+const SPENT = { cny: 0.204, usd: 0.0296, tokens: "180000" };
+
 const message = (messageId: string, who: JsonValue, text: string, more: Record<string, JsonValue> = {}) => ({
   messageId,
   contextId: "default",
@@ -38,7 +40,7 @@ const handedOut = (id: string, title: string, state: string): Task => ({
   status: { state, timestamp: AT },
   history: [message(`${id}-handed`, SUPERAGENT, `Look into: ${title}`, { "dsh.handoff": { to: RESEARCHER, title } })],
   artifacts: [],
-  metadata: { "dsh.task": { title, botId: "researcher", messageId: `${id}-card`, startedAt: AT } },
+  metadata: { "dsh.task": { title, botId: "researcher", messageId: `${id}-card`, startedAt: AT, spent: SPENT } },
 });
 
 const tasks = new Map<string, Task>(
@@ -163,6 +165,16 @@ const ANSWERS: Partial<Record<Method, (request: Request) => JsonValue>> = {
   },
   GetTask: ({ id }) => taskOf(id) as unknown as JsonValue,
   CancelTask: cancel,
+  ListSpending: () => ({
+    days: [
+      { day: "2026-12-23", spent: SPENT },
+      { day: "2026-12-20", spent: { cny: 7.1, usd: 1.004, tokens: "9000000" } },
+      { day: "2026-12-10", spent: { tokens: "1000", incomplete: true } },
+      { day: "2026-11-20", spent: { cny: 700, usd: 100, tokens: "900000000" } },
+    ],
+    pricesOf: "2026-12-01",
+    today: "2026-12-23",
+  }),
   SendMessage: hear,
 };
 

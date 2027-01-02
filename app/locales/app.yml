@@ -496,6 +496,71 @@ about_space.no_tasks:
   zh-CN: "这里还没有派出去的任务。"
   zh-TW: "這裡還沒有派出去的任務。"
 
+spending.title:
+  en: "What it costs"
+  zh-CN: "花费"
+  zh-TW: "花費"
+
+spending.means:
+  en: "About how much DeepSeek's models have cost you"
+  zh-CN: "DeepSeek 的模型大约花了你多少钱"
+  zh-TW: "DeepSeek 的模型大約花了你多少錢"
+
+spending.today:
+  en: "Today"
+  zh-CN: "今天"
+  zh-TW: "今天"
+
+spending.week:
+  en: "The last 7 days"
+  zh-CN: "最近 7 天"
+  zh-TW: "最近 7 天"
+
+spending.month:
+  en: "The last 30 days"
+  zh-CN: "最近 30 天"
+  zh-TW: "最近 30 天"
+
+spending.by_day:
+  en: "Day by day"
+  zh-CN: "每天"
+  zh-TW: "每天"
+
+spending.estimate:
+  en: "These are estimates: what your agents used, at the prices that DeepSeek published, as of %{date}. Searches on the web come on top. What you pay is what DeepSeek's bill says."
+  zh-CN: "这些是估算：按智能体的用量和 DeepSeek 公布的价格（%{date} 查到的）算出，不含联网搜索的费用。实际以 DeepSeek 的账单为准。"
+  zh-TW: "這些是估算：按智慧體的用量和 DeepSeek 公布的價格（%{date} 查到的）算出，不含網路搜尋的費用。實際以 DeepSeek 的帳單為準。"
+
+spending.bill:
+  en: "See the bill at DeepSeek"
+  zh-CN: "到 DeepSeek 查看账单"
+  zh-TW: "到 DeepSeek 查看帳單"
+
+spending.of_task:
+  en: "cost: %{cost}"
+  zh-CN: "花费%{cost}"
+  zh-TW: "花費%{cost}"
+
+spending.about:
+  en: "about %{sum}"
+  zh-CN: "约 %{sum}"
+  zh-TW: "約 %{sum}"
+
+spending.less:
+  en: "less than %{sum}"
+  zh-CN: "不到 %{sum}"
+  zh-TW: "不到 %{sum}"
+
+spending.more:
+  en: "more than %{sum}"
+  zh-CN: "超过 %{sum}"
+  zh-TW: "超過 %{sum}"
+
+spending.unknown:
+  en: "not known"
+  zh-CN: "未知"
+  zh-TW: "未知"
+
 tasks.title:
   en: "Tasks"
   zh-CN: 任务

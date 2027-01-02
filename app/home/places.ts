@@ -30,6 +30,8 @@ export type Page =
    * another.
    */
   | { name: "schedule"; id?: string; spaceId?: string }
+  /** What the models have cost lately. */
+  | { name: "spending" }
   | { name: "tasks" }
   | { name: "task"; id: string }
   | { name: "spaces" }

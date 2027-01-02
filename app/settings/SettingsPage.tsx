@@ -77,6 +77,12 @@ export function SettingsPage(props: { host?: Here; onBack: () => void }) {
               trailing={<Icon name="chevron-right" tone="muted" />}
               onPress={() => pages.push({ name: "memories" })}
             />
+            <ListRow
+              title={t("spending.title")}
+              subtitle={t("spending.means")}
+              trailing={<Icon name="chevron-right" tone="muted" />}
+              onPress={() => pages.push({ name: "spending" })}
+            />
           </ListGroup>
         </Card>
         <If when={CAN_HOST}>

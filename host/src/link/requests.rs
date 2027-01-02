@@ -46,6 +46,7 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
             patch(update_schedule).delete(delete_schedule),
         )
         .route("/schedules/{id}/runs", post(run_schedule))
+        .route("/spending", get(list_spending))
         .route("/files", get(open_file))
         .route("/previews", get(render_preview))
         .route("/sync", get(sync))
@@ -208,6 +209,10 @@ async fn run_schedule(State(service): State<Arc<Service>>, Path(id): Path<String
 
 async fn delete_schedule(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Answer {
     call(&service, "DeleteSchedule", json!({ "scheduleId": id })).await
+}
+
+async fn list_spending(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
+    call(&service, "ListSpending", fields.into()).await
 }
 
 async fn open_file(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {

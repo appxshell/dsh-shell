@@ -17,6 +17,7 @@ export type Method =
   | "ListSchedules"
   | "ListSpaceActivity"
   | "ListSpaces"
+  | "ListSpending"
   | "ListSpaceTimeline"
   | "ListTasks"
   | "OpenFile"
