@@ -1,10 +1,10 @@
 //! What a lead has handed over, opened: its file in pieces, earlier versions, and the pages of a document as pictures, on
 //! the host's own computer and on a phone. In a real dsh with our plugin.
 
-use std::{fs, os::unix::fs::symlink};
+use std::fs;
 
 use crate::{
-    lab::{Events, Lab, Session, stands},
+    lab::{Events, Lab, Session, link, stands},
     link::{Phone, paired},
     protocol::{added, call, heard, say, until},
 };
@@ -242,7 +242,7 @@ async fn an_address_leads_to_nothing_but_what_was_handed_over() {
     // Nor does a link that someone put in the place of a copy, or of its folder.
     let copy = kept.join("1/note.txt");
     fs::remove_file(&copy).unwrap();
-    symlink(&secret, &copy).unwrap();
+    link(&secret, &copy).unwrap();
     let gone = (404, "dshNoFileError".into());
     assert_eq!(phone.refused_get(&format!("/files?url={url}")).await, gone);
     fs::remove_dir_all(kept.join("1")).unwrap();
@@ -250,7 +250,7 @@ async fn an_address_leads_to_nothing_but_what_was_handed_over() {
     let elsewhere = handing.lab.outside("elsewhere");
     fs::create_dir(&elsewhere).unwrap();
     fs::write(elsewhere.join("note.txt"), "not handed over").unwrap();
-    symlink(&elsewhere, kept.join("1")).unwrap();
+    link(&elsewhere, &kept.join("1")).unwrap();
     assert_eq!(phone.refused_get(&format!("/files?url={url}")).await, gone);
     handing.stop().await;
 }

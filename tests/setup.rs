@@ -28,8 +28,8 @@ async fn lab() -> Lab {
 /// A computer that has nothing yet.
 fn bare(lab: &Lab) -> HostConfig {
     HostConfig {
-        dsh: "dsh".into(),
-        path: Some(lab.programs().into()),
+        dsh: lab::named("dsh").into(),
+        path: Some(lab.path()),
         ..lab.host_config()
     }
 }
@@ -74,15 +74,21 @@ fn holding(folder: &Path, text: &str) -> Vec<String> {
     found
 }
 
+/// How every command begins that the person is given.
+fn npm_install() -> String {
+    format!("{} install --global", lab::named("npm"))
+}
+
 fn install_npm(lab: &Lab) {
-    lab.install("npm", &format!("echo '{}'", lab.outside("npm").display()));
+    let folder = json!(lab.outside("npm"));
+    lab.install_script("npm", &format!("console.log({folder})"));
 }
 
 #[tokio::test]
 async fn from_nothing_to_a_first_answer() {
     let lab = lab().await;
     let config = bare(&lab);
-    fs::remove_file(lab.programs().join("node")).unwrap();
+    lab.remove_node();
     let host = Host::start(config).await.unwrap();
     stands(&host, |status| *status == Status::NoNode).await;
 
@@ -90,7 +96,7 @@ async fn from_nothing_to_a_first_answer() {
     lab.install_node();
     stands(&host, |status| {
         matches!(status, Status::NotInstalled { command }
-            if command.starts_with("npm install --global @deepseek-ai/dsh@") && command.ends_with(" pnpm@10"))
+            if command.starts_with(&format!("{} @deepseek-ai/dsh@", npm_install())) && command.ends_with(" pnpm@10"))
     })
     .await;
 
@@ -98,7 +104,7 @@ async fn from_nothing_to_a_first_answer() {
     stands(&host, |status| {
         *status
             == Status::NoPnpm {
-                command: "npm install --global pnpm@10".into(),
+                command: format!("{} pnpm@10", npm_install()),
             }
     })
     .await;
@@ -198,13 +204,17 @@ async fn another_copy_of_the_plugin_is_replaced_when_the_person_wants_it() {
     make_old(&elsewhere);
     let profile = lab.dsh_folder().join("profiles/web");
     let link = profile.join("node_modules").join(PLUGIN);
-    fs::remove_file(&link).unwrap();
-    std::os::unix::fs::symlink(&elsewhere, link).unwrap();
+    // A link to a folder is a folder on Windows.
+    fs::remove_file(&link)
+        .or_else(|_| fs::remove_dir(&link))
+        .unwrap();
+    lab::link(&elsewhere, &link).unwrap();
     let manifest = profile.join("package.json");
     let ours = lab.dsh_folder().join("dsh-shell/plugin");
+    let in_json = |path: &Path| json!(path).to_string().replace('"', "");
     let changed = fs::read_to_string(&manifest)
         .unwrap()
-        .replace(ours.to_str().unwrap(), elsewhere.to_str().unwrap());
+        .replace(&in_json(&ours), &in_json(&elsewhere));
     fs::write(&manifest, &changed).unwrap();
 
     let host = Host::start(equipped(&lab)).await.unwrap();
@@ -264,11 +274,12 @@ async fn a_dsh_of_theirs_keeps_the_old_plugin_until_they_start_it_again() {
     assert!(matches!(host.status(), Status::OtherPlugin { .. }));
     assert!(holding(&plugin, "DSH_VERSION = \"v0\"").is_empty());
 
-    lab::kill(&theirs.id().unwrap().to_string(), "TERM");
+    lab::kill(&lab.pid().await);
     theirs.wait().await.unwrap();
     let _theirs = lab.start_installed().await;
     stands(&host, |status| *status == Status::NoModelKey).await;
     host.stop().await;
+    lab::kill(&lab.pid().await);
 }
 
 #[tokio::test]
@@ -277,16 +288,18 @@ async fn a_dsh_of_another_version_is_told_from_a_missing_one() {
     let config = bare(&lab);
     install_npm(&lab);
     lab.install_pnpm();
-    let of = |version: &str| format!("[ \"$1\" = --version ] && echo {version} && exit\nexit 1");
-    lab.install("dsh", &of("0.3.0"));
+    let of = |version: &str| {
+        format!("if (process.argv[2] !== '--version') process.exit(1); console.log('{version}')")
+    };
+    lab.install_script("dsh", &of("0.3.0"));
     let host = Host::start(config).await.unwrap();
     stands(&host, |status| {
         matches!(status, Status::OtherDsh { version, command: Some(command) }
-            if version == "0.3.0" && command.starts_with("npm install --global @deepseek-ai/dsh@"))
+            if version == "0.3.0" && command.starts_with(&format!("{} @deepseek-ai/dsh@", npm_install())))
     })
     .await;
 
-    lab.install("dsh", &of("99.0.0"));
+    lab.install_script("dsh", &of("99.0.0"));
     stands(&host, |status| {
         matches!(status, Status::OtherDsh { version, command: None } if version == "99.0.0")
     })

@@ -104,7 +104,7 @@ impl Running {
 
     /// Ends it as systemd ends a service.
     async fn stop(mut self) {
-        lab::kill(&self.process.id().unwrap().to_string(), "TERM");
+        lab::ask_to_end(&self.process.id().unwrap().to_string());
         let mut rest = String::new();
         let read = timeout(PATIENCE, self.output.read_to_string(&mut rest)).await;
         read.unwrap().unwrap();
@@ -133,9 +133,9 @@ async fn it_runs_until_it_is_asked_to_stop_and_stops_its_dsh() {
     let (second, said) = says(&lab, &["run", "--no-relay"]);
     assert!(!second && said.contains("already running"), "{said}");
 
-    assert!(lab::runs(&lab.pid()));
+    let dsh = lab.pid().await;
     host.stop().await;
-    assert!(!lab::runs(&lab.pid()));
+    assert!(!lab::runs(&dsh));
     for command in ["status", "pair", "devices"] {
         let (done, said) = says(&lab, &[command]);
         assert!(!done && said.contains("isn't running"), "{command}: {said}");
@@ -191,9 +191,9 @@ async fn it_takes_over_the_dsh_of_one_that_was_killed() {
     let mut second = Running::host(&lab, "no-such-dsh");
     second.until(READY).await;
     assert!(says(&lab, &["status"]).0);
-    assert!(lab::runs(&lab.pid()));
+    let dsh = lab.pid().await;
     second.stop().await;
-    assert!(!lab::runs(&lab.pid()));
+    assert!(!lab::runs(&dsh));
     assert!(!fs::exists(lab.outside("state/dsh.json")).unwrap());
 }
 
@@ -204,18 +204,19 @@ async fn a_dsh_taken_over_is_started_again_when_it_dies() {
     let mut first = Running::host(&lab, &own_dsh(&lab));
     first.until(READY).await;
     first.process.kill().await.unwrap();
-    let left = lab.pid();
+    let left = lab.pid().await;
 
     // The app, in the place of the program.
     let host = lab.host().await;
     lab::stands(&host, |status| *status == Status::Ready).await;
-    assert_eq!(lab.pid(), left);
-    lab::kill(&left, "KILL");
+    assert_eq!(lab.pid().await, left);
+    lab::kill(&left);
     lab::stands(&host, |status| matches!(status, Status::Offline { .. })).await;
     lab::stands(&host, |status| *status == Status::Ready).await;
-    assert_ne!(lab.pid(), left);
+    let again = lab.pid().await;
+    assert_ne!(again, left);
     host.stop().await;
-    assert!(!lab::runs(&lab.pid()));
+    assert!(!lab::runs(&again));
 }
 
 /// The whole way: a device pastes the code that the terminal shows, the next start still knows it, and the person

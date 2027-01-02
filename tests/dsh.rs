@@ -1,9 +1,6 @@
 //! The connection to dsh, against the real dsh this repository pins and upstream's scripted model.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use crate::lab::{self, Events, Lab, PATIENCE, Session, open, texts};
 use dsh_host::dsh::{DshError, DshEvent, DshSource, Held};
@@ -300,8 +297,6 @@ async fn only_the_dsh_that_knows_the_secret_is_trusted() {
 #[cfg(unix)]
 #[tokio::test]
 async fn what_opens_dsh_stays_private_and_goes_with_it() {
-    use std::os::unix::fs::PermissionsExt;
-
     let lab = Lab::new(&["--sequence", "success"]).await;
     let mut running = lab.start().await;
     lab.connect().await.0.stop().await;
@@ -309,26 +304,24 @@ async fn what_opens_dsh_stays_private_and_goes_with_it() {
     let [file] = told.as_slice() else {
         panic!("{told:?}");
     };
-    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode(file), 0o600);
-    assert_eq!(mode(file.parent().unwrap()), 0o700);
+    assert_eq!(lab::mode(file), 0o600);
+    assert_eq!(lab::mode(file.parent().unwrap()), 0o700);
 
-    lab::kill(&running.id().unwrap().to_string(), "TERM");
+    lab::ask_to_end(&running.id().unwrap().to_string());
     timeout(PATIENCE, running.wait()).await.unwrap().unwrap();
     assert!(lab::told(&lab.dsh_folder()).is_empty());
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn a_dsh_that_dies_is_started_again() {
     let lab = Lab::new(&["--sequence", "success", "--success-text", "Hello"]).await;
     let held = || Held::new(tokio::process::Command::new(lab.dsh_program()));
     let (dsh, mut events) = open(held().into()).await.unwrap();
 
-    let first = lab.pid();
-    lab::kill(&first, "KILL");
+    let first = lab.pid().await;
+    lab::kill(&first);
     back_online(&mut events).await;
-    let second = lab.pid();
+    let second = lab.pid().await;
     assert_ne!(second, first);
     let mut session = lab.session(&dsh).await;
     session.say(&dsh, "Hi").await;
