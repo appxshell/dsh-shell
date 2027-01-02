@@ -6,9 +6,11 @@ are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [
 hard-to-undo choices were made is in [decisions/](decisions/).
 
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
-two, all inside dsh, and answers what spaces, tasks, decisions and deliverables there are; the host connects to dsh,
+two, all inside dsh, answers what spaces, tasks, decisions and deliverables there are and what was said, and passes on what
+the person says; the host connects to dsh,
 signing in through the plugin, and carries the answers over link to the devices paired with it; the app holds the host on
-a desktop or pairs with one elsewhere, and shows the spaces and tasks as they change. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+a desktop or pairs with one elsewhere, shows the spaces and tasks as they change, and has
+the conversation in each space. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
 code, not before.
 
 ## Parts
@@ -93,8 +95,8 @@ host/                 the host: `dsh-host`, a Rust library
   src/control/        the socket in the state folder, both ends
 cli/                  `dsh-shell`: the host on a computer without a screen, its commands and its systemd service
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
-  src/<module>/       protocol entry, records, roster, leading, spaces, tasks, decisions, deliverables, sign-in,
-                      memory, delivery, schedules
+  src/<module>/       protocol entry, records, timeline, roster, leading, spaces, tasks, decisions, deliverables,
+                      sign-in, memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
 website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/

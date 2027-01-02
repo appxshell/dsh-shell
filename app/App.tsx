@@ -5,6 +5,7 @@ import { applyTheme } from "xshell-ui";
 import { leave } from "./computers/this-computer";
 import { CAN_HOST } from "./connection/here";
 import { Home, start } from "./home/Home";
+import { Pages } from "./home/Pages";
 
 // DSH blue: the product colour, on whichever theme the platform gets.
 applyTheme(undefined, {
@@ -28,4 +29,8 @@ if (CAN_HOST) {
   }
 }
 
-mount(() => <Window id="main">{Home}</Window>);
+mount(() => (
+  <Window id="main">
+    <Pages home={Home} />
+  </Window>
+));

@@ -3,7 +3,10 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 
 /** The methods of the DSH protocol that the app calls. */
-export type Method = "ListSpaces" | "ListTasks";
+export type Method = "ListSpaces" | "ListSpaceTimeline" | "ListTasks" | "SendMessage";
+
+/** A method's request, as proto JSON. */
+export type Request = Record<string, JsonValue>;
 
 /** One host, spoken to in the DSH protocol. Messages are proto JSON. */
 export interface Connection {
@@ -11,7 +14,7 @@ export interface Connection {
    * Calls a method. Rejects with a `HostError` when the host refuses, and with link's own error when it can't be
    * reached.
    */
-  call(method: Method, request: Record<string, string | number | boolean>): Promise<JsonValue>;
+  call(method: Method, request: Request): Promise<JsonValue>;
   /** Opens `Sync`. */
   sync(): Changes;
 }

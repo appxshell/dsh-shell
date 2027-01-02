@@ -1,4 +1,4 @@
-// The one screen so far: what the computer that is picked has, and the computers there are to pick from.
+// What the app opens with: what the computer that is picked has, and the computers there are to pick from.
 
 import { platform, Scroll, signal, View } from "nsh";
 import { t } from "nsh/i18n";
