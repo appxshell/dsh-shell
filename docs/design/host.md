@@ -30,7 +30,7 @@ when a device was last online.
   system ends dsh too, and one that it leaves is taken over at the next start.
 - **Headless Linux**: `dsh-shell run`, which `dsh-shell install-service` makes a systemd user service. It keeps the PATH
   that the person had when they installed it, since dsh and Node.js are often only there, and asks systemd to go on
-  after they log out. `pair`, `status` and `devices` talk to the running host and never edit its files. A future Docker
+  after they log out. On Windows `dsh-shell` only says to use the app. `pair`, `status` and `devices` talk to the running host and never edit its files. A future Docker
   image keeps the state folder on a persistent volume, or every device must pair again after the container is rebuilt.
 - **The state folder** is `dsh-shell` among the user's state (`~/.local/state` on Linux, `~/Library/Application Support` on
   macOS): link's files in `link/`, the socket `control.sock`, and `dsh.json`, the note of the dsh that the host started. In
@@ -84,7 +84,8 @@ missing.
 
 - **Commands** name the version of dsh that our plugin is made for, and pnpm 10, which dsh adds plugins with and doesn't bring.
   Where the person may not write in npm's folder for programs, as with the Node.js from nodejs.org on a Mac, the command
-  installs into `~/.local`, where the host looks as well. To update a dsh that someone put there with more rights, it has
+  installs into `~/.local`, where the host looks as well. On Windows it says `npm.cmd`, since PowerShell takes `npm` for a
+  script and runs none unless someone has allowed it. To update a dsh that someone put there with more rights, it has
   `sudo`.
 - **Adding the plugin** stops the host's dsh, runs `dsh plugin --profile web`, and waits a moment before it starts dsh again:
   a dsh that the person runs themselves takes the plugin up while it runs (2.4 seconds, tried 2027-01-02), tells of itself
@@ -108,10 +109,12 @@ Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux an
   isn't seen, and the host starts another beside it on the same folder, until the plugin is added.
 - **Finding it**: by the path in the options, otherwise `dsh` in PATH. A program opened from the Finder or a launcher doesn't
   have a terminal's PATH, so when `dsh` or Node.js isn't in it the host asks the person's login shell for its PATH, and
-  adds the usual folders.
+  adds the usual folders. On Windows it reads the PATH that installers keep in the registry, which an app that is open
+  doesn't hear of. npm's commands are `.cmd` files there, and the host looks for those.
 - **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
   once it is ready. The host reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
-  which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).
+  which dsh answers by saving its work. On Windows there is no such signal: dsh is ended at once, with everything that it or
+  npm's `dsh.cmd` has started, and nothing that the host starts shows a window of its own (unverified there).
 - **Taking over**: a host writes down the address of the dsh it starts, and removes the note when it has stopped it. The next
   one compares it with the files that our plugin writes, and has dsh prove itself as any running one. It then holds that dsh
   as its own: starts another when it dies, and stops it by the process id in the file's name. On Windows `taskkill` ends it
