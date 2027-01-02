@@ -21,11 +21,12 @@ app on your phone, the web and other computers connects to it.
 
 ## Status
 
-Early development. `dsh-shell`, a program for the command line, finds the dsh that is running on your computer, or starts
-one, and stays connected to it. The dsh plugin lets it in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
+Early development. On a Mac, Windows or Linux desktop, the app finds the dsh that is running on your computer, or starts
+one, and stays connected to it; `dsh-shell` does the same on a computer without a screen. The dsh plugin lets it in and holds the SuperAgent in your default Space, which hands work to a Bot (the General
 Bot, the Researcher or the Writer) and brings back the result, and a first other Space, where the General Bot leads the
-other two. The app pairs with that computer and shows your Spaces, your tasks and what waits for your decision, as they
-change. You can't speak, decide or open a document in it yet: do that in dsh's own web interface.
+other two. The app on your phone pairs with that computer by a code it shows. Both show your Spaces, your tasks and what waits for your decision, as they
+change. You can't speak, decide or open a document in the app yet: do that in dsh's own web interface. Nor does the app install dsh,
+our plugin or a model key yet: it says which is missing. The desktop app is tried on macOS only.
 
 - [docs/design/](docs/design/README.md): the product, the interaction, the domain model, the protocol, the plugin and
   the host
@@ -45,8 +46,8 @@ tool approval.
 bun install                      # dependencies, and the commit hook
 bun run check                    # format, lint, types and the repository's own rules
 bun run test                     # every part's tests
-nsh run app                      # open the app
-cargo run -p dsh-shell -- run    # find or start your dsh, and let paired devices in
+nsh run app                      # open the app, which can find or start your dsh and let your devices in
+cargo run -p dsh-shell -- run    # the same without a screen
 cargo run -p dsh-shell -- pair   # beside it: show a code to scan or paste in the app
 ```
 

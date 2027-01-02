@@ -12,7 +12,14 @@ const RUST_PARTS = {
   protocol: [],
   host: ["dsh-protocol", "xshell-link-rust"],
   cli: ["dsh-host"],
+  "app/ext/host": ["dsh-host", "nsh-core"],
 } as const;
+/** The host as a module for the app, the systems that have one, and the one file that loads it. */
+const HOST_MODULE = {
+  name: "dsh-host-nsh",
+  targets: ["linux", "macos", "windows"],
+  loadedBy: join("app", "connection", "here.ts"),
+};
 
 /** A top-level folder that `## Layout` doesn't list. */
 export function layout(root: string): string[] {
@@ -61,6 +68,32 @@ export function layers(root: string): string[] {
   return findings;
 }
 
+/** What would put the host into a phone's build, or have more than one place in the app know of it. */
+export function hostModule(root: string): string[] {
+  const { name, targets, loadedBy } = HOST_MODULE;
+  const findings: string[] = [];
+  const { dependencies } = JSON.parse(readFileSync(join(root, "app/nsh.json"), "utf8")) as {
+    dependencies: Record<string, { targets?: string[] } | string>;
+  };
+  const listed = dependencies[name];
+  const linked = typeof listed === "object" ? listed.targets?.toSorted() : undefined;
+  if (linked?.join() !== targets.join()) {
+    findings.push(`app/nsh.json: ${name} has to have the "targets" ${targets.join(", ")}`);
+  }
+  for (const path of new Bun.Glob("**/*.{ts,tsx}").scanSync(join(root, "app"))) {
+    const file = join("app", path);
+    const source = readFileSync(join(root, file), "utf8");
+    // Of an `import type` nothing is left in the build.
+    const imports = [...source.matchAll(/^import (?!type )[^;]*?from "([^"]+)"|\bimport\("([^"]+)"\)/gm)];
+    for (const [, still, loaded] of imports) {
+      if (still?.startsWith(name)) findings.push(`${file}: has to load "${still}" with import()`);
+      if (loaded?.startsWith(name) && file !== loadedBy)
+        findings.push(`${file}: only ${loadedBy} may load "${loaded}"`);
+    }
+  }
+  return findings;
+}
+
 /** A copy of the release version that differs from `app/nsh.json`. */
 export function versions(root: string): string[] {
   return staleVersions(root).map((file) => `${file}: version differs from app/nsh.json. Run \`bun run fix\``);
@@ -85,7 +118,7 @@ export function pins(root: string): string[] {
 
 if (import.meta.main) {
   const root = join(import.meta.dir, "..");
-  const findings = [...layout(root), ...layers(root), ...versions(root), ...pins(root)];
+  const findings = [...layout(root), ...layers(root), ...hostModule(root), ...versions(root), ...pins(root)];
   for (const finding of findings) console.error(finding);
   if (findings.length > 0) process.exitCode = 1;
 }

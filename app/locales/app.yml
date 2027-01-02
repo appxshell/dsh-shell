@@ -5,10 +5,130 @@ about:
   zh-CN: 基于 DeepSeek Harness 构建，并非 DeepSeek 官方产品。
   zh-TW: 以 DeepSeek Harness 打造，並非 DeepSeek 官方產品。
 
+first.here_means:
+  en: "DSH Shell works with the dsh on this computer. Your phone can use it too, while this app is open."
+  zh-CN: "DSH Shell 使用这台电脑上的 dsh。这个应用开着的时候，你的手机也能用它。"
+  zh-TW: "DSH Shell 使用這部電腦上的 dsh。這個應用程式開著的時候，你的手機也能用它。"
+
+first.another:
+  en: "Connect to another computer"
+  zh-CN: "连接另一台电脑"
+  zh-TW: "連接另一部電腦"
+
+first.another_means:
+  en: "Your dsh is on a computer that DSH Shell runs on already."
+  zh-CN: "你的 dsh 在另一台电脑上，DSH Shell 已经在那里运行。"
+  zh-TW: "你的 dsh 在另一部電腦上，DSH Shell 已經在那裡執行。"
+
+here.title:
+  en: "This computer"
+  zh-CN: "这台电脑"
+  zh-TW: "這部電腦"
+
+here.use:
+  en: "Use DSH on this computer"
+  zh-CN: "在这台电脑上使用 DSH"
+  zh-TW: "在這部電腦上使用 DSH"
+
+here.ready:
+  en: "Ready"
+  zh-CN: "就绪"
+  zh-TW: "就緒"
+
+here.not_ready:
+  en: "Not ready"
+  zh-CN: "未就绪"
+  zh-TW: "未就緒"
+
+here.starting:
+  en: "Looking for dsh…"
+  zh-CN: "正在查找 dsh…"
+  zh-TW: "正在尋找 dsh…"
+
+here.not_installed:
+  en: "dsh isn't on this computer. Install DeepSeek Harness, and DSH Shell finds it by itself."
+  zh-CN: "这台电脑上没有 dsh。安装 DeepSeek Harness 后，DSH Shell 会自动找到它。"
+  zh-TW: "這部電腦上沒有 dsh。安裝 DeepSeek Harness 後，DSH Shell 會自動找到它。"
+
+here.no_plugin:
+  en: "dsh doesn't have the DSH Shell plugin. Add it to dsh's web profile, and start DSH Shell again."
+  zh-CN: "dsh 没有安装 DSH Shell 插件。请把它加入 dsh 的 web profile，再重新启动 DSH Shell。"
+  zh-TW: "dsh 沒有安裝 DSH Shell 外掛。請把它加入 dsh 的 web profile，再重新啟動 DSH Shell。"
+
+here.other_plugin:
+  en: "The DSH Shell plugin in dsh is of another version than this app. Update both, and start DSH Shell again."
+  zh-CN: "dsh 里的 DSH Shell 插件和这个应用版本对不上。请把两边都更新，再重新启动 DSH Shell。"
+  zh-TW: "dsh 裡的 DSH Shell 外掛和這個應用程式版本對不上。請把兩邊都更新，再重新啟動 DSH Shell。"
+
+here.no_model_key:
+  en: "dsh has no model to ask. Give it a model key."
+  zh-CN: "dsh 没有可用的模型。请给它配置模型密钥。"
+  zh-TW: "dsh 沒有可用的模型。請為它設定模型金鑰。"
+
+here.offline:
+  en: "dsh doesn't answer. Trying again."
+  zh-CN: "dsh 没有响应，正在重试。"
+  zh-TW: "dsh 沒有回應，正在重試。"
+
+here.joined:
+  en: "DSH Shell is already running on this computer, outside this app, and this app is connected to it."
+  zh-CN: "DSH Shell 已经在这台电脑上运行（不在这个应用里），这个应用已连接到它。"
+  zh-TW: "DSH Shell 已經在這部電腦上執行（不在這個應用程式裡），這個應用程式已連接到它。"
+
+here.failed:
+  en: "DSH Shell can't use this computer: %{why}"
+  zh-CN: "DSH Shell 无法使用这台电脑：%{why}"
+  zh-TW: "DSH Shell 無法使用這部電腦：%{why}"
+
+here.stop:
+  en: "Stop using it"
+  zh-CN: "停止使用"
+  zh-TW: "停止使用"
+
+here.stop_question:
+  en: "Stop using DSH on this computer?"
+  zh-CN: "停止在这台电脑上使用 DSH？"
+  zh-TW: "停止在這部電腦上使用 DSH？"
+
+here.stop_means:
+  en: "Your other devices are disconnected from it, and tasks that are running here stop. Everything is kept."
+  zh-CN: "你的其他设备会与它断开，正在这里运行的任务会停止。所有内容都会保留。"
+  zh-TW: "你的其他裝置會與它中斷連線，正在這裡執行的任務會停止。所有內容都會保留。"
+
+code.create:
+  en: "Add a device"
+  zh-CN: "添加设备"
+  zh-TW: "新增裝置"
+
+code.qr:
+  en: "QR code of the pairing code"
+  zh-CN: "配对码的二维码"
+  zh-TW: "配對碼的 QR 碼"
+
+code.keep_to_yourself:
+  en: "Scan this in DSH Shell on the other device. Whoever sees it can pair within 5 minutes, so show it to nobody else."
+  zh-CN: "在另一台设备的 DSH Shell 里扫描它。5 分钟内看到它的人都能配对，不要给别人看。"
+  zh-TW: "在另一部裝置的 DSH Shell 裡掃描它。5 分鐘內看到它的人都能配對，不要給別人看。"
+
+code.local_only:
+  en: "No relay is connected, so only a device on the same network can use it."
+  zh-CN: "没有连上中继，只有同一网络里的设备能用它。"
+  zh-TW: "沒有連上中繼，只有同一網路裡的裝置能用它。"
+
+code.copy:
+  en: "Copy code"
+  zh-CN: "复制配对码"
+  zh-TW: "複製配對碼"
+
+code.paired:
+  en: "%{device} has paired"
+  zh-CN: "“%{device}”已配对"
+  zh-TW: "「%{device}」已配對"
+
 pair.how:
-  en: "On the computer that has dsh, start `dsh-shell run`, then `dsh-shell pair`. It shows a pairing code: scan it, or paste its text."
-  zh-CN: 在装有 dsh 的电脑上启动 `dsh-shell run`，再运行 `dsh-shell pair`，它会显示配对码。扫描它，或粘贴它的文本。
-  zh-TW: 在裝有 dsh 的電腦上啟動 `dsh-shell run`，再執行 `dsh-shell pair`，它會顯示配對碼。掃描它，或貼上它的文字。
+  en: "On the computer that has dsh, open DSH Shell and choose “Add a device”, or run `dsh-shell pair` if it has no screen. Scan the code it shows, or paste its text."
+  zh-CN: "在装有 dsh 的电脑上打开 DSH Shell，选择“添加设备”；没有屏幕的电脑则运行 `dsh-shell pair`。扫描它显示的配对码，或粘贴文本。"
+  zh-TW: "在裝有 dsh 的電腦上開啟 DSH Shell，選擇「新增裝置」；沒有螢幕的電腦則執行 `dsh-shell pair`。掃描它顯示的配對碼，或貼上文字。"
 
 pair.scan:
   en: "Scan the pairing code"

@@ -10,12 +10,18 @@ import { inWords } from "../connection/trouble";
 import { SpaceList } from "../spaces/SpaceList";
 import { TaskList } from "../tasks/TaskList";
 
-export function Overview(props: { host: Connection }) {
+type OverviewProps = {
+  host: Connection;
+  /** Why nothing new comes is said elsewhere. */
+  quiet?: boolean;
+};
+
+export function Overview(props: OverviewProps) {
   const { spaces, tasks, trouble, stop } = follow(props.host);
   cleanup(stop);
   return (
     <View class="gap-6">
-      <If when={trouble() !== undefined}>
+      <If when={trouble() !== undefined && !props.quiet}>
         <View accessibilityLiveRegion="polite">
           <Text testID="trouble" tone="destructive">
             {inWords(trouble())}

@@ -2,6 +2,12 @@
   "version": 2,
   "packages": [
     {
+      "name": "dsh-host-nsh",
+      "version": "0.0.0",
+      "path": "ext/host",
+      "module": "dsh-host-nsh/native"
+    },
+    {
       "name": "nsh-camera",
       "version": "0.6.2",
       "source": "crates.io",
