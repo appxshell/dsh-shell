@@ -54,13 +54,16 @@ skills of its own ([how](plugin.md#what-a-space-adds)).
 You open a task to its story, talk to the Bot that does it and stop it, and see every step that a lead took
 ([what of it](interaction.md#task-details-and-activity)).
 
+Agents remember: the SuperAgent you, each Bot its role, each space its matter ([how](plugin.md#memory)). You read, correct and
+delete all of it in the app.
+
 In the app you make a space with a name and what it is for, and the lead, members and folders you pick if you want to
 ([how](plugin.md#key-flows)).
 
 Left of M0: @-mentions (step 5); the SuperAgent posting in spaces as you; and the walks by hand
 in steps 4 and 9, with a real model, on macOS and Windows.
 
-After M0: memory, schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
+After M0, and after memory: schedules, and custom Bots with `roster_lookup` and `draft_bot` ([tools](plugin.md#agent-tools)).
 
 Dependencies: steps 1 and 7 wait for ui.xshell's app template and first components; steps 3 to 6, 8 and 9 don't.
 

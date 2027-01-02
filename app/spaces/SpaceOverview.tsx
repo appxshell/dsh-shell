@@ -11,6 +11,7 @@ import { deliverablesOf } from "../deliverables/deliverables";
 import { inLocalTime } from "../deliverables/time";
 import { openBeside } from "../home/beside";
 import { pages } from "../home/places";
+import { ofSpace } from "../memory/memories";
 import { badge, inOrder, title } from "../tasks/TaskList";
 import { DEFAULT_SPACE, leadName } from "./SpaceList";
 
@@ -69,6 +70,12 @@ export function SpaceOverview(props: { followed: Followed; id: string }) {
           onPress={() => openBeside({ name: "activity", id: props.id })}
         />
         <If when={props.id !== DEFAULT_SPACE}>
+          <ListRow
+            title={t("memory.notes")}
+            subtitle={t("memory.notes_mean")}
+            trailing={<Icon name="chevron-right" tone="muted" />}
+            onPress={() => pages.push({ name: "memory", card: ofSpace(props.id) })}
+          />
           <ListRow
             title={t("contents.open")}
             subtitle={t("contents.open_means")}

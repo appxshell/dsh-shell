@@ -127,7 +127,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
   scrolls and the places stay. A space is bold once somebody has said something there since the person looked, also
   while the app was closed, and has a dot while something waits.
 - **The space's panel** is beside it from 1080 points on, and can be put away. In a narrower window the same is a page over the space, from
-  the same button. So far it has the space's tasks, its deliverables and the way to its tools and skills. A deliverable opens in
+  the same button. So far it has the space's tasks, its deliverables and the way to its notes and to its tools and skills. A deliverable opens in
   the middle and not in the panel, which is too narrow for a page or a table.
 - **Settings** lie over the place where the person is, from the bottom of the sidebar or, without one, the button at the top left. That button is
   in place of the avatar: a menu is worth it once it has more than settings in it. In the settings are the computers and pairing with
@@ -138,7 +138,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
   missing, with what the person can do about it.
 - **Tasks**: All and Needs you, and by space; what waits first, then what is under way, with what its Bot is at, and what has ended folded. A
   task opens its [details](#task-details-and-activity).
-  Scheduled comes with schedules. Bots and notes have no place of their own until there is something in them.
+  Scheduled comes with schedules. Bots have no place of their own until there is something in it.
 
 An empty Chat greets, says what it is for and offers four things to tap, which go into the composer and not out. Every
 other empty place says what will be there. What was typed and not sent stays in its space while the app is open.
@@ -185,6 +185,11 @@ what is worked on to someone else's service. You are asked before each use, unle
 It is tried at once, and when it doesn't work, the page says why and keeps what you typed. On a device that isn't the host's computer
 there is no program to add, and the page says where there is. A skill is a name, when to use it, and what to do. Either is removed after
 a question. To come: changing a server without adding it again, whether it runs now, and the rest of a space's settings.
+
+What is remembered is in the settings, under Memory: first what the SuperAgent knows about the person, each entry of which opens to be corrected or
+deleted, then what each Bot has learned and the notes of each space, which have a page each. The notes are also in the panel
+of their space. The person can add an entry anywhere. One is deleted at once, and all of them together after a question. Nobody is told in
+the conversation that something was remembered, as that would come between what is said.
 
 Of the deliverables: the newest first, which a space and a kind narrow. A
 deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the

@@ -1820,3 +1820,138 @@ setup.key_changed:
   en: "The new key is saved. What you say next uses it."
   zh-CN: 新密钥已保存，你接下来说的话就会用它。
   zh-TW: 新金鑰已儲存，你接下來說的話就會用它。
+
+memory.title:
+  en: "Memory"
+  zh-CN: "记忆"
+  zh-TW: "記憶"
+
+memory.means:
+  en: "What your agents have noted, for you to read, correct and delete"
+  zh-CN: "智能体记下的事，你可以查看、更正和删除"
+  zh-TW: "智慧體記下的事，你可以查看、更正和刪除"
+
+memory.about_you:
+  en: "About you"
+  zh-CN: "关于你"
+  zh-TW: "關於你"
+
+memory.about_you_means:
+  en: "Your SuperAgent notes here what helps it work for you. It keeps your health, your money and the like out of it, unless you ask it to remember them."
+  zh-CN: "SuperAgent 把有助于替你办事的信息记在这里。健康、财务这类事不会记，除非你让它记住。"
+  zh-TW: "SuperAgent 把有助於替你辦事的資訊記在這裡。健康、財務這類事不會記，除非你讓它記住。"
+
+memory.about_you_none:
+  en: "Nothing yet. Tell your SuperAgent in Chat what it should remember, or add it here."
+  zh-CN: "还没有内容。在聊天里告诉 SuperAgent 要记住什么，或者在这里添加。"
+  zh-TW: "還沒有內容。在聊天裡告訴 SuperAgent 要記住什麼，或者在這裡新增。"
+
+memory.bots:
+  en: "What the Bots have learned"
+  zh-CN: "Bot 学到的"
+  zh-TW: "Bot 學到的"
+
+memory.bots_mean:
+  en: "Each Bot gets better at its job, and has this with it in every Space."
+  zh-CN: "每个 Bot 做得越多越在行，到哪个 Space 都带着这些经验。"
+  zh-TW: "每個 Bot 做得越多越在行，到哪個 Space 都帶著這些經驗。"
+
+memory.bots_none:
+  en: "Nothing yet. It comes with the work."
+  zh-CN: "还没有内容，做着做着就有了。"
+  zh-TW: "還沒有內容，做著做著就有了。"
+
+memory.spaces:
+  en: "Notes of the Spaces"
+  zh-CN: "Space 笔记"
+  zh-TW: "Space 筆記"
+
+memory.spaces_mean:
+  en: "What each matter is about, what was decided and how far it is."
+  zh-CN: "每件事的背景、决定和进展。"
+  zh-TW: "每件事的背景、決定和進展。"
+
+memory.spaces_none:
+  en: "Nothing yet. Who leads a Space keeps its notes."
+  zh-CN: "还没有内容。笔记由牵头的 Bot 来记。"
+  zh-TW: "還沒有內容。筆記由牽頭的 Bot 來記。"
+
+memory.of_bot:
+  en: "What %{bot} has learned"
+  zh-CN: "%{bot} 学到的"
+  zh-TW: "%{bot} 學到的"
+
+memory.of_space:
+  en: "Notes of “%{space}”"
+  zh-CN: "“%{space}”的笔记"
+  zh-TW: "「%{space}」的筆記"
+
+memory.count:
+  en: "Entries: %{count}"
+  zh-CN: "%{count} 条"
+  zh-TW: "%{count} 條"
+
+memory.bot_means:
+  en: "The Bot reads this before it works, in every Space."
+  zh-CN: "这个 Bot 在每个 Space 干活前都会先看这些。"
+  zh-TW: "這個 Bot 在每個 Space 做事前都會先看這些。"
+
+memory.bot_none:
+  en: "Nothing yet. It comes with the work, or you add it."
+  zh-CN: "还没有内容。做着做着就有了，你也可以自己添加。"
+  zh-TW: "還沒有內容。做著做著就有了，你也可以自己新增。"
+
+memory.space_means:
+  en: "Who leads this Space keeps these notes and reads them before it answers. They stay in this Space."
+  zh-CN: "牵头的 Bot 记下这些，回答前会先看。只留在这个 Space 里。"
+  zh-TW: "牽頭的 Bot 記下這些，回答前會先看。只留在這個 Space 裡。"
+
+memory.space_none:
+  en: "Nothing yet. They come with the work, or you add them."
+  zh-CN: "还没有内容。做着做着就有了，你也可以自己添加。"
+  zh-TW: "還沒有內容。做著做著就有了，你也可以自己新增。"
+
+memory.notes:
+  en: "Notes"
+  zh-CN: "笔记"
+  zh-TW: "筆記"
+
+memory.notes_mean:
+  en: "What was decided here, and how far it is"
+  zh-CN: "这里定下的事和进展"
+  zh-TW: "這裡定下的事和進展"
+
+memory.add:
+  en: "Add an entry"
+  zh-CN: "添加一条"
+  zh-TW: "新增一條"
+
+memory.change:
+  en: "Correct an entry"
+  zh-CN: "更正一条"
+  zh-TW: "更正一條"
+
+memory.delete:
+  en: "Delete"
+  zh-CN: "删除"
+  zh-TW: "刪除"
+
+memory.entry_means:
+  en: "One thing, in a sentence that makes sense on its own. It counts from the next thing that is said."
+  zh-CN: "一条只写一件事，单独看也能看懂。从下一句话起生效。"
+  zh-TW: "一條只寫一件事，單獨看也能看懂。從下一句話起生效。"
+
+memory.clear:
+  en: "Delete all"
+  zh-CN: "全部删除"
+  zh-TW: "全部刪除"
+
+memory.clear_question:
+  en: "Delete all of it?"
+  zh-CN: "全部删除？"
+  zh-TW: "全部刪除？"
+
+memory.clear_means:
+  en: "Entries: %{count}. They can't be brought back."
+  zh-CN: "共 %{count} 条，删除后无法恢复。"
+  zh-TW: "共 %{count} 條，刪除後無法復原。"
