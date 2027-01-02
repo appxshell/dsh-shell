@@ -13,7 +13,7 @@ import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
  * Describes the file dsh.proto.
  */
 export const file_dsh = /*@__PURE__*/
-  fileDesc("Cglkc2gucHJvdG8SDXhzaGVsbC5kc2gudjEiJAoIVmVyc2lvbnMSCwoDZHNoGAEgASgJEgsKA2EyYRgCIAEoCSJPCgVTcGFjZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtsZWFkX2JvdF9pZBgDIAEoCRIWCg5tZW1iZXJfYm90X2lkcxgEIAMoCSKzAQoLUGFydGljaXBhbnQSLQoEa2luZBgBIAEoDjIfLnhzaGVsbC5kc2gudjEuUGFydGljaXBhbnQuS2luZBIOCgZib3RfaWQYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJIk8KBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEg4KCktJTkRfSFVNQU4QARITCg9LSU5EX1NVUEVSQUdFTlQQAhIMCghLSU5EX0JPVBADIiwKC1Rhc2tEZXRhaWxzEg0KBXRpdGxlGAEgASgJEg4KBmJvdF9pZBgCIAEoCSKtAgoIRGVjaXNpb24SKgoEa2luZBgBIAEoDjIcLnhzaGVsbC5kc2gudjEuRGVjaXNpb24uS2luZBIvCgdvcHRpb25zGAIgAygLMh4ueHNoZWxsLmRzaC52MS5EZWNpc2lvbi5PcHRpb24SEAoIbXVsdGlwbGUYAyABKAgSDAoEdG9vbBgEIAEoCRIKCgJpZBgFIAEoCRISCgpyZXF1ZXN0X2lkGAYgASgJEhIKCnRvb2xfaW5wdXQYByABKAkaLAoGT3B0aW9uEg0KBWxhYmVsGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJIkIKBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEhEKDUtJTkRfUVVFU1RJT04QARIRCg1LSU5EX0FQUFJPVkFMEAIirQEKBkFuc3dlchITCgtkZWNpc2lvbl9pZBgBIAEoCRIQCghzZWxlY3RlZBgCIAMoCRIuCgd2ZXJkaWN0GAMgASgOMh0ueHNoZWxsLmRzaC52MS5BbnN3ZXIuVmVyZGljdCJMCgdWZXJkaWN0EhcKE1ZFUkRJQ1RfVU5TUEVDSUZJRUQQABITCg9WRVJESUNUX0FMTE9XRUQQARITCg9WRVJESUNUX1JFRlVTRUQQAiKHAQoLRGVsaXZlcmFibGUSEAoIc3BhY2VfaWQYASABKAkSDwoHdGFza19pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgFEjAKDGRlbGl2ZXJlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWVzc2FnZV9pZBgFIAEoCSITChFMaXN0U3BhY2VzUmVxdWVzdCI6ChJMaXN0U3BhY2VzUmVzcG9uc2USJAoGc3BhY2VzGAEgAygLMhQueHNoZWxsLmRzaC52MS5TcGFjZSIrChdMaXN0RGVsaXZlcmFibGVzUmVxdWVzdBIQCghzcGFjZV9pZBgBIAEoCSJFChhMaXN0RGVsaXZlcmFibGVzUmVzcG9uc2USKQoMZGVsaXZlcmFibGVzGAEgAygLMhMubGYuYTJhLnYxLkFydGlmYWN0Ii4KD09wZW5GaWxlUmVxdWVzdBILCgN1cmwYASABKAkSDgoGb2Zmc2V0GAIgASgDIi4KEE9wZW5GaWxlUmVzcG9uc2USDAoEZGF0YRgBIAEoDBIMCgRzaXplGAIgASgDIjEKFFJlbmRlclByZXZpZXdSZXF1ZXN0EgsKA3VybBgBIAEoCRIMCgRwYWdlGAIgASgFIjoKFVJlbmRlclByZXZpZXdSZXNwb25zZRINCgVpbWFnZRgBIAEoDBISCgpwYWdlX2NvdW50GAIgASgFIlMKGExpc3RTcGFjZVRpbWVsaW5lUmVxdWVzdBIQCghzcGFjZV9pZBgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJaChlMaXN0U3BhY2VUaW1lbGluZVJlc3BvbnNlEiQKCG1lc3NhZ2VzGAEgAygLMhIubGYuYTJhLnYxLk1lc3NhZ2USFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIrsBCghBY3Rpdml0eRIQCghzcGFjZV9pZBgBIAEoCRIyCgd3b3JraW5nGAIgASgLMh8ueHNoZWxsLmRzaC52MS5BY3Rpdml0eS5Xb3JraW5nSAASEAoGc2F5aW5nGAMgASgJSAASLAoEaWRsZRgEIAEoCzIcLnhzaGVsbC5kc2gudjEuQWN0aXZpdHkuSWRsZUgAGgkKB1dvcmtpbmcaFwoESWRsZRIPCgdmYWlsdXJlGAEgASgJQgUKA25vdyLBAQoJU3luY0ZyYW1lEisKCHZlcnNpb25zGAEgASgLMhcueHNoZWxsLmRzaC52MS5WZXJzaW9uc0gAEigKA2EyYRgCIAEoCzIZLmxmLmEyYS52MS5TdHJlYW1SZXNwb25zZUgAEiUKBXNwYWNlGAMgASgLMhQueHNoZWxsLmRzaC52MS5TcGFjZUgAEisKCGFjdGl2aXR5GAQgASgLMhcueHNoZWxsLmRzaC52MS5BY3Rpdml0eUgAQgkKB3BheWxvYWRiBnByb3RvMw", [file_a2a, file_google_protobuf_timestamp]);
+  fileDesc("Cglkc2gucHJvdG8SDXhzaGVsbC5kc2gudjEiJAoIVmVyc2lvbnMSCwoDZHNoGAEgASgJEgsKA2EyYRgCIAEoCSJPCgVTcGFjZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtsZWFkX2JvdF9pZBgDIAEoCRIWCg5tZW1iZXJfYm90X2lkcxgEIAMoCSKzAQoLUGFydGljaXBhbnQSLQoEa2luZBgBIAEoDjIfLnhzaGVsbC5kc2gudjEuUGFydGljaXBhbnQuS2luZBIOCgZib3RfaWQYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJIk8KBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEg4KCktJTkRfSFVNQU4QARITCg9LSU5EX1NVUEVSQUdFTlQQAhIMCghLSU5EX0JPVBADIjsKDUJldHdlZW5TcGFjZXMSFQoNZnJvbV9zcGFjZV9pZBgBIAEoCRITCgt0b19zcGFjZV9pZBgCIAEoCSIsCgtUYXNrRGV0YWlscxINCgV0aXRsZRgBIAEoCRIOCgZib3RfaWQYAiABKAkirQIKCERlY2lzaW9uEioKBGtpbmQYASABKA4yHC54c2hlbGwuZHNoLnYxLkRlY2lzaW9uLktpbmQSLwoHb3B0aW9ucxgCIAMoCzIeLnhzaGVsbC5kc2gudjEuRGVjaXNpb24uT3B0aW9uEhAKCG11bHRpcGxlGAMgASgIEgwKBHRvb2wYBCABKAkSCgoCaWQYBSABKAkSEgoKcmVxdWVzdF9pZBgGIAEoCRISCgp0b29sX2lucHV0GAcgASgJGiwKBk9wdGlvbhINCgVsYWJlbBgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCSJCCgRLaW5kEhQKEEtJTkRfVU5TUEVDSUZJRUQQABIRCg1LSU5EX1FVRVNUSU9OEAESEQoNS0lORF9BUFBST1ZBTBACIq0BCgZBbnN3ZXISEwoLZGVjaXNpb25faWQYASABKAkSEAoIc2VsZWN0ZWQYAiADKAkSLgoHdmVyZGljdBgDIAEoDjIdLnhzaGVsbC5kc2gudjEuQW5zd2VyLlZlcmRpY3QiTAoHVmVyZGljdBIXChNWRVJESUNUX1VOU1BFQ0lGSUVEEAASEwoPVkVSRElDVF9BTExPV0VEEAESEwoPVkVSRElDVF9SRUZVU0VEEAIihwEKC0RlbGl2ZXJhYmxlEhAKCHNwYWNlX2lkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSDwoHdmVyc2lvbhgDIAEoBRIwCgxkZWxpdmVyZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCm1lc3NhZ2VfaWQYBSABKAkiEwoRTGlzdFNwYWNlc1JlcXVlc3QiOgoSTGlzdFNwYWNlc1Jlc3BvbnNlEiQKBnNwYWNlcxgBIAMoCzIULnhzaGVsbC5kc2gudjEuU3BhY2UiKwoXTGlzdERlbGl2ZXJhYmxlc1JlcXVlc3QSEAoIc3BhY2VfaWQYASABKAkiRQoYTGlzdERlbGl2ZXJhYmxlc1Jlc3BvbnNlEikKDGRlbGl2ZXJhYmxlcxgBIAMoCzITLmxmLmEyYS52MS5BcnRpZmFjdCIuCg9PcGVuRmlsZVJlcXVlc3QSCwoDdXJsGAEgASgJEg4KBm9mZnNldBgCIAEoAyIuChBPcGVuRmlsZVJlc3BvbnNlEgwKBGRhdGEYASABKAwSDAoEc2l6ZRgCIAEoAyIxChRSZW5kZXJQcmV2aWV3UmVxdWVzdBILCgN1cmwYASABKAkSDAoEcGFnZRgCIAEoBSI6ChVSZW5kZXJQcmV2aWV3UmVzcG9uc2USDQoFaW1hZ2UYASABKAwSEgoKcGFnZV9jb3VudBgCIAEoBSJTChhMaXN0U3BhY2VUaW1lbGluZVJlcXVlc3QSEAoIc3BhY2VfaWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiWgoZTGlzdFNwYWNlVGltZWxpbmVSZXNwb25zZRIkCghtZXNzYWdlcxgBIAMoCzISLmxmLmEyYS52MS5NZXNzYWdlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSK7AQoIQWN0aXZpdHkSEAoIc3BhY2VfaWQYASABKAkSMgoHd29ya2luZxgCIAEoCzIfLnhzaGVsbC5kc2gudjEuQWN0aXZpdHkuV29ya2luZ0gAEhAKBnNheWluZxgDIAEoCUgAEiwKBGlkbGUYBCABKAsyHC54c2hlbGwuZHNoLnYxLkFjdGl2aXR5LklkbGVIABoJCgdXb3JraW5nGhcKBElkbGUSDwoHZmFpbHVyZRgBIAEoCUIFCgNub3ciwQEKCVN5bmNGcmFtZRIrCgh2ZXJzaW9ucxgBIAEoCzIXLnhzaGVsbC5kc2gudjEuVmVyc2lvbnNIABIoCgNhMmEYAiABKAsyGS5sZi5hMmEudjEuU3RyZWFtUmVzcG9uc2VIABIlCgVzcGFjZRgDIAEoCzIULnhzaGVsbC5kc2gudjEuU3BhY2VIABIrCghhY3Rpdml0eRgEIAEoCzIXLnhzaGVsbC5kc2gudjEuQWN0aXZpdHlIAEIJCgdwYXlsb2FkYgZwcm90bzM", [file_a2a, file_google_protobuf_timestamp]);
 
 /**
  * Describes the message xshell.dsh.v1.Versions.
@@ -49,31 +49,38 @@ export const Participant_Kind = /*@__PURE__*/
   tsEnum(Participant_KindSchema);
 
 /**
+ * Describes the message xshell.dsh.v1.BetweenSpaces.
+ * Use `create(BetweenSpacesSchema)` to create a new message.
+ */
+export const BetweenSpacesSchema = /*@__PURE__*/
+  messageDesc(file_dsh, 3);
+
+/**
  * Describes the message xshell.dsh.v1.TaskDetails.
  * Use `create(TaskDetailsSchema)` to create a new message.
  */
 export const TaskDetailsSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 3);
+  messageDesc(file_dsh, 4);
 
 /**
  * Describes the message xshell.dsh.v1.Decision.
  * Use `create(DecisionSchema)` to create a new message.
  */
 export const DecisionSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 4);
+  messageDesc(file_dsh, 5);
 
 /**
  * Describes the message xshell.dsh.v1.Decision.Option.
  * Use `create(Decision_OptionSchema)` to create a new message.
  */
 export const Decision_OptionSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 4, 0);
+  messageDesc(file_dsh, 5, 0);
 
 /**
  * Describes the enum xshell.dsh.v1.Decision.Kind.
  */
 export const Decision_KindSchema = /*@__PURE__*/
-  enumDesc(file_dsh, 4, 0);
+  enumDesc(file_dsh, 5, 0);
 
 /**
  * @generated from enum xshell.dsh.v1.Decision.Kind
@@ -86,13 +93,13 @@ export const Decision_Kind = /*@__PURE__*/
  * Use `create(AnswerSchema)` to create a new message.
  */
 export const AnswerSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 5);
+  messageDesc(file_dsh, 6);
 
 /**
  * Describes the enum xshell.dsh.v1.Answer.Verdict.
  */
 export const Answer_VerdictSchema = /*@__PURE__*/
-  enumDesc(file_dsh, 5, 0);
+  enumDesc(file_dsh, 6, 0);
 
 /**
  * @generated from enum xshell.dsh.v1.Answer.Verdict
@@ -105,103 +112,103 @@ export const Answer_Verdict = /*@__PURE__*/
  * Use `create(DeliverableSchema)` to create a new message.
  */
 export const DeliverableSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 6);
+  messageDesc(file_dsh, 7);
 
 /**
  * Describes the message xshell.dsh.v1.ListSpacesRequest.
  * Use `create(ListSpacesRequestSchema)` to create a new message.
  */
 export const ListSpacesRequestSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 7);
+  messageDesc(file_dsh, 8);
 
 /**
  * Describes the message xshell.dsh.v1.ListSpacesResponse.
  * Use `create(ListSpacesResponseSchema)` to create a new message.
  */
 export const ListSpacesResponseSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 8);
+  messageDesc(file_dsh, 9);
 
 /**
  * Describes the message xshell.dsh.v1.ListDeliverablesRequest.
  * Use `create(ListDeliverablesRequestSchema)` to create a new message.
  */
 export const ListDeliverablesRequestSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 9);
+  messageDesc(file_dsh, 10);
 
 /**
  * Describes the message xshell.dsh.v1.ListDeliverablesResponse.
  * Use `create(ListDeliverablesResponseSchema)` to create a new message.
  */
 export const ListDeliverablesResponseSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 10);
+  messageDesc(file_dsh, 11);
 
 /**
  * Describes the message xshell.dsh.v1.OpenFileRequest.
  * Use `create(OpenFileRequestSchema)` to create a new message.
  */
 export const OpenFileRequestSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 11);
+  messageDesc(file_dsh, 12);
 
 /**
  * Describes the message xshell.dsh.v1.OpenFileResponse.
  * Use `create(OpenFileResponseSchema)` to create a new message.
  */
 export const OpenFileResponseSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 12);
+  messageDesc(file_dsh, 13);
 
 /**
  * Describes the message xshell.dsh.v1.RenderPreviewRequest.
  * Use `create(RenderPreviewRequestSchema)` to create a new message.
  */
 export const RenderPreviewRequestSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 13);
+  messageDesc(file_dsh, 14);
 
 /**
  * Describes the message xshell.dsh.v1.RenderPreviewResponse.
  * Use `create(RenderPreviewResponseSchema)` to create a new message.
  */
 export const RenderPreviewResponseSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 14);
+  messageDesc(file_dsh, 15);
 
 /**
  * Describes the message xshell.dsh.v1.ListSpaceTimelineRequest.
  * Use `create(ListSpaceTimelineRequestSchema)` to create a new message.
  */
 export const ListSpaceTimelineRequestSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 15);
+  messageDesc(file_dsh, 16);
 
 /**
  * Describes the message xshell.dsh.v1.ListSpaceTimelineResponse.
  * Use `create(ListSpaceTimelineResponseSchema)` to create a new message.
  */
 export const ListSpaceTimelineResponseSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 16);
+  messageDesc(file_dsh, 17);
 
 /**
  * Describes the message xshell.dsh.v1.Activity.
  * Use `create(ActivitySchema)` to create a new message.
  */
 export const ActivitySchema = /*@__PURE__*/
-  messageDesc(file_dsh, 17);
+  messageDesc(file_dsh, 18);
 
 /**
  * Describes the message xshell.dsh.v1.Activity.Working.
  * Use `create(Activity_WorkingSchema)` to create a new message.
  */
 export const Activity_WorkingSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 17, 0);
+  messageDesc(file_dsh, 18, 0);
 
 /**
  * Describes the message xshell.dsh.v1.Activity.Idle.
  * Use `create(Activity_IdleSchema)` to create a new message.
  */
 export const Activity_IdleSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 17, 1);
+  messageDesc(file_dsh, 18, 1);
 
 /**
  * Describes the message xshell.dsh.v1.SyncFrame.
  * Use `create(SyncFrameSchema)` to create a new message.
  */
 export const SyncFrameSchema = /*@__PURE__*/
-  messageDesc(file_dsh, 18);
+  messageDesc(file_dsh, 19);
 

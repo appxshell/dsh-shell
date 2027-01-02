@@ -279,6 +279,13 @@ impl Lab {
         open(Held::new(self.dsh().into()).into()).await.unwrap()
     }
 
+    /// A Space that this Bot leads, in the same workspace of dsh as the others.
+    pub async fn space_of(&self, dsh: &Dsh, bot: &str) -> Session {
+        let preset = format!("dsh-shell-bot-{bot}");
+        self.create(dsh, json!({ "cwd": self.work(), "agentPreset": preset }))
+            .await
+    }
+
     /// Creates a session in the lab's folder and follows it from the start.
     pub async fn session(&self, dsh: &Dsh) -> Session {
         self.create(dsh, json!({ "cwd": self.work(), "agentPreset": PRESET }))

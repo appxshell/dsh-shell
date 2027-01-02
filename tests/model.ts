@@ -16,6 +16,7 @@ interface Script {
 interface Step {
   /** Words that the agent has to have seen. Until then it says that it waits, which ends its turn. */
   after?: string;
+  /** In what a tool is called with, `<Title>` stands for the id of the Space with that title, as the agent was told it. */
   answer: MockLlmServerOptions;
 }
 
@@ -26,6 +27,16 @@ interface Request {
 }
 
 const WAITING: MockLlmServerOptions = { sequence: ["success"], successText: "Under way" };
+
+/** The ids that only the agents know, put where a script leaves room for them. */
+function withIds(answer: MockLlmServerOptions, seen: string): MockLlmServerOptions {
+  if (answer.toolArguments === undefined) return answer;
+  const toolArguments = answer.toolArguments.replaceAll(/<([^<>]+)>/g, (all, title: string) => {
+    const [, id] = seen.split(`- \\"${title}\\": `);
+    return /^[\w-]+/.exec(id ?? "")?.[0] ?? all;
+  });
+  return { ...answer, toolArguments };
+}
 
 function passOn({ body }: Response, ended: () => Promise<void>): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -63,9 +74,10 @@ const { port } = Bun.serve({
     }
 
     const [next] = script.steps;
-    const ready = next !== undefined && (next.after === undefined || JSON.stringify(messages).includes(next.after));
+    const seen = JSON.stringify(messages);
+    const ready = next !== undefined && (next.after === undefined || seen.includes(next.after));
     if (ready) script.steps.shift();
-    const options = { chunkDelayMs: 0, ...(ready ? next.answer : WAITING) };
+    const options = { chunkDelayMs: 0, ...(ready ? withIds(next.answer, seen) : WAITING) };
     const server = await startMockLlmServer(options);
     const { pathname } = new URL(request.url);
     const answer = await fetch(server.baseURL + pathname, { method: "POST", headers: request.headers, body });

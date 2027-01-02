@@ -38,6 +38,8 @@ import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typer
 import { Decisions, inject as DECIDES } from "../decisions/index.ts";
 import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
+import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
+import { SERVICE as DELIVERY } from "../delivery/tool.ts";
 import { Records } from "../records/index.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
 import { inject as SPEAKS, Timeline } from "../timeline/index.ts";
@@ -62,13 +64,14 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 const SERVICE = "dshShell";
 
 export const name = "dsh-shell:protocol";
-export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...READS, "storageDomain"])];
+export const inject = [...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...DELIVERS, ...READS, "storageDomain"])];
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const storage: DomainFacility = ctx.storageDomain;
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
   const decisions = new Decisions(ctx, follow(ctx, records));
   const files = new Files(ctx, () => records.tasks());
+  ctx.provide(DELIVERY, new Delivery(ctx, records));
   await ctx.use(Protocol, { records, decisions, timeline: new Timeline(ctx, records), files });
   return () => records.close();
 }

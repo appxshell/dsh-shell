@@ -205,6 +205,6 @@ _Avoid_: mode, trust level
   what they make, to their lead Bot.
 - **Spaces** talk to each other only by messages: posting in the other space or @-mentioning it. The other space's lead
   Bot answers. The default Space takes no messages from other spaces; the SuperAgent brings there what they have for
-  you.
+  you, and hears their answers when it has written to them.
 - Every **Bot**, every **Space** (fronted by its lead Bot) and the **SuperAgent** has one **Agent Card**. Work between
   cards is a **Task**; work inside a space's card stays on its **Task board**.
