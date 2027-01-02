@@ -78,6 +78,7 @@ let streams = 0;
 let losing = true;
 
 const host: Connection = {
+  here: true,
   // What it throws, the promise rejects with.
   call: (method, request) => new Promise((resolve) => resolve(answer(method, request))),
   sync(): Changes {
@@ -100,25 +101,19 @@ const host: Connection = {
 };
 
 function answer(method: Method, request: Request): JsonValue {
-  switch (method) {
-    case "ListSpaces":
-      return {
-        spaces: [
-          { id: "default" },
-          { id: "trip", title: "Trip to Kyoto", leadBotId: "general" },
-          { id: "new", title: "Nothing yet" },
-        ],
-      };
-    case "ListTasks":
-      return { tasks: [] };
-    case "ListSpaceTimeline":
-      return timeline(request);
-    case "SendMessage":
-      return hear(request);
-    case "OpenFile":
-    case "RenderPreview":
-      throw new HostError("dshNoFileError", "nothing was handed over");
+  if (method === "ListSpaces") {
+    return {
+      spaces: [
+        { id: "default" },
+        { id: "trip", title: "Trip to Kyoto", leadBotId: "general" },
+        { id: "new", title: "Nothing yet" },
+      ],
+    };
   }
+  if (method === "ListTasks") return { tasks: [] };
+  if (method === "ListSpaceTimeline") return timeline(request);
+  if (method === "SendMessage") return hear(request);
+  throw new HostError("dshNoFileError", "nothing was handed over");
 }
 
 function timeline({ spaceId, pageToken }: Request): JsonValue {

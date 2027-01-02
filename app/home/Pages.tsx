@@ -3,6 +3,9 @@
 import type { JSX } from "nsh";
 import { NavPage, NavStack } from "nsh/base";
 
+import { ContentsPage } from "../contents/ContentsPage";
+import { ServerPage } from "../contents/ServerPage";
+import { SkillPage } from "../contents/SkillPage";
 import { DeliverablePage } from "../deliverables/DeliverablePage";
 import { DeliverablesPage } from "../deliverables/DeliverablesPage";
 import { SpacePage } from "../spaces/SpacePage";
@@ -18,6 +21,12 @@ export function Pages(props: { home: () => JSX.Element }) {
             return <NavPage headerVisible={false}>{props.home()}</NavPage>;
           case "space":
             return <SpacePage followed={page.followed} id={page.id} draft={page.draft} onBack={back} />;
+          case "contents":
+            return <ContentsPage followed={page.followed} id={page.id} onBack={back} />;
+          case "server":
+            return <ServerPage followed={page.followed} id={page.id} onBack={back} />;
+          case "skill":
+            return <SkillPage followed={page.followed} id={page.id} skill={page.skill} onBack={back} />;
           case "deliverables":
             return <DeliverablesPage followed={page.followed} onBack={back} />;
           case "deliverable":

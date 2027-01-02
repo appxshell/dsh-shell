@@ -130,6 +130,14 @@ What passes between two spaces is in both, with who wrote it and from or to whic
 yet, but you can tell its lead or the SuperAgent to write to it.
 Once answered, a decision stays among the messages as what was asked with what you said.
 
+Of a space's settings: its MCP servers, called tools, and its skills, from a button in the header of every space but the default
+one. Adding tools takes a name, a program or an address, and keys, which are typed hidden. Before the button that adds them, the page
+says in plain words what that does: it runs someone else's program on your computer, which can do what you can there, or it sends
+what is worked on to someone else's service. You are asked before each use, unless you say that the tools only look things up.
+It is tried at once, and when it doesn't work, the page says why and keeps what you typed. On a device that isn't the host's computer
+there is no program to add, and the page says where there is. A skill is a name, when to use it, and what to do. Either is removed after
+a question. To come: changing a server without adding it again, whether it runs now, and the rest of a space's settings.
+
 Of the deliverables: the first page has the newest three and opens the whole list, which a space and a kind narrow. A
 deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the
 deliverable's name and version in the composer, for you to go on from. Download asks where to save, on a desktop; phones have no place for it

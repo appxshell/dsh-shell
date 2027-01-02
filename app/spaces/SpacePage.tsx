@@ -64,8 +64,20 @@ export function SpacePage(props: { followed: Followed; id: string; draft?: strin
     draft.set("");
     list?.scrollToEnd({ animated: true });
   };
+  const settings = () =>
+    id === DEFAULT_SPACE ? undefined : (
+      <Button
+        variant="ghost"
+        label={t("contents.open")}
+        onPress={() => pages.push({ name: "contents", followed, id })}
+      />
+    );
   return (
-    <NavPage title={name()} header={<PageHeader title={name()} onBack={props.onBack} />}>
+    <NavPage
+      title={name()}
+      header={<PageHeader title={name()} onBack={props.onBack} trailing={settings()} />}
+      headerRight={settings()}
+    >
       <View testID="space" class="bg-background flex-1" style={{ paddingBottom: "env(keyboard-inset-height)" }}>
         <Status followed={followed} id={id} trouble={talk.trouble()} />
         <If when={talk.lines() !== undefined} else={<Skeleton lines={3} class="m-4" />}>

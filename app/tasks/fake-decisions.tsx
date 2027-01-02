@@ -103,32 +103,27 @@ function hear({ message }: Request): JsonValue {
 }
 
 function answer(method: Method, request: Request): JsonValue {
-  switch (method) {
-    case "ListSpaces":
-      return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
-    case "ListTasks":
-      return { tasks: WAITING };
-    case "ListSpaceTimeline":
-      return {
-        messages: [
-          {
-            messageId: "m1",
-            contextId: request["spaceId"] ?? "",
-            role: "ROLE_USER",
-            parts: [{ text: "Open the shop, please" }],
-            metadata: { "dsh.participant": { kind: "KIND_HUMAN" } },
-          },
-        ],
-      };
-    case "SendMessage":
-      return hear(request);
-    case "OpenFile":
-    case "RenderPreview":
-      throw new HostError("dshNoFileError", "nothing was handed over");
+  if (method === "ListSpaces") return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
+  if (method === "ListTasks") return { tasks: WAITING };
+  if (method === "ListSpaceTimeline") {
+    return {
+      messages: [
+        {
+          messageId: "m1",
+          contextId: request["spaceId"] ?? "",
+          role: "ROLE_USER",
+          parts: [{ text: "Open the shop, please" }],
+          metadata: { "dsh.participant": { kind: "KIND_HUMAN" } },
+        },
+      ],
+    };
   }
+  if (method === "SendMessage") return hear(request);
+  throw new HostError("dshNoFileError", "nothing was handed over");
 }
 
 const host: Connection = {
+  here: true,
   // What it throws, the promise rejects with.
   call: (method, request) => new Promise((resolve) => resolve(answer(method, request))),
   sync: (): Changes => ({

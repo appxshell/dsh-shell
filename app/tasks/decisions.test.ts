@@ -1,8 +1,9 @@
+import { PartSchema } from "@appxshell/dsh-protocol/a2a";
 import { DecisionSchema } from "@appxshell/dsh-protocol/dsh";
 import { create } from "@bufbuild/protobuf";
 import { expect, test } from "nsh/test";
 
-import { actionOf } from "./decisions";
+import { actionOf, settledIn } from "./decisions";
 
 const action = (toolInput: string, text = "Because") => actionOf({ ...create(DecisionSchema, { toolInput }), text });
 
@@ -23,4 +24,16 @@ test("nothing is lost that isn't in the form dsh's own tools have it", () => {
   );
   expect(action("no JSON").rest).toBe("no JSON");
   expect(action("[1]").rest).toBe("[1]");
+});
+
+test("a tool of an MCP server is called what the person calls the server, and then its own name", () => {
+  const decision = { id: "1", kind: "KIND_APPROVAL", tool: "mcp__maps-2__find__route", toolInput: "{}" };
+  const asked = create(PartSchema, {
+    content: { case: "text", value: "My maps" },
+    metadata: { "dsh.decision": decision },
+  });
+  const answered = create(PartSchema, { metadata: { "dsh.answer": { decisionId: "1", verdict: "VERDICT_ALLOWED" } } });
+  const [settled] = settledIn([asked, answered]);
+  expect(settled?.asked.tool).toBe("My maps · find__route");
+  expect(settled?.asked.text).toBe("");
 });

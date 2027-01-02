@@ -26,6 +26,7 @@ const host: Here = {
   status: () => status(),
   createCode: () => Promise.resolve(code),
   connection: {
+    here: true,
     call(method) {
       const answer: JsonValue = method === "ListSpaces" ? { spaces: [{ id: "default" }] } : { tasks: [] };
       return Promise.resolve(answer);
