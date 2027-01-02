@@ -1,7 +1,7 @@
 // The rules of docs/ARCHITECTURE.md that a script can judge, run by `check`. Any finding fails.
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { staleVersions } from "./versions.ts";
 
@@ -18,8 +18,13 @@ const RUST_PARTS = {
 const HOST_MODULE = {
   name: "dsh-host-nsh",
   targets: ["linux", "macos", "windows"],
-  loadedBy: join("app", "connection", "here.ts"),
+  loadedBy: "app/connection/here.ts",
 };
+
+/** Every file in TypeScript below a folder, by its path from there, which is written alike on every system. */
+function typescriptIn(folder: string): string[] {
+  return [...new Bun.Glob("**/*.{ts,tsx}").scanSync(folder)].map((path) => path.replaceAll(sep, "/"));
+}
 
 /** A top-level folder that `## Layout` doesn't list. */
 export function layout(root: string): string[] {
@@ -42,14 +47,14 @@ export function layers(root: string): string[] {
   for (const [part, allowed] of Object.entries(TYPESCRIPT_PARTS)) {
     const folder = join(root, part);
     const packages = allowed.map((name) => `@appxshell/dsh-${name}`);
-    for (const path of new Bun.Glob("**/*.{ts,tsx}").scanSync(folder)) {
-      if (/(^|[/\\])(node_modules|gen)[/\\]/.test(path)) continue;
+    for (const path of typescriptIn(folder)) {
+      if (/(^|\/)(node_modules|gen)\//.test(path)) continue;
       const file = join(folder, path);
       for (const [, imported = ""] of readFileSync(file, "utf8").matchAll(imports)) {
         const outside = imported.startsWith(".") && !resolve(file, "..", imported).startsWith(folder + sep);
         const ours =
           imported.startsWith("@appxshell/") && !packages.some((name) => `${imported}/`.startsWith(`${name}/`));
-        if (outside || ours) findings.push(`${relative(root, file)}: may not import "${imported}"`);
+        if (outside || ours) findings.push(`${part}/${path}: may not import "${imported}"`);
       }
     }
   }
@@ -80,8 +85,8 @@ export function hostModule(root: string): string[] {
   if (linked?.join() !== targets.join()) {
     findings.push(`app/nsh.json: ${name} has to have the "targets" ${targets.join(", ")}`);
   }
-  for (const path of new Bun.Glob("**/*.{ts,tsx}").scanSync(join(root, "app"))) {
-    const file = join("app", path);
+  for (const path of typescriptIn(join(root, "app"))) {
+    const file = `app/${path}`;
     const source = readFileSync(join(root, file), "utf8");
     // Of an `import type` nothing is left in the build.
     const imports = [...source.matchAll(/^import (?!type )[^;]*?from "([^"]+)"|\bimport\("([^"]+)"\)/gm)];

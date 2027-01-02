@@ -108,6 +108,6 @@ test("the host is built into the desktop app only, and one file loads it", () =>
   expect(hostModule(root).toSorted()).toEqual([
     'app/bad.ts: has to load "dsh-host-nsh/native" with import()',
     'app/nsh.json: dsh-host-nsh has to have the "targets" linux, macos, windows',
-    `app/worse.ts: only ${join("app", "connection", "here.ts")} may load "dsh-host-nsh/native"`,
+    'app/worse.ts: only app/connection/here.ts may load "dsh-host-nsh/native"',
   ]);
 });
