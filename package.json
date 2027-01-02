@@ -18,6 +18,8 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "check": "bun tools/gate.ts && bun run --workspaces --if-present check && bun fmt --check && bun lint --max-warnings 0 && cargo fmt --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
     "fix": "bun tools/versions.ts && cargo update --workspace && bun run --workspaces --if-present fix && bun lint --fix && bun fmt && cargo fmt",
+    "package": "bun tools/package.ts",
+    "open": "bun tools/open.ts",
     "test": "bun test ./tools/ && bun run --workspaces --if-present test && cargo test --workspace --locked"
   },
   "devDependencies": {
