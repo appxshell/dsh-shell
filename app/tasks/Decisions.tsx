@@ -18,6 +18,7 @@ import {
   requestsOf,
   Verdict,
 } from "./decisions";
+import { isLook, lookInWords } from "./looks";
 
 export function Decisions(props: { followed: Followed; tasks: Task[] }) {
   return (
@@ -69,9 +70,7 @@ function Approval(props: ReplyProps) {
     <>
       <View class="gap-1">
         <Text role="label">{t("decide.allow_question")}</Text>
-        <If when={action().what !== ""}>
-          <Text>{action().what}</Text>
-        </If>
+        <If when={action().what || lookInWords(asked())}>{(what) => <Text>{what()}</Text>}</If>
         <If when={action().why !== ""}>
           <Text>{t("decide.why", { why: action().why })}</Text>
         </If>
@@ -106,11 +105,8 @@ function Approval(props: ReplyProps) {
   );
 }
 
-/** Dsh's tools that look at files. Ours asks before they do outside a space's folders. */
-const LOOKS = new Set(["read", "glob", "grep"]);
-
-function riskOf({ tool }: Asked, { reach }: Action): string {
-  if (LOOKS.has(tool)) return t("decide.risk.look");
+function riskOf(asked: Asked, { reach }: Action): string {
+  if (isLook(asked)) return t("decide.risk.look");
   if (reach === "danger-full-access") return t("decide.risk.everything");
   if (reach === "workspace-write") return t("decide.risk.folders");
   return t("decide.risk.unknown");

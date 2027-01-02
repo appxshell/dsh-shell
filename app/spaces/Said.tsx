@@ -9,13 +9,14 @@ import { Button, Card, ListGroup, Spinner, Text } from "xshell-ui";
 
 import { FileRow } from "../deliverables/DeliverableList";
 import { actionOf, type Asked, type Settled, Verdict } from "../tasks/decisions";
+import { lookInWords } from "../tasks/looks";
 import type { Line } from "./conversation";
 
 /**
  * Agents write Markdown. A picture in it would be fetched from wherever a page that they read wants it from, with what
  * the address says, so its description shows instead.
  */
-const MARKDOWN = { html: false, images: false } as const;
+export const MARKDOWN = { html: false, images: false } as const;
 
 /** `who` is who said it, in words. */
 type SaidProps = {
@@ -88,7 +89,7 @@ function Answered(props: { settled: Settled }) {
 function aboutWhat(asked: Asked): string {
   if (asked.kind !== Decision_Kind.APPROVAL) return asked.text;
   const { what, why, command } = actionOf(asked);
-  return what || why || command || asked.tool;
+  return what || lookInWords(asked) || why || command || asked.tool;
 }
 
 function answerOf({ answer: { verdict, selected }, words }: Settled): string {

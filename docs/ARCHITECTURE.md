@@ -6,9 +6,9 @@ are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [
 hard-to-undo choices were made is in [decisions/](decisions/).
 
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
-two, all inside dsh, answers what spaces, tasks, decisions and deliverables there are and what was said, opens the files handed over, and passes on what the person says and decides; the host connects to dsh,
+two, all inside dsh, answers what spaces, tasks, decisions and deliverables there are and what was said, opens the files handed over, passes on what the person says and decides, and stops what they want stopped; the host connects to dsh,
 signing in through the plugin, and carries the answers over link to the devices paired with it; the app holds the host on
-a desktop or pairs with one elsewhere, shows the spaces, tasks and deliverables as they change, has the conversation in each space, puts decisions to the person, and opens what was handed over. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+a desktop or pairs with one elsewhere, shows the spaces, tasks and deliverables as they change, with the story of each task and what each lead did, has the conversation in each space, puts decisions to the person, and opens what was handed over. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
 code, not before.
 
 ## Parts
@@ -83,7 +83,7 @@ app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
     host/             `dsh-host-nsh`: the host as a module for TSX, on desktops only
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
-                      deliverables, bots, settings; and `home/`, where the app starts, its places, how one gets
+                      deliverables, bots, settings, activity; and `home/`, where the app starts, its places, how one gets
                       from one to another, and what every page has around it,
                       `connection/`, how the app reaches a host, `computers/`, this computer and the joined ones:
                       the first question, pairing, the list of them and which one shows, `setup/`, what this
@@ -99,7 +99,7 @@ host/                 the host: `dsh-host`, a Rust library
   src/control/        the socket in the state folder, both ends
 cli/                  `dsh-shell`: the host on a computer without a screen, its commands and its systemd service
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
-  src/<module>/       protocol entry, records, timeline, roster, leading, spaces, contents, tasks, decisions, deliverables,
+  src/<module>/       protocol entry, records, timeline, activity, roster, leading, spaces, contents, tasks, decisions, deliverables,
                       sign-in, memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us

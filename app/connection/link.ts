@@ -23,10 +23,18 @@ function inHttp(method: Method, request: Request): [path: string, init?: Request
   switch (method) {
     case "AddMcpServer":
       return [`${inSpace(request)}/mcpServers`, { method: "POST", body: JSON.stringify(request) }];
+    case "CancelTask":
+      return [`/tasks/${segment(request["id"])}:cancel`, { method: "POST", body: JSON.stringify(request) }];
     case "CreateSpace":
       return ["/spaces", { method: "POST", body: JSON.stringify(request) }];
     case "GetSpaceContents":
       return [`${inSpace(request)}/contents`];
+    case "GetTask":
+      return [`/tasks/${segment(request["id"])}`];
+    case "ListSpaceActivity": {
+      const { spaceId: _, ...page } = request;
+      return [`${inSpace(request)}/activity?${query(page)}`];
+    }
     case "ListSpaces":
       return [`/spaces?${query(request)}`];
     case "ListSpaceTimeline": {

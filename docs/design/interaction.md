@@ -104,9 +104,9 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 | Screen         | What it holds                                                                                                                                                                                             | Protocol methods                                       |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Chat           | The default Space, on the space screen: the SuperAgent's status line (opens the activity log); messages, task cards, decision cards (only you see them, answer in place), deliverable cards; the composer | `ListSpaceTimeline`, `SendMessage`, `Sync`             |
-| Activity log   | Every step the SuperAgent took and every permission you gave, newest first                                                                                                                                | `ListSpaceTimeline` (activity only)                    |
+| Activity log   | Every step the SuperAgent took and every permission you gave, newest first                                                                                                                                | `ListSpaceActivity`                                    |
 | Tasks          | All, Needs you, Scheduled; each card's name, Bot, space, state and progress; finished ones folded at the bottom; the tab badge counts Needs you                                                           | `ListTasks`, `ListSchedules`                           |
-| Task details   | The summary timeline (taken on, handoffs, questions, result); a composer to the Bot at work; Go to space                                                                                                  | `GetTask`, `SubscribeToTask`, `SendMessage`            |
+| Task details   | The summary timeline (taken on, handoffs, questions, result); a composer to the Bot at work; Go to space                                                                                                  | `GetTask`, `CancelTask`, `SendMessage`                 |
 | Spaces         | Every space but the default one: its lead Bot, member count, and marks for new messages or something waiting; New space                                                                                   | `ListSpaces`, `CreateSpace` (built)                    |
 | Space          | The lead Bot's status line, members' messages, folded handoffs, messages from other spaces, deliverable cards; members and report level on top                                                            | `ListSpaceTimeline`, `SendMessage`                     |
 | Space settings | In the order of a space's contents: instructions, members, folders and GitHub repositories, skills, MCP servers and connectors, schedules, task board and notes, report level, permissions, Agent Card    | `GetSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` |
@@ -136,7 +136,8 @@ prototype covers each of them; the desktop layout follows once the phone is agre
   desktop the composer has the focus when a space opens.
 - **How the computer stands** is under Settings in the sidebar, and one line at the top of every page when it can't be reached or something is
   missing, with what the person can do about it.
-- **Tasks**: All and Needs you, and by space; what waits first, then what is under way, and what has ended folded. A task opens its space.
+- **Tasks**: All and Needs you, and by space; what waits first, then what is under way, with what its Bot is at, and what has ended folded. A
+  task opens its [details](#task-details-and-activity).
   Scheduled comes with schedules. Bots and notes have no place of their own until there is something in them.
 
 An empty Chat greets, says what it is for and offers four things to tap, which go into the composer and not out. Every
@@ -148,10 +149,27 @@ with what matters most of: what is wrong, a task that waits for you, and what th
 your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
 room for your own words, or an action: what it does and why, in the words of who asks, how far it could reach,
 in ours, and the whole command, with everything else it would run with one press away. Return sends. What the lead hands over is a
-card with the files, each of which opens in the version that it was then. To come: cards for tasks, mentions and files, and the activity log.
+card with the files, each of which opens in the version that it was then. A task is a card where it was taken on, with its Bot and what the Bot is at. What a lead
+hands to a member, and what comes back, is one line that opens to what was said with it. To come: mentions and files.
 What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
 yet, but you can tell its lead or the SuperAgent to write to it.
 Once answered, a decision stays among the messages as what was asked with what you said.
+
+#### Task details and activity
+
+- **Where**: a page on a phone and from the tasks page; beside the conversation, in the space's panel, when it is opened from a space in a
+  window with room for it. So is the activity log.
+- **Details** have the title, the state, who does it, since when and what they are at; then the story as it was told, with what was
+  handed out folded to a line, decisions to answer in place, and the result, or why it failed.
+- **The composer** under them speaks to the Bot at work, which hears it at its next step. Once the Bot has ended, the same composer
+  has it go on, and the page goes on with the new task. What a lead did itself has none after its end: that is said in the space.
+- **Stop** is a button, besides telling the lead. Pressing it is the same word, which the plugin carries out at once, because a lead that is busy
+  or waits for an answer wouldn't hear it in time. It asks first and says what stays. The lead is told that you stopped it.
+- **Go to the Space** puts the task's title in the space's composer, for you to go on from.
+- **The line at the top of a space** says what the lead is at ("Searching the web: visa rules"), or that it has nothing to do, and
+  opens the activity log. While something waits for you it says that, and brings you there.
+- **The activity log** has each step in plain words, with what it was about and when, whether it came to nothing, and what you allowed or refused,
+  the latest first. Steps of the Bots aren't in it; what was handed to them and that it came back is. It is also under About this Space.
 
 A new space, from the plus over the list of spaces: its name and what it is for, which is all it takes. Who leads it, who else is there
 from the start and which folders it works in are one press away, for whoever wants to say it; otherwise the General Bot leads, brings in
@@ -236,4 +254,5 @@ The three columns from [Navigation](#navigation): sidebar, space, space panel. W
 
 1. **Components**: which ui.xshell components each screen uses, settled against ui.xshell's list; whether the missing
    ones (the task card, the decision card) are built here or in ui.xshell.
-2. **Activity log granularity**: what counts as one step, decided after watching real runs.
+2. **Activity log granularity**: what counts as one step. Built: [each use of a tool](../reference/protocol.md#what-a-lead-did); whether
+   some belong together is decided after watching real runs.

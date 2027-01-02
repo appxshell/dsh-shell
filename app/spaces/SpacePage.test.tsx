@@ -40,7 +40,7 @@ test("what is said shows at once, and the answer as it comes", async () => {
   await app.waitFor("Where to, and when?");
   expect(app.shows("Where to?")).toBe(false);
   expect(app.count("text:Plan a trip")).toBe(1);
-  await app.waitFor("id:status", { state: "gone" });
+  await app.waitFor("SuperAgent has nothing to do right now");
 });
 
 test("while it thinks of an answer, there is a place for it", async () => {

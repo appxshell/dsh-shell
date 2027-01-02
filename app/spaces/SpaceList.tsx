@@ -4,6 +4,7 @@ import { t } from "nsh/i18n";
 import { Card, Icon, ListGroup, ListRow, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
+import { botName, SUPERAGENT } from "./bots";
 
 /** The id that the default Space always has. */
 export const DEFAULT_SPACE = "default";
@@ -19,6 +20,11 @@ export function nameIn({ spaces }: Followed, id: string): string {
   if (id === DEFAULT_SPACE) return t("spaces.chat");
   const space = spaces()?.find((one) => one.id === id);
   return space === undefined ? "" : spaceName(space);
+}
+
+/** Who leads a space. */
+export function leadName({ spaces }: Followed, id: string): string {
+  return id === DEFAULT_SPACE ? SUPERAGENT : botName(spaces()?.find((one) => one.id === id)?.leadBotId ?? "");
 }
 
 type SpaceListProps = {

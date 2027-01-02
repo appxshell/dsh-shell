@@ -9,9 +9,10 @@ import type { Followed } from "../connection/follow";
 import { FileRow } from "../deliverables/DeliverableList";
 import { deliverablesOf } from "../deliverables/deliverables";
 import { inLocalTime } from "../deliverables/time";
+import { openBeside } from "../home/beside";
 import { pages } from "../home/places";
 import { badge, inOrder, title } from "../tasks/TaskList";
-import { DEFAULT_SPACE } from "./SpaceList";
+import { DEFAULT_SPACE, leadName } from "./SpaceList";
 
 /** How many of each show. All of them are on the pages of their own. */
 const MOST = 20;
@@ -33,7 +34,13 @@ export function SpaceOverview(props: { followed: Followed; id: string }) {
         <If when={tasks().length > 0} else={<Nothing text={t("about_space.no_tasks")} />}>
           <ListGroup accessibilityLabel={t("tasks.title")}>
             <Each of={tasks()} key={({ id }) => id}>
-              {(task) => <ListRow title={title(task())} trailing={<Badge {...badge(task().status?.state)} />} />}
+              {(task) => (
+                <ListRow
+                  title={title(task())}
+                  trailing={<Badge {...badge(task().status?.state)} />}
+                  onPress={() => openBeside({ name: "task", id: task().id })}
+                />
+              )}
             </Each>
           </ListGroup>
         </If>
@@ -54,16 +61,22 @@ export function SpaceOverview(props: { followed: Followed; id: string }) {
           </ListGroup>
         </If>
       </View>
-      <If when={props.id !== DEFAULT_SPACE}>
-        <ListGroup>
+      <ListGroup>
+        <ListRow
+          title={t("activity.open")}
+          subtitle={t("activity.open_means", { who: leadName(props.followed, props.id) })}
+          trailing={<Icon name="chevron-right" tone="muted" />}
+          onPress={() => openBeside({ name: "activity", id: props.id })}
+        />
+        <If when={props.id !== DEFAULT_SPACE}>
           <ListRow
             title={t("contents.open")}
             subtitle={t("contents.open_means")}
             trailing={<Icon name="chevron-right" tone="muted" />}
             onPress={() => pages.push({ name: "contents", id: props.id })}
           />
-        </ListGroup>
-      </If>
+        </If>
+      </ListGroup>
     </Scroll>
   );
 }

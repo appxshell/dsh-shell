@@ -571,6 +571,346 @@ tasks.rejected:
   zh-CN: 已退回
   zh-TW: 已退回
 
+task.about:
+  en: "About the task “%{task}”: "
+  zh-CN: "关于任务“%{task}”："
+  zh-TW: "關於任務「%{task}」："
+
+task.title:
+  en: "Task details"
+  zh-CN: "任务详情"
+  zh-TW: "任務詳情"
+
+task.to_chat:
+  en: "Go to Chat"
+  zh-CN: "去聊天里说"
+  zh-TW: "去聊天裡說"
+
+task.to_space:
+  en: "Go to the Space"
+  zh-CN: "去 Space 里说"
+  zh-TW: "去 Space 裡說"
+
+task.since:
+  en: "since %{when}"
+  zh-CN: "%{when} 开始"
+  zh-TW: "%{when} 開始"
+
+task.talk:
+  en: "Say something to %{who}"
+  zh-CN: "直接对 %{who} 说"
+  zh-TW: "直接對 %{who} 說"
+
+task.go_on:
+  en: "Have %{who} go on from here"
+  zh-CN: "让 %{who} 接着做"
+  zh-TW: "讓 %{who} 接著做"
+
+task.stop:
+  en: "Stop"
+  zh-CN: "停止"
+  zh-TW: "停止"
+
+task.keep_going:
+  en: "Keep going"
+  zh-CN: "继续做"
+  zh-TW: "繼續做"
+
+task.stop_question:
+  en: "Stop this task?"
+  zh-CN: "停止这个任务？"
+  zh-TW: "停止這個任務？"
+
+task.stop_means:
+  en: "%{who} stops at once. What has been made so far stays, but may be unfinished."
+  zh-CN: "%{who} 会立刻停下。已经做出来的东西会保留，但可能不完整。"
+  zh-TW: "%{who} 會立刻停下。已經做出來的東西會保留，但可能不完整。"
+
+task.not_stopped:
+  en: "It couldn't be stopped: %{why}"
+  zh-CN: "没能停下来：%{why}"
+  zh-TW: "沒能停下來：%{why}"
+
+task.result:
+  en: "Result"
+  zh-CN: "结果"
+  zh-TW: "結果"
+
+task.so_far:
+  en: "As far as it got"
+  zh-CN: "停下前做到这里"
+  zh-TW: "停下前做到這裡"
+
+task.failed:
+  en: "It failed: %{why}"
+  zh-CN: "没有做成：%{why}"
+  zh-TW: "沒有做成：%{why}"
+
+task.gone:
+  en: "This task isn't there any more."
+  zh-CN: "这个任务已经不在了。"
+  zh-TW: "這個任務已經不在了。"
+
+handoff.out:
+  en: "%{from} handed this to %{to}: %{title}"
+  zh-CN: "%{from} 交给 %{to}：%{title}"
+  zh-TW: "%{from} 交給 %{to}：%{title}"
+
+handoff.more:
+  en: "%{from} told %{to} more"
+  zh-CN: "%{from} 又对 %{to} 说"
+  zh-TW: "%{from} 又對 %{to} 說"
+
+handoff.back:
+  en: "%{from} came back to %{to} with a result"
+  zh-CN: "%{from} 把结果交回 %{to}"
+  zh-TW: "%{from} 把結果交回 %{to}"
+
+handoff.stopped:
+  en: "%{from} was stopped"
+  zh-CN: "%{from} 被停下了"
+  zh-TW: "%{from} 被停下了"
+
+handoff.failed:
+  en: "%{from} couldn't do it"
+  zh-CN: "%{from} 没能做完"
+  zh-TW: "%{from} 沒能做完"
+
+activity.open:
+  en: "Activity"
+  zh-CN: "活动记录"
+  zh-TW: "活動記錄"
+
+activity.open_means:
+  en: "What %{who} did here, step by step"
+  zh-CN: "%{who} 在这里做过的每一步"
+  zh-TW: "%{who} 在這裡做過的每一步"
+
+activity.title:
+  en: "What %{who} did"
+  zh-CN: "%{who} 的活动记录"
+  zh-TW: "%{who} 的活動記錄"
+
+activity.means:
+  en: "Every step in “%{space}” and what you allowed, the latest first."
+  zh-CN: "“%{space}”里的每一步，以及你允许过什么，最近的在前。"
+  zh-TW: "「%{space}」裡的每一步，以及你允許過什麼，最近的在前。"
+
+activity.none:
+  en: "Nothing done yet"
+  zh-CN: "还没有活动"
+  zh-TW: "還沒有活動"
+
+activity.none_means:
+  en: "Each step that is taken for you shows up here."
+  zh-CN: "为你做的每一步都会记在这里。"
+  zh-TW: "為你做的每一步都會記在這裡。"
+
+activity.allowed:
+  en: "You allowed it once"
+  zh-CN: "你允许了一次"
+  zh-TW: "你允許了一次"
+
+activity.refused:
+  en: "You didn't allow it"
+  zh-CN: "你没有允许"
+  zh-TW: "你沒有允許"
+
+activity.failed:
+  en: "didn't work"
+  zh-CN: "没有成功"
+  zh-TW: "沒有成功"
+
+steps.now:
+  en: "%{what}"
+  zh-CN: "正在%{what}"
+  zh-TW: "正在%{what}"
+
+steps.about:
+  en: "%{what}: %{about}"
+  zh-CN: "%{what}：%{about}"
+  zh-TW: "%{what}：%{about}"
+
+steps.bot_stopped:
+  en: "%{whom} was stopped"
+  zh-CN: "%{whom} 被停下了"
+  zh-TW: "%{whom} 被停下了"
+
+steps.another_space:
+  en: "another Space"
+  zh-CN: "另一个 Space"
+  zh-TW: "另一個 Space"
+
+steps.to_do.used:
+  en: "Using %{whom}"
+  zh-CN: "使用 %{whom}"
+  zh-TW: "使用 %{whom}"
+
+steps.done.used:
+  en: "Used %{whom}"
+  zh-CN: "用了 %{whom}"
+  zh-TW: "用了 %{whom}"
+
+steps.to_do.searched_web:
+  en: "Searching the web"
+  zh-CN: "上网搜索"
+  zh-TW: "上網搜尋"
+
+steps.done.searched_web:
+  en: "Searched the web"
+  zh-CN: "上网搜索了"
+  zh-TW: "上網搜尋了"
+
+steps.to_do.read_page:
+  en: "Reading a web page"
+  zh-CN: "看网页"
+  zh-TW: "看網頁"
+
+steps.done.read_page:
+  en: "Read a web page"
+  zh-CN: "看了网页"
+  zh-TW: "看了網頁"
+
+steps.to_do.read_file:
+  en: "Reading a file"
+  zh-CN: "看文件"
+  zh-TW: "看檔案"
+
+steps.done.read_file:
+  en: "Read a file"
+  zh-CN: "看了文件"
+  zh-TW: "看了檔案"
+
+steps.to_do.searched_files:
+  en: "Looking through files"
+  zh-CN: "查找文件"
+  zh-TW: "尋找檔案"
+
+steps.done.searched_files:
+  en: "Looked through files"
+  zh-CN: "查找了文件"
+  zh-TW: "尋找了檔案"
+
+steps.to_do.wrote_file:
+  en: "Writing a file"
+  zh-CN: "写文件"
+  zh-TW: "寫檔案"
+
+steps.done.wrote_file:
+  en: "Wrote a file"
+  zh-CN: "写了文件"
+  zh-TW: "寫了檔案"
+
+steps.to_do.ran_command:
+  en: "Running a command"
+  zh-CN: "运行命令"
+  zh-TW: "執行命令"
+
+steps.done.ran_command:
+  en: "Ran a command"
+  zh-CN: "运行了命令"
+  zh-TW: "執行了命令"
+
+steps.to_do.used_skill:
+  en: "Following a skill"
+  zh-CN: "使用技能"
+  zh-TW: "使用技能"
+
+steps.done.used_skill:
+  en: "Followed a skill"
+  zh-CN: "用了技能"
+  zh-TW: "用了技能"
+
+steps.to_do.planned:
+  en: "Updating the plan"
+  zh-CN: "更新计划"
+  zh-TW: "更新計畫"
+
+steps.done.planned:
+  en: "Updated the plan"
+  zh-CN: "更新了计划"
+  zh-TW: "更新了計畫"
+
+steps.to_do.handed_work:
+  en: "Handing work to %{whom}"
+  zh-CN: "把事情交给 %{whom}"
+  zh-TW: "把事情交給 %{whom}"
+
+steps.done.handed_work:
+  en: "Handed work to %{whom}"
+  zh-CN: "把事情交给了 %{whom}"
+  zh-TW: "把事情交給了 %{whom}"
+
+steps.to_do.stopped_work:
+  en: "Stopping %{whom}"
+  zh-CN: "让 %{whom} 停下"
+  zh-TW: "讓 %{whom} 停下"
+
+steps.done.stopped_work:
+  en: "Stopped %{whom}"
+  zh-CN: "让 %{whom} 停下了"
+  zh-TW: "讓 %{whom} 停下了"
+
+steps.to_do.got_work_back:
+  en: "Hearing back from %{whom}"
+  zh-CN: "看 %{whom} 交回的结果"
+  zh-TW: "看 %{whom} 交回的結果"
+
+steps.done.got_work_back:
+  en: "Heard back from %{whom}"
+  zh-CN: "收到 %{whom} 的回复"
+  zh-TW: "收到 %{whom} 的回覆"
+
+steps.to_do.wrote_to_space:
+  en: "Writing to %{whom}"
+  zh-CN: "给 %{whom} 发消息"
+  zh-TW: "給 %{whom} 發訊息"
+
+steps.done.wrote_to_space:
+  en: "Wrote to %{whom}"
+  zh-CN: "给 %{whom} 发了消息"
+  zh-TW: "給 %{whom} 發了訊息"
+
+steps.to_do.asked:
+  en: "Asking you something"
+  zh-CN: "向你提问"
+  zh-TW: "向你提問"
+
+steps.done.asked:
+  en: "Asked you something"
+  zh-CN: "向你提了问题"
+  zh-TW: "向你提了問題"
+
+steps.to_do.handed_over:
+  en: "Handing something over to you"
+  zh-CN: "把成果交给你"
+  zh-TW: "把成果交給你"
+
+steps.done.handed_over:
+  en: "Handed something over to you"
+  zh-CN: "把成果交给了你"
+  zh-TW: "把成果交給了你"
+
+steps.to_do.broke_off:
+  en: "Breaking off"
+  zh-CN: "中断"
+  zh-TW: "中斷"
+
+steps.done.broke_off:
+  en: "Broke off"
+  zh-CN: "中断了"
+  zh-TW: "中斷了"
+
+steps.to_do.was_stopped:
+  en: "Stopping"
+  zh-CN: "停下"
+  zh-TW: "停下"
+
+steps.done.was_stopped:
+  en: "You stopped it"
+  zh-CN: "你让它停下了"
+  zh-TW: "你讓它停下了"
+
 decide.allow_question:
   en: "Allow this?"
   zh-CN: 允许这样做吗？
@@ -716,6 +1056,11 @@ talk.send:
   zh-CN: 发送
   zh-TW: 傳送
 
+close:
+  en: "Close"
+  zh-CN: "关闭"
+  zh-TW: "關閉"
+
 back:
   en: "Back"
   zh-CN: 返回
@@ -780,6 +1125,16 @@ talk.working_on:
   en: "Working on “%{task}”"
   zh-CN: "正在做“%{task}”"
   zh-TW: "正在做「%{task}」"
+
+talk.idle:
+  en: "%{who} has nothing to do right now"
+  zh-CN: "%{who} 现在空闲"
+  zh-TW: "%{who} 現在空閒"
+
+talk.status:
+  en: "%{now}. See everything it did"
+  zh-CN: "%{now}。查看它做过的每一步"
+  zh-TW: "%{now}。查看它做過的每一步"
 
 talk.broke_off:
   en: "The answer broke off: %{why}"

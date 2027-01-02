@@ -15,11 +15,14 @@ export type Page =
   | { name: "space"; id: string }
   /** What a space has to show for itself, where there is no room for it beside the conversation. */
   | { name: "about"; id: string }
+  /** What the lead of a space did, step by step. */
+  | { name: "activity"; id: string }
   /** What the person has put into a space, and over it what they add or change. */
   | { name: "contents"; id: string }
   | { name: "server"; id: string }
   | { name: "skill"; id: string; skill?: Skill }
   | { name: "tasks" }
+  | { name: "task"; id: string }
   | { name: "spaces" }
   | { name: "deliverables" }
   /** `url` is the address of the version that it opens with. */

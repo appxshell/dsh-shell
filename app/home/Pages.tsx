@@ -3,6 +3,7 @@
 import { View } from "nsh";
 import { NavStack } from "nsh/base";
 
+import { ActivityPage } from "../activity/ActivityPage";
 import { PairPage } from "../computers/PairPage";
 import type { Followed } from "../connection/follow";
 import { ContentsPage } from "../contents/ContentsPage";
@@ -15,6 +16,7 @@ import { AboutPage } from "../spaces/AboutPage";
 import { NewSpacePage } from "../spaces/NewSpacePage";
 import { SpacePage } from "../spaces/SpacePage";
 import { SpacesPage } from "../spaces/SpacesPage";
+import { TaskPage } from "../tasks/TaskPage";
 import { TasksPage } from "../tasks/TasksPage";
 import type { Computer } from "./computer";
 import { pages, type Place, place, stacks } from "./places";
@@ -55,6 +57,8 @@ function Stack(props: PagesProps & { of: Place }) {
             );
           case "about":
             return <AboutPage followed={followed} id={page.id} onBack={back()} />;
+          case "activity":
+            return <ActivityPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "contents":
             return <ContentsPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "server":
@@ -63,6 +67,8 @@ function Stack(props: PagesProps & { of: Place }) {
             return <SkillPage followed={followed} id={page.id} skill={page.skill} onBack={pages.pop} />;
           case "tasks":
             return <TasksPage followed={followed} />;
+          case "task":
+            return <TaskPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "spaces":
             return <SpacesPage followed={followed} isNew={props.isNew} />;
           case "deliverables":

@@ -1,20 +1,29 @@
 // What was said in a space: read a page at a time, and followed from then on.
 
-import { type Message, MessageSchema, Role, SendMessageRequestSchema } from "@appxshell/dsh-protocol/a2a";
+import {
+  type Message,
+  MessageSchema,
+  Role,
+  SendMessageRequestSchema,
+  type TaskState,
+} from "@appxshell/dsh-protocol/a2a";
 import {
   type BetweenSpaces,
   BetweenSpacesSchema,
+  HandoffSchema,
   ListSpaceTimelineResponseSchema,
   type Participant,
   Participant_Kind,
   ParticipantSchema,
 } from "@appxshell/dsh-protocol/dsh";
-import { create, fromJson, toJson } from "@bufbuild/protobuf";
+import { create, fromJson, type JsonValue, type MessageInitShape, toJson } from "@bufbuild/protobuf";
+import { timestampMs, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { effect, signal } from "nsh";
 
 import { type Followed, LENIENT } from "../connection/follow";
-import type { Request } from "../connection/index";
+import type { Connection, Request } from "../connection/index";
 import { type Settled, settledIn } from "../tasks/decisions";
+import { SUPERAGENT } from "./bots";
 
 export interface HandedOver {
   /** What the host knows it by. */
@@ -22,8 +31,23 @@ export interface HandedOver {
   name: string;
 }
 
+/** Work that goes from a lead to a Bot, or back. What it is then, or came to, is the text of its line. */
+export interface HandedOn {
+  /** Who gets it. */
+  to: string;
+  /** What the work is. Empty when more is said about it, and when it comes back. */
+  title: string;
+  /** How it ended, when it comes back. */
+  outcome: TaskState;
+}
+
 export interface Line {
   id: string;
+  /** In milliseconds. Unknown until the host has it. */
+  at?: number;
+  /** The id of the task that it stands for, which then is all there is to it. */
+  task?: string;
+  handoff?: HandedOn;
   mine: boolean;
   /** Who said it, when that is a Bot or the SuperAgent. */
   from: string;
@@ -99,17 +123,10 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
     if (known?.state !== "said") put(lineOf(message));
   });
 
-  const send = async (line: Line) => {
+  const sendAndShow = async (line: Line) => {
     put({ ...line, state: "sent" });
-    const message = create(MessageSchema, {
-      messageId: line.id,
-      contextId: spaceId,
-      role: Role.USER,
-      parts: [{ content: { case: "text", value: line.text } }],
-    });
-    const request = toJson(SendMessageRequestSchema, create(SendMessageRequestSchema, { message })) as Request;
     try {
-      await host.call("SendMessage", request);
+      await send(host, line, { contextId: spaceId });
     } catch {
       const now = lines()?.find(({ id }) => id === line.id);
       if (now?.state === "sent") put({ ...now, state: "failed" });
@@ -134,22 +151,55 @@ export function converse({ host, opened, onMessage }: Followed, spaceId: string)
       }
       readingEarlier = false;
     },
-    say: (text) => send({ id: crypto.randomUUID(), mine: true, from: "", text, files: [], settled: [], state: "sent" }),
-    sayAgain: send,
+    say: (text) => sendAndShow(newLine(text)),
+    sayAgain: sendAndShow,
     stop,
   };
 }
 
-function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
+/** What the person is about to say. */
+export const newLine = (text: string): Line => ({
+  id: crypto.randomUUID(),
+  mine: true,
+  from: "",
+  text,
+  files: [],
+  settled: [],
+  state: "sent",
+});
+
+/** Says it, in a space or to whoever does a task. Said once, however often it is sent. */
+export async function send(
+  host: Connection,
+  line: Line,
+  where: Pick<MessageInitShape<typeof MessageSchema>, "contextId" | "taskId" | "referenceTaskIds">,
+): Promise<void> {
+  const message = create(MessageSchema, {
+    ...where,
+    messageId: line.id,
+    role: Role.USER,
+    parts: [{ content: { case: "text", value: line.text } }],
+  });
+  const request = create(SendMessageRequestSchema, { message });
+  await host.call("SendMessage", toJson(SendMessageRequestSchema, request) as Request);
+}
+
+export function lineOf({ messageId: id, taskId, role, parts, metadata }: Message): Line {
   const text = parts.flatMap(({ content }) => (content.case === "text" ? [content.value] : [])).join("\n\n");
   const participant = fromJson(ParticipantSchema, metadata?.["dsh.participant"] ?? {}, LENIENT);
   const between = metadata?.["dsh.between"];
+  const handoff = metadata?.["dsh.handoff"];
+  const time = metadata?.["dsh.time"];
   const files = parts.flatMap(({ content, filename: name }) =>
     content.case === "url" ? [{ url: content.value, name }] : [],
   );
   return {
     id,
-    mine: role === Role.USER,
+    ...(time !== undefined && { at: timestampMs(fromJson(TimestampSchema, time)) }),
+    ...(parts.length === 0 && taskId !== "" && { task: taskId }),
+    ...(handoff !== undefined && { handoff: handedOnIn(handoff) }),
+    // A lead speaks to a Bot as the person speaks to the lead.
+    mine: role === Role.USER && handoff === undefined,
     from: nameOf(participant),
     ...(between !== undefined && { between: fromJson(BetweenSpacesSchema, between, LENIENT) }),
     text,
@@ -159,9 +209,11 @@ function lineOf({ messageId: id, role, parts, metadata }: Message): Line {
   };
 }
 
+function handedOnIn(handoff: JsonValue): HandedOn {
+  const { to, title, outcome } = fromJson(HandoffSchema, handoff, LENIENT);
+  return { to: to === undefined ? "" : nameOf(to), title, outcome };
+}
+
 function nameOf({ kind, displayName }: Participant): string {
   return kind === Participant_Kind.SUPERAGENT ? SUPERAGENT : displayName;
 }
-
-/** The same in every language. */
-export const SUPERAGENT = "SuperAgent";
