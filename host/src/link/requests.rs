@@ -9,7 +9,7 @@ use axum::{
     extract::{Path, Query, State},
     http::{StatusCode, Uri, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
 use futures_util::{StreamExt, stream};
 use serde_json::{Map, Value, json};
@@ -24,6 +24,8 @@ type Fields = Query<Map<String, Value>>;
 pub(crate) fn requests(service: Arc<Service>) -> Router {
     Router::new()
         .route("/spaces", get(list_spaces))
+        .route("/spaces/{id}/timeline", get(list_space_timeline))
+        .route("/message:send", post(send_message))
         .route("/tasks", get(list_tasks))
         .route("/tasks/{id}", get(get_task))
         .route("/deliverables", get(list_deliverables))
@@ -34,7 +36,22 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
 }
 
 async fn list_spaces(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
-    call(&service, "ListSpaces", fields).await
+    call(&service, "ListSpaces", fields.into()).await
+}
+
+async fn list_space_timeline(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    Query(mut fields): Fields,
+) -> Answer {
+    fields.insert("spaceId".into(), id.into());
+    call(&service, "ListSpaceTimeline", fields.into()).await
+}
+
+async fn send_message(State(service): State<Arc<Service>>, body: String) -> Answer {
+    // What isn't JSON is no message either, and the plugin says so.
+    let request = serde_json::from_str(&body).unwrap_or(Value::Null);
+    call(&service, "SendMessage", request).await
 }
 
 async fn list_tasks(State(service): State<Arc<Service>>, Query(mut fields): Fields) -> Answer {
@@ -44,7 +61,7 @@ async fn list_tasks(State(service): State<Arc<Service>>, Query(mut fields): Fiel
     {
         *include = yes.into();
     }
-    call(&service, "ListTasks", fields).await
+    call(&service, "ListTasks", fields.into()).await
 }
 
 async fn get_task(
@@ -53,15 +70,15 @@ async fn get_task(
     Query(mut fields): Fields,
 ) -> Answer {
     fields.insert("id".into(), id.into());
-    call(&service, "GetTask", fields).await
+    call(&service, "GetTask", fields.into()).await
 }
 
 async fn list_deliverables(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
-    call(&service, "ListDeliverables", fields).await
+    call(&service, "ListDeliverables", fields.into()).await
 }
 
-async fn call(service: &Service, method: &str, fields: Map<String, Value>) -> Answer {
-    Ok(Json(service.call(method, fields.into()).await?))
+async fn call(service: &Service, method: &str, request: Value) -> Answer {
+    Ok(Json(service.call(method, request).await?))
 }
 
 /// Passes on every change, a line each, until the device has had enough or the stream from dsh ends. Why it ended, the
@@ -98,7 +115,9 @@ impl IntoResponse for Refusal {
         let name = error.name();
         let status = match name {
             "MethodNotFoundError" | "TaskNotFoundError" => StatusCode::NOT_FOUND,
-            "InvalidParamsError" => StatusCode::BAD_REQUEST,
+            "ContentTypeNotSupportedError" | "InvalidParamsError" | "UnsupportedOperationError" => {
+                StatusCode::BAD_REQUEST
+            }
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,
         };

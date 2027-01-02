@@ -28,6 +28,21 @@ message Space {
   repeated string member_bot_ids = 4;
 }
 
+// Who says a message: Message.metadata["dsh.participant"].
+message Participant {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_HUMAN = 1;
+    KIND_SUPERAGENT = 2;
+    KIND_BOT = 3;
+  }
+  Kind kind = 1;
+  // Which Bot, when it is one.
+  string bot_id = 2;
+  // What the Bot is called.
+  string display_name = 3;
+}
+
 // What A2A's Task has no field for: Task.metadata["dsh.task"].
 message TaskDetails {
   // What the task is, in words the person understands, such as "Visa rules for Tokyo".
@@ -86,14 +101,50 @@ message ListDeliverablesResponse {
   repeated lf.a2a.v1.Artifact deliverables = 1;
 }
 
+message ListSpaceTimelineRequest {
+  string space_id = 1;
+  // 50 when it is 0, 100 at most.
+  int32 page_size = 2;
+  // The next_page_token of the page before, for what was said earlier. The latest when empty.
+  string page_token = 3;
+}
+
+message ListSpaceTimelineResponse {
+  // What the person and the lead said, in the order they said it.
+  repeated lf.a2a.v1.Message messages = 1;
+  // Empty when nothing was said earlier.
+  string next_page_token = 2;
+}
+
+// What the lead of a Space is doing now. Nothing keeps it: Sync tells it as it happens, and first of all to whoever joins
+// in the middle.
+message Activity {
+  string space_id = 1;
+  oneof now {
+    // It is at work. What it was saying, if anything, is void: it starts over.
+    Working working = 2;
+    // How the message that it is saying goes on. Once it has said all, the whole message comes as one of A2A's.
+    string saying = 3;
+    // It has nothing more to do.
+    Idle idle = 4;
+  }
+
+  message Working {}
+  message Idle {
+    // Why it broke off. Empty when it didn't.
+    string failure = 1;
+  }
+}
+
 // One item of the Sync stream.
 message SyncFrame {
   oneof payload {
     // The first frame, once every change from here on will be told.
     Versions versions = 1;
-    // A task that is new or has changed, whole.
+    // A task that is new or has changed, whole; or a message that the person or a lead has just said.
     lf.a2a.v1.StreamResponse a2a = 2;
     // A Space that is new or has changed, whole.
     Space space = 3;
+    Activity activity = 4;
   }
 }

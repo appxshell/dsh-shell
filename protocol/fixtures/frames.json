@@ -1,5 +1,19 @@
 [
   { "versions": { "dsh": "v1", "a2a": "1.0" } },
   { "space": { "id": "space-1", "title": "Trip to Kyoto", "leadBotId": "general", "memberBotIds": ["researcher"] } },
-  { "a2a": { "task": { "id": "task-1", "contextId": "space-1", "status": { "state": "TASK_STATE_WORKING" } } } }
+  { "a2a": { "task": { "id": "task-1", "contextId": "space-1", "status": { "state": "TASK_STATE_WORKING" } } } },
+  {
+    "a2a": {
+      "message": {
+        "messageId": "message-1",
+        "contextId": "space-1",
+        "role": "ROLE_AGENT",
+        "parts": [{ "text": "The Researcher is on it." }],
+        "metadata": { "dsh.participant": { "kind": "KIND_BOT", "botId": "general", "displayName": "General Bot" } }
+      }
+    }
+  },
+  { "activity": { "spaceId": "space-1", "working": {} } },
+  { "activity": { "spaceId": "space-1", "saying": "The Researcher" } },
+  { "activity": { "spaceId": "space-1", "idle": { "failure": "The model didn't answer" } } }
 ]

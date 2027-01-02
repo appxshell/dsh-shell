@@ -28,7 +28,21 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 4] = ["GetTask", "ListDeliverables", "ListSpaces", "ListTasks"];
+const METHODS: [&str; 6] = [
+    "GetTask",
+    "ListDeliverables",
+    "ListSpaceTimeline",
+    "ListSpaces",
+    "ListTasks",
+    "SendMessage",
+];
+/// The plugin's own refusals, by A2A's names for them. Any other is one of dsh's, which apps don't know.
+const REFUSALS: [&str; 4] = [
+    "ContentTypeNotSupportedError",
+    "InvalidParamsError",
+    "TaskNotFoundError",
+    "UnsupportedOperationError",
+];
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LONGEST_RETRY: Duration = Duration::from_secs(30);
@@ -57,14 +71,11 @@ impl CallError {
             Self::UnknownMethod(_) => "MethodNotFoundError",
             Self::NoPlugin => "dshNoPluginError",
             Self::OtherVersion(_) => "dshOtherVersionError",
-            // The plugin's own, under A2A's names.
-            Self::Dsh(DshError::Refused { code, .. }) if code == "InvalidParamsError" => {
-                "InvalidParamsError"
-            }
-            Self::Dsh(DshError::Refused { code, .. }) if code == "TaskNotFoundError" => {
-                "TaskNotFoundError"
-            }
-            Self::Dsh(DshError::Refused { .. } | DshError::Protocol(_)) => "InternalError",
+            Self::Dsh(DshError::Refused { code, .. }) => REFUSALS
+                .into_iter()
+                .find(|name| name == code)
+                .unwrap_or("InternalError"),
+            Self::Dsh(DshError::Protocol(_)) => "InternalError",
             Self::Dsh(_) => "dshOfflineError",
         }
     }

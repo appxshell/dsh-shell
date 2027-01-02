@@ -9,7 +9,7 @@ import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/proto
 import type { Domain, DomainFacility, DomainSpec } from "@deepseek-ai/dsh-storage-domain";
 import * as z from "zod";
 
-import { defaultSpace } from "../spaces/index.ts";
+import { DEFAULT_SPACE, defaultSpace } from "../spaces/index.ts";
 import { hasEnded, interrupted } from "../tasks/index.ts";
 
 const RECORDS = {
@@ -64,8 +64,8 @@ export class Records {
     return [defaultSpace(), ...others.map(({ space }) => space)];
   }
 
-  hasSpace(id: string): boolean {
-    return this.#spaces.has(id);
+  space(id: string): Space | undefined {
+    return id === DEFAULT_SPACE ? defaultSpace() : this.#spaces.get(id)?.space;
   }
 
   tasks(): IterableIterator<Task> {

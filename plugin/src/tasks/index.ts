@@ -18,6 +18,7 @@ import {
 import { TaskDetailsSchema } from "@appxshell/dsh-protocol/dsh";
 import { create, toJson } from "@bufbuild/protobuf";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
+import type { ContentBlock } from "@deepseek-ai/dsh-llm";
 import type { TurnEndReason } from "@deepseek-ai/dsh-session/types";
 import type { SubagentRunEndInfo } from "@deepseek-ai/dsh-subagent";
 
@@ -79,7 +80,7 @@ export function produced(task: Task, artifact: Artifact): Task {
 
 /** The same task once its Bot has stopped, for whatever reason. `detail` is the account of it, when there is one. */
 export function end(task: Task, { stopReason, lastAssistantMessage = [] }: SubagentRunEndInfo, detail?: string): Task {
-  const text = lastAssistantMessage.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
+  const text = textOf(lastAssistantMessage);
   const artifact = create(ArtifactSchema, { artifactId: randomUUID(), parts: [textPart(text)] });
   return stop({ ...task, artifacts: text.trim() === "" ? [] : [artifact] }, stopReason, detail);
 }
@@ -104,6 +105,11 @@ export function interrupted(task: Task): Task {
 
 export function hasEnded({ status }: Task): boolean {
   return status !== undefined && ENDED.has(status.state);
+}
+
+/** The words among the blocks that upstream makes a message of. */
+export function textOf(content: readonly ContentBlock[]): string {
+  return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
 }
 
 export function textPart(value: string): Part {

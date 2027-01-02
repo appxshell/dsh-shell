@@ -18,9 +18,11 @@ import type { AskUserQuestionRequestEvent } from "@deepseek-ai/dsh-user-question
 import { approval, questions } from "../decisions/index.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import type { Records } from "../records/index.ts";
-import { type BotId, botOn } from "../roster/bots.ts";
-import { botLedSpace, DEFAULT_SPACE, SUPERAGENT_PRESET } from "../spaces/index.ts";
+import { botOn } from "../roster/bots.ts";
+import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
+import { spaceOf } from "../spaces/sessions.ts";
 import { HandedWork } from "./handed-work.ts";
+import { textOf } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
 
 /** The services of dsh that `follow` uses. */
@@ -36,17 +38,8 @@ export function follow(ctx: Context, records: Records): void {
   // One after another, so that two versions of a file never get the same number.
   let copied = Promise.resolve();
 
-  /** The Space whose lead runs this session, and the lead when it is a Bot. None for any other session. */
-  function spaceOf(session: Session): { id: string; lead?: BotId } | undefined {
-    if (session.header.origin === "subagent") return undefined;
-    const preset = presets.presetForSession(session);
-    if (preset === SUPERAGENT_PRESET) return { id: DEFAULT_SPACE };
-    const lead = botOn(preset);
-    return lead === undefined ? undefined : { id: session.id, lead };
-  }
-
   function leadOf(session: Session): LeadWork | undefined {
-    const space = spaceOf(session);
+    const space = spaceOf(presets, session);
     if (space === undefined) return undefined;
     const known = leads.get(session);
     if (known !== undefined) return known;
@@ -59,7 +52,7 @@ export function follow(ctx: Context, records: Records): void {
   function begin({ id, parentSessionId }: SubagentRunInfo): void {
     const lead = ctx.agents.get(parentSessionId)?.session;
     if (lead === undefined) return;
-    if (spaceOf(lead)?.id !== DEFAULT_SPACE) {
+    if (spaceOf(presets, lead)?.id !== DEFAULT_SPACE) {
       leadOf(lead)?.begin();
       return;
     }
@@ -75,7 +68,7 @@ export function follow(ctx: Context, records: Records): void {
     handed.get(info.id)?.finish(info);
     handed.delete(info.id);
     const lead = ctx.agents.get(info.parentSessionId)?.session;
-    if (lead !== undefined && spaceOf(lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
+    if (lead !== undefined && spaceOf(presets, lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
   }
 
   function handOver(lead: LeadWork, files: readonly PresentedFile[]): void {
@@ -91,9 +84,9 @@ export function follow(ctx: Context, records: Records): void {
 
   /** The first turn makes a session a Space: until then it could still become something else. */
   function showSpace(session: Session, title?: string): void {
-    const { id = "", lead } = spaceOf(session) ?? {};
+    const { id = "", lead } = spaceOf(presets, session) ?? {};
     if (lead === undefined) return;
-    if (title !== undefined || !records.hasSpace(id)) records.saveSpace(botLedSpace(id, lead, title ?? ""));
+    if (title !== undefined || records.space(id) === undefined) records.saveSpace(botLedSpace(id, lead, title ?? ""));
   }
 
   ctx.on("session/event", (session, event) => {
@@ -151,5 +144,5 @@ function text({ content, source }: UserMessage): string | undefined {
   // Upstream says before a lead's words whose they are, and after them how a result gets back.
   const words = source.kind === "agent-message" ? content.slice(1, 2) : content;
   if (source.kind !== "user" && source.kind !== "agent-message") return undefined;
-  return words.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n");
+  return textOf(words);
 }

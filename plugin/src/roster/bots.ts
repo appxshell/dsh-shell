@@ -67,6 +67,11 @@ export function botOn(preset: string | null): BotId | undefined {
   return preset === FORMER_LEAD_PRESET ? "general" : BOT_IDS.find((id) => presetOf(id) === preset);
 }
 
+/** What a Bot is called. One that an older or newer version of the plugin knew goes by its id. */
+export function botName(id: string): string {
+  return BOT_IDS.includes(id as BotId) ? BOTS[id as BotId].name : id;
+}
+
 /** Whom a Bot that leads can hand work to. */
 export function othersThan(lead: BotId): BotId[] {
   return BOT_IDS.filter((id) => id !== lead);

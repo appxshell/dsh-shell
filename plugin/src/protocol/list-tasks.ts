@@ -8,8 +8,7 @@ import {
 import { create } from "@bufbuild/protobuf";
 import { type Timestamp, timestampMs } from "@bufbuild/protobuf/wkt";
 
-const DEFAULT_PAGE = 50;
-const LARGEST_PAGE = 100;
+import { sizeOfPage } from "./pages.ts";
 
 /** Answers A2A's `ListTasks`: the tasks that match, the last changed first, one page at a time. */
 export function list(tasks: Iterable<Task>, request: ListTasksRequest): ListTasksResponse {
@@ -20,7 +19,7 @@ export function list(tasks: Iterable<Task>, request: ListTasksRequest): ListTask
     .filter((task) => after === undefined || time(task.status?.timestamp) >= time(after))
     .toSorted((one, other) => (place(one) < place(other) ? 1 : -1));
 
-  const pageSize = Math.min(Math.max(request.pageSize ?? DEFAULT_PAGE, 1), LARGEST_PAGE);
+  const pageSize = sizeOfPage(request.pageSize);
   // The token is the place of the last task on the page before, so tasks that change in between shift nothing.
   const rest = pageToken === "" ? matching : matching.filter((task) => place(task) < pageToken);
   const page = rest.slice(0, pageSize);

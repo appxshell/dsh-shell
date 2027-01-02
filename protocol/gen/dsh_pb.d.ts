@@ -8,7 +8,7 @@
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { Artifact, StreamResponse } from "./a2a_pb";
+import type { Artifact, Message as Message$1, StreamResponse } from "./a2a_pb";
 
 /**
  * Describes the file dsh.proto.
@@ -84,6 +84,68 @@ export declare type Space = Message<"xshell.dsh.v1.Space"> & {
  * Use `create(SpaceSchema)` to create a new message.
  */
 export declare const SpaceSchema: GenMessage<Space>;
+
+/**
+ * Who says a message: Message.metadata["dsh.participant"].
+ *
+ * @generated from message xshell.dsh.v1.Participant
+ */
+export declare type Participant = Message<"xshell.dsh.v1.Participant"> & {
+  /**
+   * @generated from field: xshell.dsh.v1.Participant.Kind kind = 1;
+   */
+  kind: Participant_Kind;
+
+  /**
+   * Which Bot, when it is one.
+   *
+   * @generated from field: string bot_id = 2;
+   */
+  botId: string;
+
+  /**
+   * What the Bot is called.
+   *
+   * @generated from field: string display_name = 3;
+   */
+  displayName: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Participant.
+ * Use `create(ParticipantSchema)` to create a new message.
+ */
+export declare const ParticipantSchema: GenMessage<Participant>;
+
+/**
+ * @generated from enum xshell.dsh.v1.Participant.Kind
+ */
+export enum Participant_Kind {
+  /**
+   * @generated from enum value: KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: KIND_HUMAN = 1;
+   */
+  HUMAN = 1,
+
+  /**
+   * @generated from enum value: KIND_SUPERAGENT = 2;
+   */
+  SUPERAGENT = 2,
+
+  /**
+   * @generated from enum value: KIND_BOT = 3;
+   */
+  BOT = 3,
+}
+
+/**
+ * Describes the enum xshell.dsh.v1.Participant.Kind.
+ */
+export declare const Participant_KindSchema: GenEnum<Participant_Kind>;
 
 /**
  * What A2A's Task has no field for: Task.metadata["dsh.task"].
@@ -303,6 +365,139 @@ export declare type ListDeliverablesResponse = Message<"xshell.dsh.v1.ListDelive
 export declare const ListDeliverablesResponseSchema: GenMessage<ListDeliverablesResponse>;
 
 /**
+ * @generated from message xshell.dsh.v1.ListSpaceTimelineRequest
+ */
+export declare type ListSpaceTimelineRequest = Message<"xshell.dsh.v1.ListSpaceTimelineRequest"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * 50 when it is 0, 100 at most.
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * The next_page_token of the page before, for what was said earlier. The latest when empty.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpaceTimelineRequest.
+ * Use `create(ListSpaceTimelineRequestSchema)` to create a new message.
+ */
+export declare const ListSpaceTimelineRequestSchema: GenMessage<ListSpaceTimelineRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.ListSpaceTimelineResponse
+ */
+export declare type ListSpaceTimelineResponse = Message<"xshell.dsh.v1.ListSpaceTimelineResponse"> & {
+  /**
+   * What the person and the lead said, in the order they said it.
+   *
+   * @generated from field: repeated lf.a2a.v1.Message messages = 1;
+   */
+  messages: Message$1[];
+
+  /**
+   * Empty when nothing was said earlier.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.ListSpaceTimelineResponse.
+ * Use `create(ListSpaceTimelineResponseSchema)` to create a new message.
+ */
+export declare const ListSpaceTimelineResponseSchema: GenMessage<ListSpaceTimelineResponse>;
+
+/**
+ * What the lead of a Space is doing now. Nothing keeps it: Sync tells it as it happens, and first of all to whoever joins
+ * in the middle.
+ *
+ * @generated from message xshell.dsh.v1.Activity
+ */
+export declare type Activity = Message<"xshell.dsh.v1.Activity"> & {
+  /**
+   * @generated from field: string space_id = 1;
+   */
+  spaceId: string;
+
+  /**
+   * @generated from oneof xshell.dsh.v1.Activity.now
+   */
+  now: {
+    /**
+     * It is at work. What it was saying, if anything, is void: it starts over.
+     *
+     * @generated from field: xshell.dsh.v1.Activity.Working working = 2;
+     */
+    value: Activity_Working;
+    case: "working";
+  } | {
+    /**
+     * How the message that it is saying goes on. Once it has said all, the whole message comes as one of A2A's.
+     *
+     * @generated from field: string saying = 3;
+     */
+    value: string;
+    case: "saying";
+  } | {
+    /**
+     * It has nothing more to do.
+     *
+     * @generated from field: xshell.dsh.v1.Activity.Idle idle = 4;
+     */
+    value: Activity_Idle;
+    case: "idle";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Activity.
+ * Use `create(ActivitySchema)` to create a new message.
+ */
+export declare const ActivitySchema: GenMessage<Activity>;
+
+/**
+ * @generated from message xshell.dsh.v1.Activity.Working
+ */
+export declare type Activity_Working = Message<"xshell.dsh.v1.Activity.Working"> & {
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Activity.Working.
+ * Use `create(Activity_WorkingSchema)` to create a new message.
+ */
+export declare const Activity_WorkingSchema: GenMessage<Activity_Working>;
+
+/**
+ * @generated from message xshell.dsh.v1.Activity.Idle
+ */
+export declare type Activity_Idle = Message<"xshell.dsh.v1.Activity.Idle"> & {
+  /**
+   * Why it broke off. Empty when it didn't.
+   *
+   * @generated from field: string failure = 1;
+   */
+  failure: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Activity.Idle.
+ * Use `create(Activity_IdleSchema)` to create a new message.
+ */
+export declare const Activity_IdleSchema: GenMessage<Activity_Idle>;
+
+/**
  * One item of the Sync stream.
  *
  * @generated from message xshell.dsh.v1.SyncFrame
@@ -321,7 +516,7 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
     case: "versions";
   } | {
     /**
-     * A task that is new or has changed, whole.
+     * A task that is new or has changed, whole; or a message that the person or a lead has just said.
      *
      * @generated from field: lf.a2a.v1.StreamResponse a2a = 2;
      */
@@ -335,6 +530,12 @@ export declare type SyncFrame = Message<"xshell.dsh.v1.SyncFrame"> & {
      */
     value: Space;
     case: "space";
+  } | {
+    /**
+     * @generated from field: xshell.dsh.v1.Activity activity = 4;
+     */
+    value: Activity;
+    case: "activity";
   } | { case: undefined; value?: undefined };
 };
 

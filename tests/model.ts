@@ -27,6 +27,20 @@ interface Request {
 
 const WAITING: MockLlmServerOptions = { sequence: ["success"], successText: "Under way" };
 
+function passOn({ body }: Response, ended: () => Promise<void>): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    async start(passed) {
+      try {
+        for await (const chunk of body ?? []) passed.enqueue(chunk);
+        passed.close();
+      } catch (error) {
+        passed.error(error);
+      }
+      await ended();
+    },
+  });
+}
+
 const scripts = JSON.parse(process.argv[2] ?? "[]") as Script[];
 let calls = 0;
 
@@ -51,20 +65,24 @@ const { port } = Bun.serve({
     const [next] = script.steps;
     const ready = next !== undefined && (next.after === undefined || JSON.stringify(messages).includes(next.after));
     if (ready) script.steps.shift();
-    const server = await startMockLlmServer({ chunkDelayMs: 0, ...(ready ? next.answer : WAITING) });
-    try {
-      const { pathname } = new URL(request.url);
-      const answer = await fetch(server.baseURL + pathname, { method: "POST", headers: request.headers, body });
-      // Upstream's calls all have the same id, and a conversation can't have two of one.
-      calls += 1;
-      const text = (await answer.text()).replaceAll("mock-call-1", `call-${calls}`);
-      return new Response(text, {
-        status: answer.status,
-        headers: { "content-type": answer.headers.get("content-type") ?? "" },
-      });
-    } finally {
-      await server.close();
+    const options = { chunkDelayMs: 0, ...(ready ? next.answer : WAITING) };
+    const server = await startMockLlmServer(options);
+    const { pathname } = new URL(request.url);
+    const answer = await fetch(server.baseURL + pathname, { method: "POST", headers: request.headers, body });
+    const { status } = answer;
+    const headers = { "content-type": answer.headers.get("content-type") ?? "" };
+    if (options.toolName === undefined) {
+      // What is said comes as upstream says it, also when it breaks off in the middle.
+      return new Response(
+        passOn(answer, () => server.close()),
+        { status, headers },
+      );
     }
+    // Upstream's calls all have the same id, and a conversation can't have two of one.
+    calls += 1;
+    const text = (await answer.text()).replaceAll("mock-call-1", `call-${calls}`);
+    await server.close();
+    return new Response(text, { status, headers });
   },
 });
 
