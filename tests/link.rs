@@ -273,6 +273,44 @@ async fn a_device_decides_and_the_others_see_it() {
 }
 
 #[tokio::test]
+async fn a_device_stops_a_task_and_sees_what_was_done() {
+    let lab = Lab::with_scripts(&json!([
+        { "who": "You are the SuperAgent", "steps": [{ "answer": hand("writer-1", "Invitation", "Invite them") }] },
+        { "who": "You are the Writer", "steps": [{ "answer": { "sequence": ["stall"] } }] },
+    ]))
+    .await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+    let (dsh, _events) = lab.connect().await;
+    let mut frames = host.sync().await.unwrap();
+    lab.default_space(&dsh).await.say(&dsh, "Invite them").await;
+    let (_, task) = until(&mut frames, "Invitation", TaskState::Working).await;
+
+    let path = format!("/tasks/{}", task.id);
+    let stop = format!("{path}:cancel");
+    let stopped = phone.send(Method::POST, &stop).await;
+    assert_eq!(stopped.status(), StatusCode::OK);
+    let stopped = whole(stopped).await;
+    assert_eq!(stopped["status"]["state"], "TASK_STATE_CANCELED");
+    assert_eq!(phone.get(&path).await, stopped);
+    let again = phone.refused(Method::POST, &stop).await;
+    assert_eq!(again, (409, "TaskNotCancelableError".into()));
+    let other = phone.refused(Method::POST, &format!("{path}:delete")).await;
+    assert_eq!(other, (404, "MethodNotFoundError".into()));
+
+    let request = json!({ "spaceId": "default" });
+    let here = host.call("ListSpaceActivity", request).await.unwrap();
+    assert_eq!(phone.get("/spaces/default/activity").await, here);
+    let latest = phone.get("/spaces/default/activity?pageSize=1").await;
+    assert_eq!(latest["steps"][0], here["steps"][0]);
+    let handed = here["steps"].as_array().unwrap().last().unwrap();
+    assert_eq!(handed["kind"], "KIND_HANDED_WORK");
+    dsh.stop().await;
+    host.stop().await;
+}
+
+#[tokio::test]
 async fn a_device_changes_what_is_in_a_space_but_runs_no_program() {
     let lab = Lab::new(&["--sequence", "success"]).await;
     let host = lab.host().await;

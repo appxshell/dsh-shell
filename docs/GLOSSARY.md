@@ -108,6 +108,11 @@ _Avoid_: kanban
 **Handoff**:
 One Bot passing work or material to another. Shown folded into one line in the space.
 
+**Activity log**:
+Every step that the lead of a space took, and every permission you gave it, the latest first. A step is one thing done, such as
+a search or a file written. Shown in the app as "Activity".
+_Avoid_: history, trace, tool calls
+
 **Decision**:
 A question for you to answer, or an action for you to approve. Only the lead of a space can raise one; it stays until
 you answer or its task ends. Shown in the app as "Needs you".

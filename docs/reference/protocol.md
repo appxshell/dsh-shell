@@ -1,7 +1,7 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
-answers what waits for the person, opens what was handed to them, makes spaces, and gives them MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+answers what waits for the person, talks to whoever does a task, stops one, sees what a lead did, opens what was handed to them, makes spaces, and gives them MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
@@ -11,38 +11,41 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
-| Need                                            | Use instead                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| Open any other file on the host's computer      | Nothing: only what was handed over can be opened, on purpose                   |
-| Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only     |
-| Show how an answer came about                   | Nothing: reasoning, tools and what agents tell each other stay out, on purpose |
-| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                |
+| Need                                            | Use instead                                                                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Open any other file on the host's computer      | Nothing: only what was handed over can be opened, on purpose                                                                 |
+| Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only                                                   |
+| Show how an answer came about                   | Nothing: reasoning, and what comes out of a tool, stay out, on purpose. [Which steps](#what-a-lead-did) a lead took is there |
+| Follow what the members of a space do in detail | Nothing: the protocol tells what is handed to them and what comes back, on purpose                                           |
+| Change who does a task, or what it is           | Say it to the lead of its space with `SendMessage`                                                                           |
 
 ## API
 
 ### Methods
 
-| Name                | Takes                      | Gives                              | Description                                                                                                                                                                                                      |
-| ------------------- | -------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ListSpaces`        | `ListSpacesRequest`        | `ListSpacesResponse`               | Every space: the default one, then the others, the newest first                                                                                                                                                  |
-| `CreateSpace`       | `CreateSpaceRequest`       | `Space`                            | [Makes a space](#making-a-space) for a matter, and has its lead start on it                                                                                                                                      |
-| `ListTasks`         | A2A's `ListTasksRequest`   | A2A's `ListTasksResponse`          | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts`                 |
-| `ListSpaceTimeline` | `ListSpaceTimelineRequest` | `ListSpaceTimelineResponse`        | What was said in a space, in the order it was said, messages from and to other spaces included: the latest page, or with `pageToken` the one before. Pages hold 50 unless `pageSize` says otherwise, 100 at most |
-| `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person, whose answer comes with `Sync`. With a `taskId`, [answers](#answering-a-decision) what that task waits for                                  |
-| `GetTask`           | A2A's `GetTaskRequest`     | A2A's `Task`                       | One task, with its artifacts                                                                                                                                                                                     |
-| `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                                            |
-| `OpenFile`          | `OpenFileRequest`          | `OpenFileResponse`                 | The [file of a deliverable](#opening-a-deliverable) from `offset` on, 1 MiB at most, and the `size` of the whole                                                                                                 |
-| `RenderPreview`     | `RenderPreviewRequest`     | `RenderPreviewResponse`            | One page of a document or sheet as a PNG, from 1, and how many there are                                                                                                                                         |
-| `GetSpaceContents`  | `GetSpaceContentsRequest`  | `SpaceContents`                    | The MCP servers and skills [of a space](#what-is-in-a-space)                                                                                                                                                     |
-| `AddMcpServer`      | `AddMcpServerRequest`      | `SpaceContents`                    | Adds an MCP server, by a program or an address, once it has answered                                                                                                                                             |
-| `RemoveMcpServer`   | `RemoveMcpServerRequest`   | `SpaceContents`                    | Takes it away, with its secrets                                                                                                                                                                                  |
-| `SaveSkill`         | `SaveSkillRequest`         | `SpaceContents`                    | Adds a skill, or changes the one with its `id`                                                                                                                                                                   |
-| `RemoveSkill`       | `RemoveSkillRequest`       | `SpaceContents`                    | Takes it away                                                                                                                                                                                                    |
-| `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                              |
+| Name                | Takes                      | Gives                              | Description                                                                                                                                                                                                                                                                 |
+| ------------------- | -------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ListSpaces`        | `ListSpacesRequest`        | `ListSpacesResponse`               | Every space: the default one, then the others, the newest first                                                                                                                                                                                                             |
+| `CreateSpace`       | `CreateSpaceRequest`       | `Space`                            | [Makes a space](#making-a-space) for a matter, and has its lead start on it                                                                                                                                                                                                 |
+| `ListTasks`         | A2A's `ListTasksRequest`   | A2A's `ListTasksResponse`          | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts`                                                                            |
+| `ListSpaceTimeline` | `ListSpaceTimelineRequest` | `ListSpaceTimelineResponse`        | What was said in a space, in the order it was said, messages from and to other spaces, [tasks and handoffs](#tasks-and-handoffs-on-the-timeline) included: the latest page, or with `pageToken` the one before. Pages hold 50 unless `pageSize` says otherwise, 100 at most |
+| `ListSpaceActivity` | `ListSpaceActivityRequest` | `ListSpaceActivityResponse`        | [What the lead of a space did](#what-a-lead-did), step by step, and what the person allowed it or refused, the latest first; pages as above                                                                                                                                 |
+| `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person, whose answer comes with `Sync`. With a `taskId`, [answers](#answering-a-decision) what that task waits for, or [speaks to whoever does it](#speaking-to-whoever-does-a-task)                           |
+| `GetTask`           | A2A's `GetTaskRequest`     | A2A's `Task`                       | One task, with its artifacts and its [story](#what-a-task-is)                                                                                                                                                                                                               |
+| `CancelTask`        | A2A's `CancelTaskRequest`  | A2A's `Task`                       | [Stops a task](#stopping-a-task), and gives it as it is then                                                                                                                                                                                                                |
+| `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                                                                                                       |
+| `OpenFile`          | `OpenFileRequest`          | `OpenFileResponse`                 | The [file of a deliverable](#opening-a-deliverable) from `offset` on, 1 MiB at most, and the `size` of the whole                                                                                                                                                            |
+| `RenderPreview`     | `RenderPreviewRequest`     | `RenderPreviewResponse`            | One page of a document or sheet as a PNG, from 1, and how many there are                                                                                                                                                                                                    |
+| `GetSpaceContents`  | `GetSpaceContentsRequest`  | `SpaceContents`                    | The MCP servers and skills [of a space](#what-is-in-a-space)                                                                                                                                                                                                                |
+| `AddMcpServer`      | `AddMcpServerRequest`      | `SpaceContents`                    | Adds an MCP server, by a program or an address, once it has answered                                                                                                                                                                                                        |
+| `RemoveMcpServer`   | `RemoveMcpServerRequest`   | `SpaceContents`                    | Takes it away, with its secrets                                                                                                                                                                                                                                             |
+| `SaveSkill`         | `SaveSkillRequest`         | `SpaceContents`                    | Adds a skill, or changes the one with its `id`                                                                                                                                                                                                                              |
+| `RemoveSkill`       | `RemoveSkillRequest`       | `SpaceContents`                    | Takes it away                                                                                                                                                                                                                                                               |
+| `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                                                                                         |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
 
@@ -51,7 +54,9 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | Name            | Where                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Space`         | `ListSpaces`, `Sync`                                                                                                                | `id` is A2A's `contextId`, always `default` for the default Space. `title` is empty there and in a space that has none yet. `leadBotId` is empty when the SuperAgent leads. `memberBotIds` are the Bots that the person put there or the lead brought in, and `folders`, each a `Folder` with `id` and `title`, those of the person's that they work in, the main one first            |
-| `TaskDetails`   | `Task.metadata["dsh.task"]`                                                                                                         | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                                                                                                                                                                                                                                        |
+| `TaskDetails`   | `Task.metadata["dsh.task"]`                                                                                                         | `title`, in words the person understands; `botId`, empty when the SuperAgent does it itself; `messageId`, the message that stands for it on its space's timeline; and `startedAt`. The last two are missing from tasks of an older plugin                                                                                                                                              |
+| `Handoff`       | `Message.metadata["dsh.handoff"]`                                                                                                   | On a message with which work goes to a Bot or comes back: `to`, a `Participant`; `title`, what the work is; and `outcome`, a task state, when it comes back                                                                                                                                                                                                                            |
+| `Step`          | `ListSpaceActivity`, `Activity`                                                                                                     | Something that a lead did: `id`, `at`, `kind`, what it was `about`, `whom` it was with, `failed` when it came to nothing, and `verdict` when it isn't the step itself but the person's word on it                                                                                                                                                                                      |
 | `Decision`      | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits, and of the timeline once it is settled | `id` is what an answer names it by, and `requestId` the same for all that were asked at once. `kind` is a question or an approval; the part's `text` is the question, or why the action is needed, or for a tool of an MCP server the server's `title`. `options` and `multiple` belong to a question, `tool` and `toolInput`, what the tool would be run with as JSON, to an approval |
 | `Answer`        | `Part.metadata["dsh.answer"]`, on the parts of a message to a task that waits, and of the timeline once it is settled               | `decisionId`, and for a question `selected`, the labels picked, with the part's `text` for the person's own words; for an approval `verdict`, `VERDICT_ALLOWED` or `VERDICT_REFUSED`                                                                                                                                                                                                   |
 | `Deliverable`   | `Artifact.metadata["dsh.deliverable"]`                                                                                              | `spaceId`, `taskId`, `version` from 1, `deliveredAt`, and `messageId`, the message of its space's timeline that it came with. Every version has the same `artifactId`                                                                                                                                                                                                                  |
@@ -60,9 +65,11 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `Skill`         | `SpaceContents`                                                                                                                     | `id`, `title`, `description` and `instructions`                                                                                                                                                                                                                                                                                                                                        |
 | `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                                                                                    |
 | `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                                                                              |
-| `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                                                                                                                                                                                                                               |
+| `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, with the `step` that it has just begun, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off. With a `taskId` it is what the Bot does that the task was handed to, of which only `working` is told                                                                                                 |
 | `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`) and `activity`                                                                                                                                                                                                                       |
 | `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                                                                             |
+
+Every message on a timeline and in a task has when it was said in `Message.metadata["dsh.time"]`, a timestamp in proto JSON.
 
 A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` and a `filename`.
 
@@ -82,9 +89,10 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 | Name                           | When                                                                                                                       | Over link |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `InvalidParamsError`           | The request isn't the message that the method takes, or names a space that isn't there                                     | 400       |
-| `TaskNotFoundError`            | `GetTask` or `SendMessage` for a task that isn't there                                                                     | 404       |
-| `ContentTypeNotSupportedError` | `SendMessage` to a space with a part that isn't text                                                                       | 400       |
-| `UnsupportedOperationError`    | `SendMessage` with a `taskId` and a part that is no `Answer`; any method for the contents of the default Space             | 400       |
+| `TaskNotFoundError`            | `GetTask`, `CancelTask` or `SendMessage` for a task that isn't there                                                       | 404       |
+| `TaskNotCancelableError`       | `CancelTask` for a task that has ended                                                                                     | 409       |
+| `ContentTypeNotSupportedError` | `SendMessage` with a part that is neither text nor an answer                                                               | 400       |
+| `UnsupportedOperationError`    | `SendMessage` with words and the `taskId` of a task that has ended; any method for the contents of the default Space       | 400       |
 | `dshNotWaitingError`           | `SendMessage` with an answer to what doesn't wait for one any more: it was answered already, maybe elsewhere, or withdrawn | 409       |
 | `dshNoFileError`               | `OpenFile` or `RenderPreview` with an address that nothing was handed over under, or whose copy is gone                    | 404       |
 | `dshServerFailedError`         | `AddMcpServer` with a server that doesn't start, answer or list its tools. The message says why, for the person too        | 422       |
@@ -113,6 +121,7 @@ its own methods in `a2a.proto`, and ours follow them:
 | `GET /spaces`                               | `ListSpaces`        |
 | `POST /spaces`                              | `CreateSpace`       |
 | `GET /spaces/{id}/timeline`                 | `ListSpaceTimeline` |
+| `GET /spaces/{id}/activity`                 | `ListSpaceActivity` |
 | `POST /message:send`                        | `SendMessage`       |
 | `GET /spaces/{id}/contents`                 | `GetSpaceContents`  |
 | `POST /spaces/{id}/mcpServers`              | `AddMcpServer`      |
@@ -121,6 +130,7 @@ its own methods in `a2a.proto`, and ours follow them:
 | `DELETE /spaces/{id}/skills/{skillId}`      | `RemoveSkill`       |
 | `GET /tasks`                                | `ListTasks`         |
 | `GET /tasks/{id}`                           | `GetTask`           |
+| `POST /tasks/{id}:cancel`                   | `CancelTask`        |
 | `GET /deliverables?spaceId=…`               | `ListDeliverables`  |
 | `GET /files?url=…&offset=…`                 | `OpenFile`          |
 | `GET /previews?url=…&page=…`                | `RenderPreview`     |
@@ -300,10 +310,48 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 - **Whoever joins in the middle** gets, right after the versions, what each lead at work has said so far. A lead that isn't
   told of is idle.
 - **What is said** is what the person and the lead say in words, and what the lead hands over: a message whose parts are the
-  files, once their copies are kept. So is what the person [decided](#answering-a-decision). What was handed over before the plugin did this is only among the deliverables. Left out are reasoning, tools, and what members, dsh and
+  files, once their copies are kept. So is what the person [decided](#answering-a-decision), and so are [tasks and handoffs](#tasks-and-handoffs-on-the-timeline). What was handed over before the plugin did this is only among the deliverables. Left out are reasoning, tools, and what dsh and
   our plugin tell the lead.
 - **The default Space** goes on in the latest of its sessions in dsh that isn't archived. Its timeline has what was said in
   that one; earlier ones are in dsh's own interface.
+
+## Tasks and handoffs on the timeline
+
+- **A task is a message without parts**: its `taskId` names the task, which has all there is to show, also as it changes.
+  It comes after what was said before the task began.
+- **A handoff is a message with a `Handoff`**: a lead gives a member work, or tells it more, or a member is done. Who hands
+  on is the participant; the text is what they say with it, which is long and meant to be folded. In the default Space
+  there are none, because what the SuperAgent hands to a Bot is a task.
+
+## Speaking to whoever does a task
+
+- **While it goes on**, a message with its `taskId` and text reaches the Bot that does it, or the lead when it is the
+  lead's own, at their next step, without waiting for the end. The message and what they say to it are in the task's
+  history and not on the space's timeline, unless it is the lead's own.
+- **After a Bot has ended**, send the text with the space's `contextId`, the task among `referenceTaskIds`, and no
+  `taskId`. The same Bot goes on from where it was, which is another task, as A2A has it. What a lead did itself is
+  gone on with by speaking in its space.
+- **It answers no decision.** A task that waits for one goes on waiting; words in the lead's own task still reach it.
+
+## Stopping a task
+
+- **Whoever works on it stops**: the Bot it was handed to, or the lead with all its members. A command that is running is
+  ended, and a question or approval that waits is withdrawn.
+- **The answer comes once it has ended**, as `TASK_STATE_CANCELED`, or after 10 seconds with the task as it is then. The end
+  is told in `Sync` either way.
+- **What was made stays**: files as they are, and everything handed over. Words that weren't finished are lost,
+  and so is what the person said to the Bot and it hadn't heard yet.
+- **What else the person said stays too.** A lead that was stopped takes up the messages that waited for it. The lead that
+  handed a Bot the work hears that the person stopped it, so it doesn't start again by itself.
+
+## What a lead did
+
+- **A step** is a tool that the lead used, work it got back from a Bot, a turn that broke off or was stopped. `kind` says
+  which; `about` is what it was about, in the agent's words or a file's name, 200 characters at most; the address of a page
+  comes without what follows its path. Show them as text: nothing in them is to be run or opened.
+- **The person's word on it** is a step of its own, with the `kind` and `about` of what was asked for and a `verdict`.
+- **Left out** are what came out of a tool, looking at how its own work stands, and what members and Bots do by themselves.
+- **What it is at now** is the `step` of its `Activity`, which has the same `id` as the step in the list.
 
 ## Making a space
 
@@ -386,13 +434,16 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
 ## What a task is
 
 - **Handed to a Bot**: what the SuperAgent gives to a Bot, from the moment it does until the Bot stops. Its title is the
-  one the SuperAgent gave it, and its history what the Bot was told. When the same Bot is told more after it has stopped,
+  one the SuperAgent gave it. When the same Bot is told more after it has stopped,
   that is another task with the same title, whose messages have the earlier one in `referenceTaskIds`.
 - **The lead's own**: what you asked for, once it takes more than an answer. It opens when the lead of a space puts a
   member to work, and when any lead, the SuperAgent included, raises a decision or hands something over. It ends when the
   lead has nothing more to do, no member works and nothing waits for you. Its title is the first line of what you said
   last, at most 80 characters. An answer in words alone opens no task.
 - What the members of a space split among themselves stays inside the lead's task.
+- **Its history is its story**: what was asked or handed out, handoffs, decisions once they are settled, what was handed
+  over, and what the person said about it, with the answers. Its result is an artifact with the last words of whoever did
+  it. `ListTasks` leaves histories out with a `historyLength` of 0; `Sync` has whole tasks, so there is no `SubscribeToTask`.
 
 ## How it is built
 
@@ -404,6 +455,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   dsh's interface can answer too; a question that isn't waited for any more is answered with upstream's `userQuestions`.
 - What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
   in the log.
+- What a lead did is read from the same logs by `plugin/src/activity/`, in which `steps.ts` says what each tool comes to. Tasks are
+  stopped and spoken to in `plugin/src/tasks/control.ts`, with upstream's `cancel` and `subagents.prompt`.
 - A space is made in `plugin/src/spaces/create.ts`, its folders are in `folders.ts` beside it, and what agents are told of the
   place they work in, and may look at, in `place.ts`.
 - What is in a space is in `plugin/src/contents/`: kept in dsh's storage, by upstream's configuration for its MCP client, and

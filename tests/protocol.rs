@@ -127,7 +127,13 @@ pub async fn until(
         .expect("the task never got there")
 }
 
-/// Reads the stream until a message on it that is the one looked for.
+/// Whether a message only stands for a task, or tells what passed between a lead and its members. Neither was said.
+pub fn is_work(message: &Message) -> bool {
+    let metadata = serde_json::to_value(&message.metadata).unwrap();
+    message.parts.is_empty() || metadata["dsh.handoff"].is_object()
+}
+
+/// Reads the stream until something is said on it that is what is looked for.
 pub async fn heard(frames: &mut Subscription, is: impl Fn(&Message) -> bool) -> Message {
     let found = async {
         loop {
@@ -135,6 +141,7 @@ pub async fn heard(frames: &mut Subscription, is: impl Fn(&Message) -> bool) -> 
             let frame: SyncFrame = serde_json::from_value(frame).unwrap();
             if let Some(Payload::A2a(event)) = frame.payload
                 && let Some(stream_response::Payload::Message(message)) = event.payload
+                && !is_work(&message)
                 && is(&message)
             {
                 return message;

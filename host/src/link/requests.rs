@@ -25,6 +25,7 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
     Router::new()
         .route("/spaces", get(list_spaces).post(create_space))
         .route("/spaces/{id}/timeline", get(list_space_timeline))
+        .route("/spaces/{id}/activity", get(list_space_activity))
         .route("/spaces/{id}/contents", get(get_space_contents))
         .route("/spaces/{id}/mcpServers", post(add_mcp_server))
         .route(
@@ -35,7 +36,7 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
         .route("/spaces/{id}/skills/{skill}", delete(remove_skill))
         .route("/message:send", post(send_message))
         .route("/tasks", get(list_tasks))
-        .route("/tasks/{id}", get(get_task))
+        .route("/tasks/{id}", get(get_task).post(act_on_task))
         .route("/deliverables", get(list_deliverables))
         .route("/files", get(open_file))
         .route("/previews", get(render_preview))
@@ -67,6 +68,15 @@ async fn list_space_timeline(
 ) -> Answer {
     fields.insert("spaceId".into(), id.into());
     call(&service, "ListSpaceTimeline", fields.into()).await
+}
+
+async fn list_space_activity(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    Query(mut fields): Fields,
+) -> Answer {
+    fields.insert("spaceId".into(), id.into());
+    call(&service, "ListSpaceActivity", fields.into()).await
 }
 
 async fn get_space_contents(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Answer {
@@ -134,6 +144,18 @@ async fn get_task(
 ) -> Answer {
     fields.insert("id".into(), id.into());
     call(&service, "GetTask", fields.into()).await
+}
+
+/// A2A puts what is done to a task after its id: `/tasks/{id}:cancel`. Routes have no way to say that.
+async fn act_on_task(
+    State(service): State<Arc<Service>>,
+    Path(task): Path<String>,
+    uri: Uri,
+) -> Answer {
+    match task.rsplit_once(':') {
+        Some((id, "cancel")) => call(&service, "CancelTask", json!({ "id": id })).await,
+        _ => Err(CallError::UnknownMethod(uri.path().into()).into()),
+    }
 }
 
 async fn list_deliverables(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
@@ -208,7 +230,7 @@ impl IntoResponse for Refusal {
             | "dshNoFolderError"
             | "dshNoPreviewError"
             | "dshServerFailedError" => StatusCode::UNPROCESSABLE_ENTITY,
-            "dshNotWaitingError" => StatusCode::CONFLICT,
+            "TaskNotCancelableError" | "dshNotWaitingError" => StatusCode::CONFLICT,
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,
         };

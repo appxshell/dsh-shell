@@ -3,7 +3,7 @@
 
 use crate::{
     lab::{Lab, PATIENCE},
-    protocol::{added, call, read, say, text},
+    protocol::{added, call, is_work, read, say, text},
 };
 use dsh_host::{
     dsh::{Dsh, Subscription},
@@ -71,7 +71,9 @@ impl Heard {
                 Now::Idle(idle) => self.ended = Some(idle.failure),
             },
             Payload::A2a(event) => {
-                if let Some(stream_response::Payload::Message(message)) = event.payload {
+                if let Some(stream_response::Payload::Message(message)) = event.payload
+                    && !is_work(&message)
+                {
                     if message.role() == Role::Agent {
                         assert_eq!(self.saying, text(&message.parts[0]), "it grew into this");
                         self.saying.clear();
@@ -190,7 +192,8 @@ async fn in_a_space_its_lead_answers_and_not_the_members() {
 
     send(&dsh, &space.id, "thanks", "Thanks").await;
     Heard::default().finished(&mut frames).await;
-    let all = timeline(&dsh, json!({ "spaceId": space.id })).await;
+    let mut all = timeline(&dsh, json!({ "spaceId": space.id })).await;
+    all.messages.retain(|message| !is_work(message));
     assert_eq!(lines(&all.messages)[..3], said);
     assert_eq!(all.messages[3].message_id, "thanks");
     dsh.stop().await;

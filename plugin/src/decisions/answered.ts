@@ -22,13 +22,12 @@ export async function answeredIn(session: SessionId, log: Log, event: SessionEve
     const { id, outcome } = event.data;
     // It was withdrawn, or nobody could be asked.
     if (outcome !== "allowed-once" && outcome !== "rejected") return [];
-    const asked = await lastBefore(log, event.seq, (one) => one.type === "approval/asked" && one.data.id === id);
-    if (asked?.type !== "approval/asked") return [];
-    const { callId } = asked.data;
-    const request = requestIn(session, callId ?? id);
-    const input = callId === undefined ? "" : ((await callBefore(log, event.seq, callId))?.arguments ?? "");
+    const asked = await askedBefore(log, event.seq, id);
+    if (asked === undefined) return [];
+    const request = requestIn(session, asked.callId ?? id);
+    const input = asked.callId === undefined ? "" : ((await callBefore(log, event.seq, asked.callId))?.arguments ?? "");
     const verdict = outcome === "rejected" ? Verdict.REFUSED : Verdict.ALLOWED;
-    return [approval(request, asked.data, input), answerPart({ decisionId: request, verdict })];
+    return [approval(request, asked, input), answerPart({ decisionId: request, verdict })];
   }
   const given = settled(event);
   const call = given && (await callBefore(log, event.seq, given.callId));
@@ -73,6 +72,12 @@ function answersIn(callId: ToolCallId, content: readonly ContentBlock[]) {
 export async function callBefore(log: Log, end: number, callId: ToolCallId) {
   const call = await lastBefore(log, end, (one) => one.type === "tool/call" && one.data.callId === callId);
   return call?.type === "tool/call" ? call.data : undefined;
+}
+
+/** What the person was asked leave for under this id. */
+export async function askedBefore(log: Log, end: number, id: string) {
+  const asked = await lastBefore(log, end, (one) => one.type === "approval/asked" && one.data.id === id);
+  return asked?.type === "approval/asked" ? asked.data : undefined;
 }
 
 async function lastBefore(log: Log, end: number, is: (event: SessionEvent) => boolean) {

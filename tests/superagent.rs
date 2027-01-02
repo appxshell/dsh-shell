@@ -90,7 +90,8 @@ async fn one_ask_goes_to_a_bot_which_goes_on_when_asked_for_more() {
         panic!("{both:?}");
     };
     assert_eq!(same, first);
-    assert_eq!(details(second), details(first));
+    let about = |task: &Task| (details(task).title, details(task).bot_id);
+    assert_eq!(about(second), about(first));
     assert_eq!(
         told(second),
         ("Find out about Saturday too", &[first.id.clone()][..])

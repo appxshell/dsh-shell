@@ -88,6 +88,20 @@ message TaskDetails {
   string title = 1;
   // The Bot that does it. Empty when the SuperAgent does it itself.
   string bot_id = 2;
+  // The message on its Space's timeline that stands for it. Empty for a task from before tasks had one.
+  string message_id = 3;
+  google.protobuf.Timestamp started_at = 4;
+}
+
+// Work that a lead hands to a Bot, or a Bot hands back to its lead: Message.metadata["dsh.handoff"]. The message's
+// participant is the one who hands it on, and its text what they say with it.
+message Handoff {
+  Participant to = 1;
+  // What the work is, in words the person understands. Empty when more is said about work that is under way, and when
+  // work is handed back.
+  string title = 2;
+  // How it ended, when it is handed back.
+  lf.a2a.v1.TaskState outcome = 3;
 }
 
 // A question for the person, or an action for them to approve: Part.metadata["dsh.decision"] on the parts of the status
@@ -275,15 +289,78 @@ message ListSpaceTimelineRequest {
 }
 
 message ListSpaceTimelineResponse {
-  // What the person and the lead said, what Spaces wrote to each other, what the lead handed over and what the person
-  // decided, in that order.
+  // What the person and the lead said, what Spaces wrote to each other, what the lead handed over, what the person
+  // decided, what passed between the lead and its members, and a message without parts for each task, in the order it
+  // happened.
   repeated lf.a2a.v1.Message messages = 1;
   // Empty when nothing was said earlier.
   string next_page_token = 2;
 }
 
-// What the lead of a Space is doing now. Nothing keeps it: Sync tells it as it happens, and first of all to whoever joins
-// in the middle.
+// Something that the lead of a Space did, or that the person allowed it or refused. Nothing in it is meant to be run or
+// opened: it says what happened.
+message Step {
+  enum Kind {
+    // Used a tool that none of the others stands for. `whom` is the tool's name.
+    KIND_UNSPECIFIED = 0;
+    // `about` is what it searched for.
+    KIND_SEARCHED_WEB = 1;
+    // `about` is the address, without what comes after its path.
+    KIND_READ_PAGE = 2;
+    // `about` is the file's name, here and where else it is about a file.
+    KIND_READ_FILE = 3;
+    KIND_SEARCHED_FILES = 4;
+    KIND_WROTE_FILE = 5;
+    // `about` is what it is for, in the agent's words, or else the command.
+    KIND_RAN_COMMAND = 6;
+    // A tool of an MCP server. `whom` is what the person calls the server, and `about` the tool.
+    KIND_USED_TOOL = 7;
+    // `about` is what the person calls the skill.
+    KIND_USED_SKILL = 8;
+    // Changed the Space's task board. `about` is the entry, when it is new.
+    KIND_PLANNED = 9;
+    // Gave a Bot work, or told it more. `whom` is the Bot, here and where else it is about one.
+    KIND_HANDED_WORK = 10;
+    KIND_STOPPED_WORK = 11;
+    KIND_GOT_WORK_BACK = 12;
+    // `whom` is the other Space's title. Empty when it has none, or is the default one.
+    KIND_WROTE_TO_SPACE = 13;
+    // `about` is the first question.
+    KIND_ASKED = 14;
+    KIND_HANDED_OVER = 15;
+    // Its turn broke off. `about` is why.
+    KIND_BROKE_OFF = 16;
+    // The person stopped it. Or `whom` was stopped, by the person or by the lead.
+    KIND_WAS_STOPPED = 17;
+  }
+  string id = 1;
+  google.protobuf.Timestamp at = 2;
+  Kind kind = 3;
+  string about = 4;
+  string whom = 5;
+  // It was tried, and didn't work out.
+  bool failed = 6;
+  // Set when this isn't the step itself, but the person's leave for it, or their refusal.
+  Answer.Verdict verdict = 7;
+}
+
+message ListSpaceActivityRequest {
+  string space_id = 1;
+  // 50 when it is 0, 100 at most.
+  int32 page_size = 2;
+  // The next_page_token of the page before, for what was done earlier. The latest when empty.
+  string page_token = 3;
+}
+
+message ListSpaceActivityResponse {
+  // The latest first.
+  repeated Step steps = 1;
+  // Empty when nothing was done earlier.
+  string next_page_token = 2;
+}
+
+// What the lead of a Space is doing now, or the Bot that it handed a task to. Nothing keeps it: Sync tells it as it
+// happens, and first of all to whoever joins in the middle.
 message Activity {
   string space_id = 1;
   oneof now {
@@ -294,8 +371,13 @@ message Activity {
     // It has nothing more to do.
     Idle idle = 4;
   }
+  // The task, when it is the Bot doing that one and not the lead. Of a Bot only `working` with a step is told.
+  string task_id = 5;
 
-  message Working {}
+  message Working {
+    // What it has just begun, when it is something that can be told.
+    Step step = 1;
+  }
   message Idle {
     // Why it broke off. Empty when it didn't.
     string failure = 1;

@@ -5,6 +5,7 @@ import { on } from "node:events";
 
 import { A2A_VERSION, DSH_VERSION } from "@appxshell/dsh-protocol";
 import {
+  CancelTaskRequestSchema,
   GetTaskRequestSchema,
   ListTasksRequestSchema,
   ListTasksResponseSchema,
@@ -22,6 +23,8 @@ import {
   GetSpaceContentsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
+  ListSpaceActivityRequestSchema,
+  ListSpaceActivityResponseSchema,
   ListSpacesRequestSchema,
   ListSpacesResponseSchema,
   ListSpaceTimelineRequestSchema,
@@ -45,9 +48,11 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { DomainFacility } from "@deepseek-ai/dsh-storage-domain";
 import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 
+import type { Names } from "../activity/steps.ts";
 import { equip, inject as EQUIPS } from "../contents/equip.ts";
 import { Contents, inject as HOLDS } from "../contents/index.ts";
 import { Decisions, inject as DECIDES } from "../decisions/index.ts";
+import { answerIn } from "../decisions/parts.ts";
 import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
 import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
@@ -56,7 +61,10 @@ import { Records } from "../records/index.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { inject as SETTLES, settleIn } from "../spaces/place.ts";
+import { Control, inject as CONTROLS } from "../tasks/control.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
+import { sessionOf } from "../tasks/handed-work.ts";
+import { hasEnded } from "../tasks/index.ts";
 import { inject as SPEAKS, Timeline } from "../timeline/index.ts";
 import { list, shorten } from "./list-tasks.ts";
 import { sizeOfPage } from "./pages.ts";
@@ -66,6 +74,7 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
     /** A2A's names for them. */
     ContentTypeNotSupportedError: object;
     InvalidParamsError: object;
+    TaskNotCancelableError: object;
     TaskNotFoundError: object;
     UnsupportedOperationError: object;
     /** Our own. */
@@ -93,6 +102,7 @@ export const inject = [
     ...READS,
     ...MAKES,
     ...SETTLES,
+    ...CONTROLS,
     "storageDomain",
   ]),
 ];
@@ -104,13 +114,25 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
   const bringTo = equip(ctx, contents);
   const joining = new Set<string>();
-  const decisions = new Decisions(ctx, follow(ctx, records, joining));
-  const timeline = new Timeline(ctx, records);
+  const atWork = follow(ctx, records, joining);
+  const decisions = new Decisions(ctx, atWork.leadOf);
+  const namesIn = (spaceId: string): Names => {
+    const { mcpServers, skills } = contents.of(spaceId).contents;
+    const title = (those: { id: string; title: string }[], id: string) =>
+      those.find((one) => one.id === id)?.title ?? id;
+    return {
+      space: (id) => records.space(id)?.title ?? "",
+      server: (id) => title(mcpServers, id),
+      skill: (id) => title(skills, id),
+    };
+  };
+  const timeline = new Timeline(ctx, { records, atWork, namesIn });
+  const control = new Control(ctx, records, atWork);
   const files = new Files(ctx, () => records.tasks());
   ctx.provide(DELIVERY, new Delivery(ctx, records));
   settleIn(ctx, records);
   const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
-  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline, make, files });
+  await ctx.use(Protocol, { records, contents, bringTo, decisions, control, timeline, make, files });
   return async () => {
     await Promise.all([records.close(), contents.close()]);
   };
@@ -118,10 +140,12 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
 const METHODS = [
   "AddMcpServer",
+  "CancelTask",
   "CreateSpace",
   "GetSpaceContents",
   "GetTask",
   "ListDeliverables",
+  "ListSpaceActivity",
   "ListSpaces",
   "ListSpaceTimeline",
   "ListTasks",
@@ -139,6 +163,7 @@ interface Parts {
   /** Brings a change in a Space to the agents at work there. */
   bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
+  control: Control;
   timeline: Timeline;
   /** Makes a Space for a matter. */
   make: (request: CreateSpaceRequest) => Promise<Space>;
@@ -151,16 +176,18 @@ class Protocol extends TypertRemoteService {
   private readonly contents: Contents;
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
+  private readonly control: Control;
   private readonly timeline: Timeline;
   private readonly make: Parts["make"];
   private readonly files: Files;
 
-  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, make, files }: Parts) {
+  constructor(ctx: Context, { records, contents, bringTo, decisions, control, timeline, make, files }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
     this.bringTo = bringTo;
     this.decisions = decisions;
+    this.control = control;
     this.timeline = timeline;
     this.make = make;
     this.files = files;
@@ -186,6 +213,11 @@ class Protocol extends TypertRemoteService {
     return toJson(TaskSchema, shorten(this.task(id), historyLength));
   }
 
+  async CancelTask(request: JsonValue): Promise<JsonValue> {
+    const { id } = parse(CancelTaskRequestSchema, request);
+    return toJson(TaskSchema, await this.control.stop(this.task(id)));
+  }
+
   ListDeliverables(request: JsonValue): JsonValue {
     const { spaceId } = parse(ListDeliverablesRequestSchema, request);
     const deliverables = latest(this.records.tasks(), spaceId);
@@ -207,12 +239,20 @@ class Protocol extends TypertRemoteService {
 
   async ListSpaceTimeline(request: JsonValue): Promise<JsonValue> {
     const { spaceId, pageSize, pageToken } = parse(ListSpaceTimelineRequestSchema, request);
-    if (!/^\d*$/.test(pageToken)) throw new RemoteError("InvalidParamsError", "That pageToken isn't from here", {});
-    const before = pageToken === "" ? undefined : Number(pageToken);
+    const before = placeIn(pageToken);
     const { messages, earlier } = await this.timeline.read(this.space(spaceId), sizeOfPage(pageSize), before);
     const nextPageToken = earlier === undefined ? "" : String(earlier);
     const response = create(ListSpaceTimelineResponseSchema, { messages, nextPageToken });
     return toJson(ListSpaceTimelineResponseSchema, response);
+  }
+
+  async ListSpaceActivity(request: JsonValue): Promise<JsonValue> {
+    const { spaceId, pageSize, pageToken } = parse(ListSpaceActivityRequestSchema, request);
+    const before = placeIn(pageToken);
+    const { steps, earlier } = await this.timeline.steps(this.space(spaceId), sizeOfPage(pageSize), before);
+    const nextPageToken = earlier === undefined ? "" : String(earlier);
+    const response = create(ListSpaceActivityResponseSchema, { steps, nextPageToken });
+    return toJson(ListSpaceActivityResponseSchema, response);
   }
 
   GetSpaceContents(request: JsonValue): JsonValue {
@@ -253,29 +293,42 @@ class Protocol extends TypertRemoteService {
     if (message === undefined || message.messageId === "" || message.role !== Role.USER) {
       throw new RemoteError("InvalidParamsError", "It takes a message of the person's, with an id", {});
     }
-    if (message.taskId === "") await this.say(message);
-    else await this.reply(message);
+    const { taskId, parts } = message;
+    if (taskId === "") await this.say(message);
+    else if (parts.some((part) => answerIn(part) !== undefined)) await this.reply(message);
+    else await this.sayAbout(message);
     return toJson(SendMessageResponseSchema, create(SendMessageResponseSchema));
   }
 
   private async say(message: Message): Promise<void> {
     const space = this.space(message.contextId);
-    const texts = message.parts.map(({ content }) => {
-      if (content.case === "text") return content.value;
-      throw new RemoteError("ContentTypeNotSupportedError", "A message can only have text so far", {});
-    });
-    const text = texts.join("\n\n");
-    if (text.trim() === "") throw new RemoteError("InvalidParamsError", "The message says nothing", {});
-    await this.timeline.say(space, message.messageId, text);
+    const text = wordsIn(message);
+    const [about] = message.referenceTaskIds.map((id) => this.task(id));
+    // What a lead did itself it goes on with in its Space, like with anything else.
+    if (about === undefined || sessionOf(about) === undefined) await this.timeline.say(space, message.messageId, text);
+    else await this.control.say(about, message.messageId, text);
   }
 
-  private async reply({ taskId, contextId, parts }: Message): Promise<void> {
+  private async sayAbout(message: Message): Promise<void> {
+    const task = this.taskOf(message);
+    if (hasEnded(task)) {
+      const how = "An ended task takes no messages. One without a taskId that refers to it starts the next";
+      throw new RemoteError("UnsupportedOperationError", how, {});
+    }
+    await this.control.say(task, message.messageId, wordsIn(message));
+  }
+
+  private async reply(message: Message): Promise<void> {
+    await this.decisions.reply(this.taskOf(message), message.parts);
+  }
+
+  private taskOf({ taskId, contextId }: Message): Task {
     const task = this.task(taskId);
     // A2A lets a message to a task leave out where the task is.
     if (contextId !== "" && contextId !== task.contextId) {
       throw new RemoteError("InvalidParamsError", "The task is in another space", {});
     }
-    await this.decisions.reply(task, parts);
+    return task;
   }
 
   async *Sync(signal: AbortSignal): AsyncIterable<JsonValue> {
@@ -308,6 +361,23 @@ class Protocol extends TypertRemoteService {
     }
     return this.space(id);
   }
+}
+
+/** What a message of the person's says. */
+function wordsIn({ parts }: Message): string {
+  const texts = parts.map(({ content }) => {
+    if (content.case === "text") return content.value;
+    throw new RemoteError("ContentTypeNotSupportedError", "A message can only have text so far", {});
+  });
+  const text = texts.join("\n\n");
+  if (text.trim() === "") throw new RemoteError("InvalidParamsError", "The message says nothing", {});
+  return text;
+}
+
+/** The place in a log that a page's token stands for. None for the latest page. */
+function placeIn(pageToken: string): number | undefined {
+  if (!/^\d*$/.test(pageToken)) throw new RemoteError("InvalidParamsError", "That pageToken isn't from here", {});
+  return pageToken === "" ? undefined : Number(pageToken);
 }
 
 function contentsFrame(value: SpaceContents): SyncFrame {

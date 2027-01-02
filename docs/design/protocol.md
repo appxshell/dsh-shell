@@ -48,15 +48,14 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | Method                                              | From                          | Does                                                      | Used by           |
 | --------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----------------- |
 | `SendMessage`, in full                              | A2A                           | With files                                                | Space             |
-| `CancelTask`                                        | A2A                           | Stop a task                                               | Space             |
-| `SubscribeToTask`                                   | A2A                           | Follow a task's progress                                  | Task details      |
 | `GetAgentCard`, `ListAgentCards`                    | A2A; the list is an extension | Read cards                                                | Bot roster        |
-| `ListSpaceTimeline`, in full                        | spaces                        | Task cards and handoffs among what was said               | Space             |
 | `UpdateSpace`, `AddMember`, `RemoveMember`          | spaces                        | Change a space's title or folders, add and remove members | Space             |
 | `ListMemory`, `EditMemory`, `DeleteMemory`          | memory                        | View, edit and delete the three memories                  | Settings          |
 | `ListSchedules`, `CreateSchedule`, `UpdateSchedule` | schedules                     | Schedules                                                 | Tasks (Scheduled) |
 | `DraftBot`, `SaveBot`, `ArchiveBot`                 | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster        |
 | `RegisterPush`, `GetHostInfo`                       | system                        | Push tokens, host status and version                      | Settings          |
+
+A2A's `SubscribeToTask` isn't among them: `Sync` tells every device of each task, whole, whenever it changes.
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -66,7 +65,7 @@ too.
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
 that changes, whole, every message that is said and what each lead does; a device that lost the stream reads the lists and
-the timelines again. To come: what else belongs on a timeline (task cards, handoffs), memory, schedules,
+the timelines again. To come: memory, schedules,
 host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
