@@ -4,17 +4,18 @@ This page puts the domain model on screen: how each platform navigates, what eac
 the screens with the protocol methods behind them. The principles are the ones in [product.md](product.md#the-six-places).
 
 Navigation, spaces, tasks, deliverables, Bots and the key flows are decided (2026-12-21; one kind of place, the space,
-2026-12-26). The screen-by-screen specification at the end is proposed.
+2026-12-26; deliverables above the list of spaces and opened in the middle, and a button that stops a task, 2027-01-02).
+The screen-by-screen specification at the end is proposed.
 
 ## Navigation
 
 - **Phone**: four tabs at the bottom: Chat (the default Space), Tasks, Spaces (all others), Deliverables. Chat is the
   home screen. Tasks carries a badge counting what waits on you. The Bot roster and settings, used less, sit in the menu
   under the avatar at the top left.
-- **Desktop and web**: a left sidebar with Chat, tasks, the list of the other spaces, deliverables and Bots, and
+- **Desktop and web**: a left sidebar with Chat, tasks, deliverables, the list of the other spaces and Bots, and
   settings at the bottom; a space turns bold on new messages and gets a dot when something waits on you. The middle is
-  the current space; the right is that space's panel: tasks, deliverables, members, notes, folders, schedules. A narrow
-  web window switches to the phone layout.
+  the current space, or a deliverable that you opened; the right is the space's panel: tasks, deliverables, members,
+  notes, folders, schedules. A narrow web window switches to the phone layout.
 - **Desktop menu bar or tray**: an icon shows whether the host is online and how many decisions wait; it can answer
   the newest one directly.
 
@@ -53,7 +54,7 @@ Tasks, decisions and schedules share one page, so what needs you is in one place
 - **Details**: a summary timeline: taken on, handoffs, questions, result and deliverables; no reasoning or tool calls.
   Below it, a composer talks directly to the Bot doing the task.
 - **Stop or change**: Go to space returns to the space with a reference to the task in the composer. Changing who does
-  it, stopping or changing direction is said to the lead Bot or the SuperAgent there.
+  it, stopping or changing direction is said to the lead Bot or the SuperAgent there. A button on the task stops it too.
 - **Notifications** open the card directly; once answered, the card closes and the task carries on in its space.
 
 ## Deliverables
@@ -248,7 +249,8 @@ Built, on a computer whose app is the host. Tried on Linux; macOS and Windows ar
 ### Desktop and web
 
 The three columns from [Navigation](#navigation): sidebar, space, space panel. What the phone opens as a second screen
-(task details, space settings, preview) opens in the space panel on the desktop.
+(task details, space settings) opens in the space panel on the desktop. A deliverable opens in the middle, because the
+panel is too narrow for a page or a table.
 
 ### Open questions
 
