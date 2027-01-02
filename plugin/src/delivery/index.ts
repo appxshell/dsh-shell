@@ -5,11 +5,13 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
 import type { SessionController } from "@deepseek-ai/dsh-api-session-controller";
+import type { UserMessage } from "@deepseek-ai/dsh-llm";
 import type { Session, SessionEvent, SessionId } from "@deepseek-ai/dsh-session";
 import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import { answeredIn, backFrom } from "../decisions/answered.ts";
 import type { Records } from "../records/index.ts";
+import { dueIn } from "../schedules/due.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
 import { type Cause, messageFrom, messageStopped, type Sender, SOURCE } from "./messages.ts";
@@ -118,7 +120,7 @@ async function causeOf(session: Session): Promise<Cause> {
   for await (const event of backFrom(session, session.seq)) {
     const cause = relayIn(event)?.cause;
     if (cause !== undefined) return cause;
-    if (event.type === "user/message" && PERSONS.has(event.data.source.kind)) {
+    if (event.type === "user/message" && isPersons(event.data)) {
       return { word: event.data.id, messages: 0 };
     }
     // What they answer while the lead waits is logged as what came of its question.
@@ -129,7 +131,8 @@ async function causeOf(session: Session): Promise<Cause> {
 }
 
 /** What they say themselves, and what they have told a Space to do on time. */
-const PERSONS = new Set(["user", "user-question-reply", "schedule"]);
+const isPersons = (message: UserMessage) =>
+  ["user", "user-question-reply"].includes(message.source.kind) || dueIn(message) !== undefined;
 
 function relayIn(event: SessionEvent) {
   if (event.type !== "user/message") return undefined;

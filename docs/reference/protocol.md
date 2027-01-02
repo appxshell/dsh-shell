@@ -1,7 +1,7 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
-answers what waits for the person, talks to whoever does a task, stops one, sees what a lead did, opens what was handed to them, makes spaces, gives them MCP servers and skills, and looks after what agents remember; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+answers what waits for the person, talks to whoever does a task, stops one, sees what a lead did, opens what was handed to them, makes spaces, gives them MCP servers and skills, looks after what agents remember, and sets up what spaces do at set times; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
@@ -11,7 +11,7 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, memory, remember, forget, notes, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, memory, remember, forget, notes, schedules, recurring, reminder, every day, pause, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
@@ -48,6 +48,11 @@ Search terms: A2A, new space, members, folders, MCP, tools, skills, space settin
 | `ListMemory`        | `ListMemoryRequest`        | `ListMemoryResponse`               | [What agents remember](#what-agents-remember): every memory that has something in it, or the one of `card`                                                                                                                                                                  |
 | `EditMemory`        | `EditMemoryRequest`        | `Memory`                           | Puts a text in the place of an entry, or adds it                                                                                                                                                                                                                            |
 | `DeleteMemory`      | `DeleteMemoryRequest`      | `Memory`                           | Takes entries away                                                                                                                                                                                                                                                          |
+| `ListSchedules`     | `ListSchedulesRequest`     | `Schedules`                        | Every [schedule](#what-a-space-does-at-set-times) of every space, those that go on first, by when                                                                                                                                                                           |
+| `CreateSchedule`    | `CreateScheduleRequest`    | `Schedule`                         | Has a space do something at set times from now on                                                                                                                                                                                                                           |
+| `UpdateSchedule`    | `UpdateScheduleRequest`    | `Schedule`                         | Changes one, pauses it, or lets it go on. What the request leaves out stays                                                                                                                                                                                                 |
+| `RunSchedule`       | `RunScheduleRequest`       | `Schedule`                         | Has the space do it now too                                                                                                                                                                                                                                                 |
+| `DeleteSchedule`    | `DeleteScheduleRequest`    | Nothing                            | Deletes one. That it is gone already is fine                                                                                                                                                                                                                                |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                                                                                         |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
@@ -67,10 +72,13 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `McpServer`     | `SpaceContents`                                                                                                                     | `id`, `title`, `commandLine` or `url`, `secretNames`, `tools` by the server's names for them, and `onlyReads`                                                                                                                                                                                                                                                                          |
 | `Skill`         | `SpaceContents`                                                                                                                     | `id`, `title`, `description` and `instructions`                                                                                                                                                                                                                                                                                                                                        |
 | `Memory`        | The methods for memory, `Sync`                                                                                                      | `card`, which says whose it is, and `entries` in the order they came, each with an `id` and a line of `text`                                                                                                                                                                                                                                                                           |
+| `Schedule`      | The methods for schedules, `Sync`                                                                                                   | `title`, the `instruction` that the lead is told, its `timing`, its `state` (active, paused or ended), when it is due next (`next_at`) and when it last was (`last_at`)                                                                                                                                                                                                                |
+| `Timing`        | In a `Schedule`                                                                                                                     | `repeat`: once on a `date`, daily, weekly on `weekdays` (1 is Monday) or monthly on `day_of_month`, at a `time` in a `time_zone`. `REPEAT_UNSPECIFIED` is a rule of an agent's that the others have no room for                                                                                                                                                                        |
+| `Scheduled`     | `Message.metadata["dsh.scheduled"]`                                                                                                 | The `schedule_ids` that made the lead begin. The message has their instructions as its text, and the person as its participant                                                                                                                                                                                                                                                         |
 | `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                                                                                    |
 | `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                                                                              |
 | `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, with the `step` that it has just begun, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off. With a `taskId` it is what the Bot does that the task was handed to, of which only `working` is told                                                                                                 |
-| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`), `memory` (a whole `Memory`) and `activity`                                                                                                                                                                                          |
+| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`), `memory` (a whole `Memory`), `schedules` (all `Schedules`, when one has changed) and `activity`                                                                                                                                     |
 | `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                                                                             |
 
 Every message on a timeline and in a task has when it was said in `Message.metadata["dsh.time"]`, a timestamp in proto JSON.
@@ -139,6 +147,11 @@ its own methods in `a2a.proto`, and ours follow them:
 | `GET /memory?card=…`                        | `ListMemory`        |
 | `POST /memory`                              | `EditMemory`        |
 | `POST /memory:delete`                       | `DeleteMemory`      |
+| `GET /schedules`                            | `ListSchedules`     |
+| `POST /schedules`                           | `CreateSchedule`    |
+| `PATCH /schedules/{id}`                     | `UpdateSchedule`    |
+| `POST /schedules/{id}/runs`                 | `RunSchedule`       |
+| `DELETE /schedules/{id}`                    | `DeleteSchedule`    |
 | `GET /files?url=…&offset=…`                 | `OpenFile`          |
 | `GET /previews?url=…&page=…`                | `RenderPreview`     |
 | `GET /sync`                                 | `Sync`              |
@@ -442,6 +455,29 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   has asked it to remember them.
 - **The notes go with their space**, when it is deleted in dsh.
 
+## What a space does at set times
+
+A `Schedule` tells the lead of its space an instruction at set times, as if the person had said it then. What comes of it is
+a message in that space, like any answer, and a task when it takes work.
+
+```json
+{
+  "spaceId": "default",
+  "title": "Morning news",
+  "instruction": "Tell me what is new in my field, in five lines",
+  "timing": { "repeat": "REPEAT_WEEKLY", "time": "08:00", "weekdays": [1, 2, 3, 4, 5], "timeZone": "Europe/Vienna" }
+}
+```
+
+- `CreateSchedule` refuses with `InvalidParamsError` what never comes: a date that has passed, no weekday, a day that no month
+  has. So does `UpdateSchedule`.
+- Without a `timeZone` the host's counts. A time that a clock skips in spring is left out that day.
+- On day 29, 30 or 31, a shorter month has its last day instead.
+- When several are due at once in one space, its lead gets them as one message. After the host was off, each is told once, however
+  often it was due.
+- A paused one goes on at its next time once `paused` is `false`. One that has ended goes on when it gets a new `timing`.
+- `RunSchedule` refuses with `UnsupportedOperationError` while the space is at the same one.
+
 ## Opening a deliverable
 
 - **The address** is the `url` of its part, `dsh-file:<artifactId>/<version>`, for any version. It is looked up among what was
@@ -485,6 +521,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   given to each agent as upstream's own plugins for MCP servers and skills.
 - What agents remember is in `plugin/src/memory/`: Markdown files in dsh's folder, `dsh-shell/memory/<card>.md`, an entry on each
   line. They are read anew each time, so the person can change them by hand as well.
+- Schedules are upstream's (`dsh-schedule`), and `plugin/src/schedules/` puts them in these words and keeps each lead to those of
+  its own space. A schedule of dsh's that is for none of our spaces isn't listed.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
 - `OpenFile` and `RenderPreview` are in `plugin/src/deliverables/files.ts`. Previews come from upstream's `officeKit`; where
   dsh runs without it, there are none.

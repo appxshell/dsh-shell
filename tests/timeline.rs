@@ -84,7 +84,8 @@ impl Heard {
             Payload::Versions(_)
             | Payload::Space(_)
             | Payload::Contents(_)
-            | Payload::Memory(_) => {}
+            | Payload::Memory(_)
+            | Payload::Schedules(_) => {}
         }
     }
 

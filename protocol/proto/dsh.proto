@@ -275,6 +275,94 @@ message DeleteMemoryRequest {
   repeated string entry_ids = 2;
 }
 
+// Work that a Space does at set times: at each, its lead is told the instruction, as if the person had said it then.
+message Schedule {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_ACTIVE = 1;
+    // The person has stopped it for now.
+    STATE_PAUSED = 2;
+    // Its last time has passed.
+    STATE_ENDED = 3;
+  }
+
+  string id = 1;
+  string space_id = 2;
+  // What it is for, in a few words.
+  string title = 3;
+  // What the lead is told.
+  string instruction = 4;
+  Timing timing = 5;
+  State state = 6;
+  // Left out unless it is active.
+  google.protobuf.Timestamp next_at = 7;
+  // Left out until the lead has been told once.
+  google.protobuf.Timestamp last_at = 8;
+}
+
+message Timing {
+  enum Repeat {
+    // By a rule that the fields here have no room for, which an agent can make. Only Schedule.next_at says when.
+    REPEAT_UNSPECIFIED = 0;
+    REPEAT_ONCE = 1;
+    REPEAT_DAILY = 2;
+    REPEAT_WEEKLY = 3;
+    REPEAT_MONTHLY = 4;
+  }
+
+  Repeat repeat = 1;
+  // "HH:MM".
+  string time = 2;
+  // "YYYY-MM-DD", for once.
+  string date = 3;
+  // For weekly: 1 is Monday and 7 is Sunday.
+  repeated int32 weekdays = 4;
+  // For monthly. The last day of a month that is shorter.
+  int32 day_of_month = 5;
+  // The IANA name of the zone that the time is in, whose changes to summer time it follows. The host's when empty.
+  string time_zone = 6;
+}
+
+// Every schedule there is, those that go on first, by when.
+message Schedules {
+  repeated Schedule schedules = 1;
+}
+
+message ListSchedulesRequest {}
+
+message CreateScheduleRequest {
+  string space_id = 1;
+  string title = 2;
+  string instruction = 3;
+  Timing timing = 4;
+}
+
+// What it leaves out stays as it is.
+message UpdateScheduleRequest {
+  string schedule_id = 1;
+  optional string title = 2;
+  optional string instruction = 3;
+  // A new time for one that has ended makes it active again.
+  Timing timing = 4;
+  optional bool paused = 5;
+}
+
+// Has the Space do it now too. That changes none of its times.
+message RunScheduleRequest {
+  string schedule_id = 1;
+}
+
+message DeleteScheduleRequest {
+  string schedule_id = 1;
+}
+
+// What made the lead begin without the person having said anything: Message.metadata["dsh.scheduled"]. The message has the
+// instruction as its text, and the person as its participant, as it was them who set it up.
+message Scheduled {
+  // More than one when several were due at once.
+  repeated string schedule_ids = 1;
+}
+
 message ListSpacesRequest {}
 
 message ListSpacesResponse {
@@ -437,5 +525,7 @@ message SyncFrame {
     SpaceContents contents = 10;
     // What an agent or the person has changed in a memory, whole.
     Memory memory = 5;
+    // All of them, when one has changed.
+    Schedules schedules = 6;
   }
 }

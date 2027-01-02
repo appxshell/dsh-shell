@@ -9,7 +9,7 @@ use axum::{
     extract::{Path, Query, State},
     http::{StatusCode, Uri, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, patch, post},
 };
 use futures_util::{StreamExt, stream};
 use serde_json::{Map, Value, json};
@@ -40,6 +40,12 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
         .route("/deliverables", get(list_deliverables))
         .route("/memory", get(list_memory).post(edit_memory))
         .route("/memory:delete", post(delete_memory))
+        .route("/schedules", get(list_schedules).post(create_schedule))
+        .route(
+            "/schedules/{id}",
+            patch(update_schedule).delete(delete_schedule),
+        )
+        .route("/schedules/{id}/runs", post(run_schedule))
         .route("/files", get(open_file))
         .route("/previews", get(render_preview))
         .route("/sync", get(sync))
@@ -174,6 +180,34 @@ async fn edit_memory(State(service): State<Arc<Service>>, body: String) -> Answe
 
 async fn delete_memory(State(service): State<Arc<Service>>, body: String) -> Answer {
     call(&service, "DeleteMemory", in_body(&body)).await
+}
+
+async fn list_schedules(State(service): State<Arc<Service>>) -> Answer {
+    call(&service, "ListSchedules", json!({})).await
+}
+
+async fn create_schedule(State(service): State<Arc<Service>>, body: String) -> Answer {
+    call(&service, "CreateSchedule", in_body(&body)).await
+}
+
+async fn update_schedule(
+    State(service): State<Arc<Service>>,
+    Path(id): Path<String>,
+    body: String,
+) -> Answer {
+    let mut request = in_body(&body);
+    if let Some(fields) = request.as_object_mut() {
+        fields.insert("scheduleId".into(), id.into());
+    }
+    call(&service, "UpdateSchedule", request).await
+}
+
+async fn run_schedule(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Answer {
+    call(&service, "RunSchedule", json!({ "scheduleId": id })).await
+}
+
+async fn delete_schedule(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Answer {
+    call(&service, "DeleteSchedule", json!({ "scheduleId": id })).await
 }
 
 async fn open_file(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
