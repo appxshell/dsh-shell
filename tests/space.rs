@@ -13,12 +13,17 @@ use serde_json::{Value, json};
 
 /// What the Researcher has as a member: its own tools and the task board, and nothing that only a lead does.
 const MEMBER_TOOLS: &[&str] = &[
+    "edit",
+    "glob",
+    "grep",
+    "read",
     "team_task_create",
     "team_task_get",
     "team_task_list",
     "team_task_update",
     "web_fetch",
     "web_search",
+    "write",
 ];
 
 const ASK: &str = "We open the shop on Saturday. Invite the neighbours, with the opening hours";
@@ -217,7 +222,7 @@ async fn any_bot_can_lead_and_hears_that_a_member_failed() {
     let listed = spaces(&dsh).await;
     let led = listed.iter().find(|listed| listed.id == space.id).unwrap();
     assert_eq!(led.lead_bot_id, "writer");
-    assert_eq!(led.member_bot_ids, ["general", "researcher"]);
+    assert_eq!(led.member_bot_ids, ["researcher"]);
     dsh.stop().await;
 }
 
@@ -250,8 +255,7 @@ async fn everyone_in_a_space_works_in_all_its_folders() {
             { "answer": say("The second sign is written") },
         ] },
     ]))
-    .await
-    .with_file_tools();
+    .await;
     let (dsh, _events) = lab.hold().await;
     let mut space = lab.space(&dsh, std::slice::from_ref(&extra)).await;
     space.say(&dsh, ASK).await;

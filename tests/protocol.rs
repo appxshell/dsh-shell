@@ -314,7 +314,13 @@ async fn a_lead_that_asks_the_person_shows_as_a_task_that_waits() {
     assert_eq!(space_told.id, space.id);
     assert_eq!(space_told.title, ask, "dsh names it after what was said");
     assert_eq!(space_told.lead_bot_id, "general");
-    assert_eq!(space_told.member_bot_ids, ["researcher", "writer"]);
+    assert!(space_told.member_bot_ids.is_empty(), "nobody else is at it");
+    let folders: Vec<_> = space_told
+        .folders
+        .iter()
+        .map(|folder| &folder.title)
+        .collect();
+    assert_eq!(folders, ["work"]);
     let known = spaces(&dsh).await;
     dsh.stop().await;
 

@@ -36,7 +36,7 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | Object            | From A2A                                                     | To be added by DSH                                                          |
 | ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Agent Card        | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
-| Space             | `context_id`                                                 | Report level, folders                                                       |
+| Space             | `context_id`                                                 | Report level                                                                |
 | Message           | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
 | Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
 | Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
@@ -45,18 +45,18 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 
 ## Methods still to come
 
-| Method                                                    | From                          | Does                                                                    | Used by           |
-| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- | ----------------- |
-| `SendMessage`, in full                                    | A2A                           | With files                                                              | Space             |
-| `CancelTask`                                              | A2A                           | Stop a task                                                             | Space             |
-| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                | Task details      |
-| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                              | Bot roster        |
-| `ListSpaceTimeline`, in full                              | spaces                        | Task cards and handoffs among what was said                             | Space             |
-| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders | Space             |
-| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                | Settings          |
-| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                               | Tasks (Scheduled) |
-| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                    | Bot roster        |
-| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                    | Settings          |
+| Method                                              | From                          | Does                                                      | Used by           |
+| --------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----------------- |
+| `SendMessage`, in full                              | A2A                           | With files                                                | Space             |
+| `CancelTask`                                        | A2A                           | Stop a task                                               | Space             |
+| `SubscribeToTask`                                   | A2A                           | Follow a task's progress                                  | Task details      |
+| `GetAgentCard`, `ListAgentCards`                    | A2A; the list is an extension | Read cards                                                | Bot roster        |
+| `ListSpaceTimeline`, in full                        | spaces                        | Task cards and handoffs among what was said               | Space             |
+| `UpdateSpace`, `AddMember`, `RemoveMember`          | spaces                        | Change a space's title or folders, add and remove members | Space             |
+| `ListMemory`, `EditMemory`, `DeleteMemory`          | memory                        | View, edit and delete the three memories                  | Settings          |
+| `ListSchedules`, `CreateSchedule`, `UpdateSchedule` | schedules                     | Schedules                                                 | Tasks (Scheduled) |
+| `DraftBot`, `SaveBot`, `ArchiveBot`                 | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster        |
+| `RegisterPush`, `GetHostInfo`                       | system                        | Push tokens, host status and version                      | Settings          |
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -106,10 +106,9 @@ Built, and the app shows them so:
 What exists is in `protocol/proto/dsh.proto`. A first draft of what is to come:
 
 ```proto
-// To be added to Space. The default Space has neither.
+// To be added to Space. The default Space has none.
 enum ReportLevel { REPORT_LEVEL_UNSPECIFIED = 0; REPORT_LEVEL_ALL = 1; REPORT_LEVEL_RESULTS = 2; REPORT_LEVEL_DECISIONS = 3; }
 ReportLevel report_level = 5;
-repeated string folders = 6; // the first is the main folder
 
 // To be added to Decision
 KIND_SIGN_IN = 3;

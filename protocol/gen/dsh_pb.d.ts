@@ -72,11 +72,19 @@ export declare type Space = Message<"xshell.dsh.v1.Space"> & {
   leadBotId: string;
 
   /**
-   * The Bots that the lead can hand work to. None in the default Space: the SuperAgent hands work to any Bot.
+   * The Bots that work for the lead: those that the person put there, and those that the lead brought in. None in the
+   * default Space: the SuperAgent hands work to any Bot.
    *
    * @generated from field: repeated string member_bot_ids = 4;
    */
   memberBotIds: string[];
+
+  /**
+   * The person's folders that its agents work in, the main one first. None in a Space that has only one of its own.
+   *
+   * @generated from field: repeated xshell.dsh.v1.Folder folders = 6;
+   */
+  folders: Folder[];
 };
 
 /**
@@ -84,6 +92,109 @@ export declare type Space = Message<"xshell.dsh.v1.Space"> & {
  * Use `create(SpaceSchema)` to create a new message.
  */
 export declare const SpaceSchema: GenMessage<Space>;
+
+/**
+ * A folder on the host's computer. Where it is, only that computer shows.
+ *
+ * @generated from message xshell.dsh.v1.Folder
+ */
+export declare type Folder = Message<"xshell.dsh.v1.Folder"> & {
+  /**
+   * The same in every Space that works in it.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Its name, without the folders that it is in.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Folder.
+ * Use `create(FolderSchema)` to create a new message.
+ */
+export declare const FolderSchema: GenMessage<Folder>;
+
+/**
+ * @generated from message xshell.dsh.v1.CreateSpaceRequest
+ */
+export declare type CreateSpaceRequest = Message<"xshell.dsh.v1.CreateSpaceRequest"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * What it is for, in the person's words: the first thing that they say in it.
+   *
+   * @generated from field: string purpose = 2;
+   */
+  purpose: string;
+
+  /**
+   * The General Bot when it is empty.
+   *
+   * @generated from field: string lead_bot_id = 3;
+   */
+  leadBotId: string;
+
+  /**
+   * Who is there from the start. The lead brings in others when the work needs them.
+   *
+   * @generated from field: repeated string member_bot_ids = 4;
+   */
+  memberBotIds: string[];
+
+  /**
+   * The main one first. Without any, the Space gets an empty folder of its own.
+   *
+   * @generated from field: repeated xshell.dsh.v1.FolderChoice folders = 5;
+   */
+  folders: FolderChoice[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.CreateSpaceRequest.
+ * Use `create(CreateSpaceRequestSchema)` to create a new message.
+ */
+export declare const CreateSpaceRequestSchema: GenMessage<CreateSpaceRequest>;
+
+/**
+ * @generated from message xshell.dsh.v1.FolderChoice
+ */
+export declare type FolderChoice = Message<"xshell.dsh.v1.FolderChoice"> & {
+  /**
+   * @generated from oneof xshell.dsh.v1.FolderChoice.folder
+   */
+  folder: {
+    /**
+     * One that another Space works in already.
+     *
+     * @generated from field: string id = 1;
+     */
+    value: string;
+    case: "id";
+  } | {
+    /**
+     * Where it is on the host's computer, from its root. Only that computer can say it.
+     *
+     * @generated from field: string path = 2;
+     */
+    value: string;
+    case: "path";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message xshell.dsh.v1.FolderChoice.
+ * Use `create(FolderChoiceSchema)` to create a new message.
+ */
+export declare const FolderChoiceSchema: GenMessage<FolderChoice>;
 
 /**
  * Who says a message: Message.metadata["dsh.participant"].

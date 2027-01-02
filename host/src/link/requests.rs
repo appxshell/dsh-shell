@@ -23,7 +23,7 @@ type Fields = Query<Map<String, Value>>;
 /// Answers the devices from this service.
 pub(crate) fn requests(service: Arc<Service>) -> Router {
     Router::new()
-        .route("/spaces", get(list_spaces))
+        .route("/spaces", get(list_spaces).post(create_space))
         .route("/spaces/{id}/timeline", get(list_space_timeline))
         .route("/spaces/{id}/contents", get(get_space_contents))
         .route("/spaces/{id}/mcpServers", post(add_mcp_server))
@@ -47,6 +47,17 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
 
 async fn list_spaces(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
     call(&service, "ListSpaces", fields.into()).await
+}
+
+async fn create_space(State(service): State<Arc<Service>>, body: String) -> Answer {
+    let request = in_body(&body);
+    // A device that got into the wrong hands could otherwise have agents look into any folder here. Those that a Space
+    // works in already go by their ids.
+    let folders = request.get("folders").and_then(Value::as_array);
+    if folders.is_some_and(|folders| folders.iter().any(|folder| folder.get("path").is_some())) {
+        return Err(CallError::OnlyHere.into());
+    }
+    call(&service, "CreateSpace", request).await
 }
 
 async fn list_space_timeline(
@@ -193,7 +204,10 @@ impl IntoResponse for Refusal {
                 StatusCode::BAD_REQUEST
             }
             "dshOnlyHereError" => StatusCode::FORBIDDEN,
-            "dshNoPreviewError" | "dshServerFailedError" => StatusCode::UNPROCESSABLE_ENTITY,
+            "dshFolderNotAllowedError"
+            | "dshNoFolderError"
+            | "dshNoPreviewError"
+            | "dshServerFailedError" => StatusCode::UNPROCESSABLE_ENTITY,
             "dshNotWaitingError" => StatusCode::CONFLICT,
             "InternalError" => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::SERVICE_UNAVAILABLE,

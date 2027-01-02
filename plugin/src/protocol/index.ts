@@ -17,6 +17,8 @@ import {
 } from "@appxshell/dsh-protocol/a2a";
 import {
   AddMcpServerRequestSchema,
+  type CreateSpaceRequest,
+  CreateSpaceRequestSchema,
   GetSpaceContentsRequestSchema,
   ListDeliverablesRequestSchema,
   ListDeliverablesResponseSchema,
@@ -34,6 +36,7 @@ import {
   type Space,
   type SpaceContents,
   SpaceContentsSchema,
+  SpaceSchema,
   type SyncFrame,
   SyncFrameSchema,
 } from "@appxshell/dsh-protocol/dsh";
@@ -50,7 +53,9 @@ import { latest } from "../deliverables/index.ts";
 import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
 import { SERVICE as DELIVERY } from "../delivery/tool.ts";
 import { Records } from "../records/index.ts";
+import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
+import { inject as SETTLES, settleIn } from "../spaces/place.ts";
 import { follow, inject as FOLLOWS } from "../tasks/follow.ts";
 import { inject as SPEAKS, Timeline } from "../timeline/index.ts";
 import { list, shorten } from "./list-tasks.ts";
@@ -64,7 +69,9 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
     TaskNotFoundError: object;
     UnsupportedOperationError: object;
     /** Our own. */
+    dshFolderNotAllowedError: object;
     dshNoFileError: object;
+    dshNoFolderError: object;
     dshNoPreviewError: object;
     dshNotWaitingError: object;
     dshServerFailedError: object;
@@ -76,7 +83,18 @@ const SERVICE = "dshShell";
 
 export const name = "dsh-shell:protocol";
 export const inject = [
-  ...new Set([...FOLLOWS, ...DECIDES, ...SPEAKS, ...DELIVERS, ...HOLDS, ...EQUIPS, ...READS, "storageDomain"]),
+  ...new Set([
+    ...FOLLOWS,
+    ...DECIDES,
+    ...SPEAKS,
+    ...DELIVERS,
+    ...HOLDS,
+    ...EQUIPS,
+    ...READS,
+    ...MAKES,
+    ...SETTLES,
+    "storageDomain",
+  ]),
 ];
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
@@ -85,10 +103,14 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const contents = await Contents.open(ctx);
   contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
   const bringTo = equip(ctx, contents);
-  const decisions = new Decisions(ctx, follow(ctx, records));
+  const joining = new Set<string>();
+  const decisions = new Decisions(ctx, follow(ctx, records, joining));
+  const timeline = new Timeline(ctx, records);
   const files = new Files(ctx, () => records.tasks());
   ctx.provide(DELIVERY, new Delivery(ctx, records));
-  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline: new Timeline(ctx, records), files });
+  settleIn(ctx, records);
+  const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
+  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline, make, files });
   return async () => {
     await Promise.all([records.close(), contents.close()]);
   };
@@ -96,6 +118,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
 const METHODS = [
   "AddMcpServer",
+  "CreateSpace",
   "GetSpaceContents",
   "GetTask",
   "ListDeliverables",
@@ -117,6 +140,8 @@ interface Parts {
   bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
   timeline: Timeline;
+  /** Makes a Space for a matter. */
+  make: (request: CreateSpaceRequest) => Promise<Space>;
   files: Files;
 }
 
@@ -127,15 +152,17 @@ class Protocol extends TypertRemoteService {
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
   private readonly timeline: Timeline;
+  private readonly make: Parts["make"];
   private readonly files: Files;
 
-  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, files }: Parts) {
+  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, make, files }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
     this.bringTo = bringTo;
     this.decisions = decisions;
     this.timeline = timeline;
+    this.make = make;
     this.files = files;
     for (const method of METHODS) offer(this, method, {});
     offer(this, "Sync", { mode: "stream" });
@@ -144,6 +171,10 @@ class Protocol extends TypertRemoteService {
   ListSpaces(request: JsonValue): JsonValue {
     parse(ListSpacesRequestSchema, request);
     return toJson(ListSpacesResponseSchema, create(ListSpacesResponseSchema, { spaces: this.records.spaces() }));
+  }
+
+  async CreateSpace(request: JsonValue): Promise<JsonValue> {
+    return toJson(SpaceSchema, await this.make(parse(CreateSpaceRequestSchema, request)));
   }
 
   ListTasks(request: JsonValue): JsonValue {

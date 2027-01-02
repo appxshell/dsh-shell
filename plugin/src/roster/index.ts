@@ -36,7 +36,7 @@ function superAgent(): PresetDefinition {
 function botPreset(id: BotId): PresetDefinition {
   const { name: called, covers, instructions, plugins } = BOTS[id];
   const others = othersThan(id);
-  const lead = `${LEAD}\nThe members:\n\n${others.map(introduce).join("\n")}`;
+  const lead = `${LEAD}\nThe Bots you can make a member:\n\n${others.map(introduce).join("\n")}`;
   return {
     id: presetOf(id),
     name: called,

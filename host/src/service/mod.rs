@@ -27,8 +27,9 @@ pub use status::Status;
 /// The plugin's namespace among dsh's Remote methods.
 const PLUGIN: &str = "dshShell";
 /// What an app may call. Nothing else of dsh, or of the plugin, can be reached from outside this computer.
-const METHODS: [&str; 13] = [
+const METHODS: [&str; 14] = [
     "AddMcpServer",
+    "CreateSpace",
     "GetSpaceContents",
     "GetTask",
     "ListDeliverables",
@@ -43,12 +44,14 @@ const METHODS: [&str; 13] = [
     "SendMessage",
 ];
 /// The plugin's own refusals, by A2A's names for them or ours. Any other is one of dsh's, which apps don't know.
-const REFUSALS: [&str; 8] = [
+const REFUSALS: [&str; 10] = [
     "ContentTypeNotSupportedError",
     "InvalidParamsError",
     "TaskNotFoundError",
     "UnsupportedOperationError",
+    "dshFolderNotAllowedError",
     "dshNoFileError",
+    "dshNoFolderError",
     "dshNoPreviewError",
     "dshNotWaitingError",
     "dshServerFailedError",
@@ -72,7 +75,7 @@ pub enum CallError {
         .0.dsh, .0.a2a
     )]
     OtherVersion(Versions),
-    #[error("which programs run on the host's computer is settled there alone")]
+    #[error("programs to run and folders are named on the host's own computer alone")]
     OnlyHere,
     /// The plugin's, in its own words.
     #[error("{message}")]

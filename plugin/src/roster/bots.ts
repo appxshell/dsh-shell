@@ -21,8 +21,11 @@ export type BotId = "general" | "researcher" | "writer";
 
 const WEB = { id: "web", name: "@deepseek-ai/dsh-tool-web", config: { fetch: true, searchTimeoutMs: 60_000 } };
 
-/** Works in the Space's folders. */
-const FILES = { id: "files", name: "@deepseek-ai/dsh-tool-fs", config: { readImage: false, applyPatch: false } };
+/** For the folders that the Space works in, and for what is to be handed over as a file. */
+const FILES = [
+  { id: "files", name: "@deepseek-ai/dsh-tool-fs", config: { readImage: false, applyPatch: false } },
+  { id: "search", name: "@deepseek-ai/dsh-tool-fs-search", config: { sampleOverCapGlobResults: true } },
+];
 
 /** The built-in Bots. */
 export const BOTS: Readonly<Record<BotId, Bot>> = {
@@ -31,21 +34,21 @@ export const BOTS: Readonly<Record<BotId, Bot>> = {
     covers: "Takes on what is in no other Bot's field: planning, sorting things out, explaining",
     examples: ["Plan my move in March", "Which of these three offers fits me best?"],
     instructions: GENERAL,
-    plugins: [WEB],
+    plugins: [WEB, ...FILES],
   },
   researcher: {
     name: "Researcher",
     covers: "Finds things out on the web and brings back an answer with its sources",
     examples: ["What are the visa rules for Tokyo next week?", "Compare these three vacuum cleaners"],
     instructions: RESEARCHER,
-    plugins: [WEB],
+    plugins: [WEB, ...FILES],
   },
   writer: {
     name: "Writer",
     covers: "Drafts, rewrites, shortens and translates texts from the facts it is given, as a file when that suits",
     examples: ["Write an invitation to our street party", "Make this mail shorter and kinder"],
     instructions: WRITER,
-    plugins: [FILES],
+    plugins: FILES,
   },
 };
 

@@ -3,6 +3,8 @@
 
 import { join } from "node:path";
 
+import { SpaceSchema } from "@appxshell/dsh-protocol/dsh";
+import { equals } from "@bufbuild/protobuf";
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
@@ -17,7 +19,8 @@ import { askedIn } from "../decisions/parts.ts";
 import { FOLDER, keep } from "../deliverables/index.ts";
 import { SOURCE as FROM_A_SPACE, textFrom } from "../delivery/messages.ts";
 import type { Records } from "../records/index.ts";
-import { botOn } from "../roster/bots.ts";
+import { type BotId, botOn } from "../roster/bots.ts";
+import { foldersOf, inject as KNOWS_FOLDERS } from "../spaces/folders.ts";
 import { botLedSpace, DEFAULT_SPACE } from "../spaces/index.ts";
 import { spaceOf } from "../spaces/sessions.ts";
 import { handedOver, placeIn } from "../timeline/messages.ts";
@@ -26,10 +29,17 @@ import { textOf } from "./index.ts";
 import { LeadWork } from "./lead-work.ts";
 
 /** The services of dsh that `follow` uses. */
-export const inject = ["agentPresets", "agents", "profileContext", "sessionProjections"];
+export const inject = ["agentPresets", "agents", "sessionProjections", ...KNOWS_FOLDERS];
 
-/** Returns what gives the work of the lead whose session it is, when it is a lead's. */
-export function follow(ctx: Context, records: Records): (session: Session) => LeadWork | undefined {
+/**
+ * Returns what gives the work of the lead whose session it is, when it is a lead's. `joining` has the sessions of the
+ * members that are only being put into their Space.
+ */
+export function follow(
+  ctx: Context,
+  records: Records,
+  joining: Set<string>,
+): (session: Session) => LeadWork | undefined {
   const { home }: ProfileContext = ctx.profileContext;
   const presets: AgentPresetRegistry = ctx.agentPresets;
   const projections: SessionProjectionRegistry = ctx.sessionProjections;
@@ -56,14 +66,15 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
   function begin({ id, parentSessionId }: SubagentRunInfo): void {
     const lead = ctx.agents.get(parentSessionId)?.session;
     if (lead === undefined) return;
-    if (spaceOf(presets, lead)?.id !== DEFAULT_SPACE) {
-      leadOf(lead)?.begin();
+    const session = ctx.agents.get(id)?.session;
+    const bot = session && botOn(presets.presetForSession(session));
+    const space = spaceOf(presets, lead);
+    if (space?.id !== DEFAULT_SPACE) {
+      if (space !== undefined && bot !== undefined) showMember(space.id, bot);
+      if (!joining.has(id)) leadOf(lead)?.begin();
       return;
     }
-    const session = ctx.agents.get(id)?.session;
-    if (session === undefined) return;
-    const bot = botOn(presets.presetForSession(session));
-    if (bot === undefined) return;
+    if (session === undefined || bot === undefined) return;
     const { subagent } = projections.getProjections(session, ["subagent"]).values;
     handed.set(id, new HandedWork(records, id, bot, subagent?.label ?? ""));
   }
@@ -71,6 +82,7 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
   function finish(info: SubagentRunEndInfo): void {
     handed.get(info.id)?.finish(info);
     handed.delete(info.id);
+    if (joining.delete(info.id)) return;
     const lead = ctx.agents.get(info.parentSessionId)?.session;
     if (lead !== undefined && spaceOf(presets, lead)?.id !== DEFAULT_SPACE) leadOf(lead)?.finish();
   }
@@ -95,7 +107,17 @@ export function follow(ctx: Context, records: Records): (session: Session) => Le
   function showSpace(session: Session, title?: string): void {
     const { id = "", lead } = spaceOf(presets, session) ?? {};
     if (lead === undefined) return;
-    if (title !== undefined || records.space(id) === undefined) records.saveSpace(botLedSpace(id, lead, title ?? ""));
+    const before = records.space(id);
+    const folders = foldersOf(ctx, session);
+    const now = { ...(before ?? botLedSpace(id, lead, "", folders)), folders };
+    if (title !== undefined) now.title = title;
+    if (before === undefined || !equals(SpaceSchema, before, now)) records.saveSpace(now);
+  }
+
+  function showMember(spaceId: string, bot: BotId): void {
+    const space = records.space(spaceId);
+    if (space === undefined || space.memberBotIds.includes(bot)) return;
+    records.saveSpace({ ...space, memberBotIds: [...space.memberBotIds, bot] });
   }
 
   ctx.on("session/event", (session, event) => {

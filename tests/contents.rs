@@ -55,7 +55,7 @@ async fn contents(dsh: &Dsh, space: &str) -> SpaceContents {
 }
 
 /// The name that apps know the refusal of a request by.
-async fn refused(dsh: &Dsh, method: &str, request: Value) -> (&'static str, String) {
+pub async fn refused(dsh: &Dsh, method: &str, request: Value) -> (&'static str, String) {
     let error: CallError = service::call(dsh, method, request).await.unwrap_err();
     (error.name(), error.to_string())
 }
