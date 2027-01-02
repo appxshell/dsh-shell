@@ -4,12 +4,12 @@
 
 import { Answer_Verdict, AnswerSchema } from "@appxshell/dsh-protocol/dsh";
 import { fromJson, type JsonValue } from "@bufbuild/protobuf";
-import { mount, Scroll } from "nsh";
+import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { type Changes, type Connection, HostError, type Method, type Request } from "../connection/index";
-import { Overview } from "../home/Overview";
-import { Pages } from "../home/Pages";
+import { computerWith } from "../home/fake-computer";
+import { Shell } from "../home/Shell";
 
 const task = (id: string, title: string, contextId: string, state: string, parts: JsonValue[] = []): JsonValue => ({
   id,
@@ -55,7 +55,11 @@ const WAITING = [
   ]),
 ];
 
-const queued: JsonValue[] = [{ versions: { dsh: "v1", a2a: "1.0" } }];
+// The turn that asked goes on while its question waits.
+const queued: JsonValue[] = [
+  { versions: { dsh: "v1", a2a: "1.0" } },
+  { activity: { spaceId: "default", working: {} } },
+];
 let wake: (() => void) | undefined;
 const tell = (frame: JsonValue) => {
   queued.push(frame);
@@ -137,12 +141,6 @@ const host: Connection = {
 
 mount(() => (
   <Window id="main">
-    <Pages
-      home={() => (
-        <Scroll class="flex-1">
-          <Overview host={host} />
-        </Scroll>
-      )}
-    />
+    <Shell computer={computerWith(host)} />
   </Window>
 ));

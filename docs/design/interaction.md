@@ -118,26 +118,49 @@ prototype covers each of them; the desktop layout follows once the phone is agre
 
 ### What is built
 
+**The app's places**, on every platform ([Navigation](#navigation)):
+
+- **Phone, and a window narrower than 720 points**: the four tabs, drawn by the system on a phone. The badge counts what waits for
+  the person; a dot is for something new in Chat or in another space. The tabs are away while something is open
+  over a place, and while the keyboard is up. Each place keeps what is open in it.
+- **Desktop**: the sidebar, with the other spaces as a list of their own under Chat, tasks and deliverables, so that a long one
+  scrolls and the places stay. A space is bold once somebody has said something there since the person looked, also
+  while the app was closed, and has a dot while something waits.
+- **The space's panel** is beside it from 1080 points on, and can be put away. In a narrower window the same is a page over the space, from
+  the same button. So far it has the space's tasks, its deliverables and the way to its tools and skills. A deliverable opens in
+  the middle and not in the panel, which is too narrow for a page or a table.
+- **Settings** lie over the place where the person is, from the bottom of the sidebar or, without one, the button at the top left. That button is
+  in place of the avatar: a menu is worth it once it has more than settings in it. In the settings are the computers and pairing with
+  another, the code for the person's other devices, the model key and the app itself. Back returns to where the person was.
+- **Keyboard**, with Cmd or Ctrl: 1 to 3 for Chat, tasks and deliverables, comma for settings; Escape goes back. On a
+  desktop the composer has the focus when a space opens.
+- **How the computer stands** is under Settings in the sidebar, and one line at the top of every page when it can't be reached or something is
+  missing, with what the person can do about it.
+- **Tasks**: All and Needs you, and by space; what waits first, then what is under way, and what has ended folded. A task opens its space.
+  Scheduled comes with schedules. Bots and notes have no place of their own until there is something in them.
+
+An empty Chat greets, says what it is for and offers four things to tap, which go into the composer and not out. Every
+other empty place says what will be there. What was typed and not sent stays in its space while the app is open.
+
 Of the space screen, one for every space: the timeline with what you and the lead say, earlier pages as you scroll up,
 the lead's answer as it comes, a composer that is off while the host or dsh can't be reached, and one line at the top
 with what matters most of: what is wrong, a task that waits for you, and what the lead or a Bot is doing. What waits for
 your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
 room for your own words, or an action: what it does and why, in the words of who asks, how far it could reach,
 in ours, and the whole command, with everything else it would run with one press away. Return sends. What the lead hands over is a
-card with the files, each of which opens in the version that it was then. It opens from the list of spaces, over the
-first page. To come: cards for tasks, mentions and files, the activity log, and the navigation above.
+card with the files, each of which opens in the version that it was then. To come: cards for tasks, mentions and files, and the activity log.
 What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
 yet, but you can tell its lead or the SuperAgent to write to it.
 Once answered, a decision stays among the messages as what was asked with what you said.
 
-A new space, from a button under the list of spaces: its name and what it is for, which is all it takes. Who leads it, who else is there
+A new space, from the plus over the list of spaces: its name and what it is for, which is all it takes. Who leads it, who else is there
 from the start and which folders it works in are one press away, for whoever wants to say it; otherwise the General Bot leads, brings in
 others when it needs them, and has no folders of yours. The space opens as soon as it is made, with what you wrote as your first message and its
 lead at work on it. On the host's computer you pick folders with the system's own dialog; on any other device, from the names of those that
 spaces work in already, and the page says where to go for others. When it can't be made, the page says why and keeps what you typed.
 Its settings say who works there and in which folders. Changing either is to come.
 
-Of a space's settings: its MCP servers, called tools, and its skills, from a button in the header of every space but the default
+Of a space's settings: its MCP servers, called tools, and its skills, from the panel of every space but the default
 one. Adding tools takes a name, a program or an address, and keys, which are typed hidden. Before the button that adds them, the page
 says in plain words what that does: it runs someone else's program on your computer, which can do what you can there, or it sends
 what is worked on to someone else's service. You are asked before each use, unless you say that the tools only look things up.
@@ -145,18 +168,18 @@ It is tried at once, and when it doesn't work, the page says why and keeps what 
 there is no program to add, and the page says where there is. A skill is a name, when to use it, and what to do. Either is removed after
 a question. To come: changing a server without adding it again, whether it runs now, and the rest of a space's settings.
 
-Of the deliverables: the first page has the newest three and opens the whole list, which a space and a kind narrow. A
+Of the deliverables: the newest first, which a space and a kind narrow. A
 deliverable shows its preview, its versions, the task it came from and when. Ask for changes opens its space with the
 deliverable's name and version in the composer, for you to go on from. Download asks where to save, on a desktop; phones have no place for it
 until the app uses their share sheet. What can't be previewed says so and can still be downloaded. How each kind shows, and what keeps a page that an agent made from doing harm,
 is in [protocol.md](protocol.md#deliverables).
 
-Two things differ from the space screen above until there is a cache: what was read stays while the app is open and no longer, and
-the line at the top of the screen says that the host or dsh is offline, in place of a bar over the whole app.
+One thing differs from the space screen above until there is a cache: what was read stays while the app is open and no longer.
 
 ### Setting up dsh
 
-Built, on a computer that is to be used here. In place of the spaces there is a card with one step of three: DeepSeek
+Built. A desktop first asks whose dsh the person uses: this computer's, or that of another, which it pairs with. A phone
+starts with pairing. On a computer that is to be used here the whole window then leads through three steps, one at a time: DeepSeek
 Harness, our plugin in it, and a model key. Each says why it is needed.
 
 - **What the person installs** is a command to copy, or a link for Node.js. The app looks every few seconds and goes on to the
@@ -166,9 +189,9 @@ Harness, our plugin in it, and a model key. Each says why it is needed.
 - **The model key** is typed or pasted into a hidden field. The step says that the person's DeepSeek account pays, and that web
   searches are billed apart from the model. A key that isn't taken stays in the field, with why. Later it can be changed on
   the same page.
-- **Not now** is at every step. It changes nothing and leaves one button to go on.
-- **Ready** shows the default Space. A greeting and a few examples to tap, as in [flow 1](#key-flows), are to come; an
-  empty Space has one.
+- **Not now** is at every step. It changes nothing, opens the app and leaves the line at the top with the way to go on.
+- **Ready** opens Chat with its greeting and examples. What is missing later is said in that line, and doesn't take over
+  the window.
 
 ### The menu bar or tray
 
@@ -181,7 +204,7 @@ Built, on a computer whose app is the host. Tried on Linux; macOS and Windows ar
   back. An app that isn't the host has nothing to go on with: it ends with its window, but on macOS stays in the Dock.
 - **Quitting** asks first when a task is being worked on or a lead is answering, from wherever it is chosen. A question
   that the lead no longer waits for doesn't count: it can still be answered after the next start.
-- **Opening at login** is a switch in the app, under "This app", and off until the person turns it on. The system keeps the
+- **Opening at login** is a switch in the settings, under "This app", and off until the person turns it on. The system keeps the
   setting. The window opens with the app, since the system doesn't tell an app that it was opened at login.
 - **GNOME shows no tray** without an extension. The app says that opening it again brings the window back, and has a button to
   quit.

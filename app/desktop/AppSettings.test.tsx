@@ -3,12 +3,9 @@ import { expect, open, test } from "nsh/test";
 /** The app's settings with a system that answers as the test says. */
 const opened = async (setAtLogin: (wanted: boolean) => void, isAtLogin: () => boolean) => {
   const roles: string[] = [];
-  const app = await open("../App.tsx", {
+  const app = await open("./fake-app-settings.tsx", {
     platform: "macos",
-    storage: { "use-dsh": "here" },
     modules: {
-      "xshell-link-nsh/native": { "Link.start": () => null },
-      "dsh-host-nsh/native": { "Host.start": () => null, "Host.stop": () => null },
       "nsh/desktop": {
         "Application.launchAtLogin": isAtLogin,
         "Application.setLaunchAtLogin": setAtLogin,

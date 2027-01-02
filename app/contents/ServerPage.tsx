@@ -1,8 +1,7 @@
 // Adding an MCP server to a space. It is someone else's program or service, so the page says what that means before the
 // person adds it. What it signs in with goes to the host with the request, and never comes back.
 
-import { Scroll, type Signal, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
+import { type Signal, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import {
   Button,
@@ -19,7 +18,7 @@ import {
 } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { PageHeader } from "../home/PageHeader";
+import { Column, Page } from "../home/Page";
 import { addServer, whyNot } from "./contents";
 
 type Kind = "program" | "address";
@@ -69,17 +68,8 @@ export function ServerPage(props: { followed: Followed; id: string; onBack: () =
     trying.set(false);
   };
   return (
-    <NavPage
-      title={t("contents.add_server")}
-      header={<PageHeader title={t("contents.add_server")} onBack={props.onBack} />}
-    >
-      <Scroll
-        testID="server"
-        class="bg-background flex-1"
-        contentClass="gap-5 p-4"
-        keyboardShouldPersistTaps="handled"
-        style={{ paddingBottom: "env(keyboard-inset-height)" }}
-      >
+    <Page title={t("contents.add_server")} onBack={props.onBack}>
+      <Column testID="server">
         <Field disabled={trying()}>
           <FieldLabel>{t("contents.name")}</FieldLabel>
           <Input testID="name" value={title()} onChange={({ value }) => title.set(value)} />
@@ -159,8 +149,8 @@ export function ServerPage(props: { followed: Followed; id: string; onBack: () =
           disabled={!complete() || trouble() !== undefined}
           onPress={() => void add()}
         />
-      </Scroll>
-    </NavPage>
+      </Column>
+    </Page>
   );
 }
 

@@ -4,10 +4,12 @@ import { fromJson } from "@bufbuild/protobuf";
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { View } from "nsh";
 import { t } from "nsh/i18n";
-import { Badge, type BadgeProps, Card, ListGroup, ListRow, Text } from "xshell-ui";
+import { Badge, type BadgeProps, Card, ListGroup, ListRow } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { spaceName } from "../spaces/SpaceList";
+import { inLocalTime } from "../deliverables/time";
+import { openSpace } from "../home/places";
+import { nameIn } from "../spaces/SpaceList";
 import { Decisions } from "./Decisions";
 
 /** What waits for the person comes first, then what is under way, then the rest; in each, the last changed first. */
@@ -20,10 +22,15 @@ export function inOrder(tasks: Task[]): Task[] {
   return tasks.toSorted((one, other) => rank(one) - rank(other) || changed(other) - changed(one));
 }
 
+/** Whether it waits for the person. */
 export const needsYou = (state: TaskState | undefined) =>
   state === TaskState.INPUT_REQUIRED || state === TaskState.AUTH_REQUIRED;
 
-function badge(state: TaskState | undefined): Pick<BadgeProps, "label" | "tone"> {
+export const hasEnded = ({ status }: Task) => status !== undefined && ENDED.has(status.state);
+const ENDED = new Set([TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELED, TaskState.REJECTED]);
+
+/** Its state, as a badge. */
+export function badge(state: TaskState | undefined): Pick<BadgeProps, "label" | "tone"> {
   if (needsYou(state)) return { label: t("tasks.needs_you"), tone: "warning" };
   switch (state) {
     case TaskState.COMPLETED:
@@ -46,30 +53,38 @@ export function title(task: Task): string {
   return fromJson(TaskDetailsSchema, task.metadata?.["dsh.task"] ?? {}, { ignoreUnknownFields: true }).title;
 }
 
-export function TaskList(props: { followed: Followed }) {
-  const { tasks, spaces } = props.followed;
-  const place = (task: Task) => {
-    const space = spaces()?.find(({ id }) => id === task.contextId);
-    return space === undefined ? undefined : spaceName(space);
-  };
+/** How many of them wait for the person, in one space or in all. */
+export const waitingIn = (tasks: Task[], spaceId?: string) =>
+  tasks.filter(({ contextId, status }) => needsYou(status?.state) && (spaceId === undefined || contextId === spaceId))
+    .length;
+
+/** Each opens the space that it is from, and has what it waits for under it. */
+export function TaskList(props: { followed: Followed; tasks: Task[]; label: string }) {
+  const about = ({ contextId, status }: Task) =>
+    [nameIn(props.followed, contextId), ...(status?.timestamp ? [inLocalTime(timestampMs(status.timestamp))] : [])]
+      .filter((part) => part !== "")
+      .join(" · ");
   return (
-    <If when={tasks().length > 0} else={<Text tone="muted">{t("tasks.none")}</Text>}>
-      <Card>
-        <ListGroup accessibilityLabel={t("tasks.title")}>
-          <Each of={inOrder(tasks())} key={(task) => task.id}>
-            {(task) => (
-              <View>
-                <ListRow
-                  title={title(task())}
-                  subtitle={place(task())}
-                  trailing={<Badge {...badge(task().status?.state)} />}
-                />
-                <Decisions followed={props.followed} tasks={[task()]} />
-              </View>
-            )}
-          </Each>
-        </ListGroup>
-      </Card>
-    </If>
+    <Card>
+      <ListGroup accessibilityLabel={props.label}>
+        <Each of={inOrder(props.tasks)} key={(task) => task.id}>
+          {(task) => (
+            <View>
+              <ListRow
+                title={title(task())}
+                subtitle={about(task())}
+                trailing={<Badge {...badge(task().status?.state)} />}
+                onPress={() => openSpace(task().contextId)}
+              />
+              <If when={needsYou(task().status?.state)}>
+                <View class="gap-2 px-2 pt-1 pb-2">
+                  <Decisions followed={props.followed} tasks={[task()]} />
+                </View>
+              </If>
+            </View>
+          )}
+        </Each>
+      </ListGroup>
+    </Card>
   );
 }

@@ -13,31 +13,36 @@ const NODE = "https://nodejs.org/en/download";
 
 type StepProps = { host: Here; missing: Missing; onLater: () => void };
 
-export function Setup(props: { host: Here; missing: Missing }) {
-  const later = signal(false);
+/** `onLater` runs when the person would rather not do it now, which changes nothing. */
+export function Setup(props: StepProps) {
   return (
-    <If
-      when={later()}
-      else={
-        <Card testID="setup" class="gap-3 p-(--space-container)">
-          <View class="gap-1">
-            <Text role="caption" tone="muted">
-              {t("setup.step", { step: stepOf(props.missing) })}
-            </Text>
-            <View accessibilityLiveRegion="polite">
-              <Text role="label" headingLevel={3}>
-                {t(TITLES[props.missing.state])}
-              </Text>
-            </View>
-          </View>
-          <Step host={props.host} missing={props.missing} onLater={() => later.set(true)} />
-        </Card>
-      }
-    >
-      <Button label={t("setup.go_on")} onPress={() => later.set(false)} />
-    </If>
+    <Card testID="setup" class="gap-4 p-5">
+      <View class="gap-2">
+        <Progress step={stepOf(props.missing)} />
+        <Text role="caption" tone="muted">
+          {t("setup.step", { step: stepOf(props.missing) })}
+        </Text>
+        <View accessibilityLiveRegion="polite">
+          <Text role="title" headingLevel={2}>
+            {t(TITLES[props.missing.state])}
+          </Text>
+        </View>
+      </View>
+      <Step {...props} />
+    </Card>
   );
 }
+
+/** The same that the words under it say. */
+const Progress = (props: { step: number }) => (
+  <View class="flex-row gap-1.5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Each of={[1, 2, 3]}>
+      {(step) => (
+        <View class={"h-1 flex-1 rounded-full " + (step() <= props.step ? "bg-primary" : "bg-foreground/10")} />
+      )}
+    </Each>
+  </View>
+);
 
 const TITLES = {
   noNode: "setup.install_node",

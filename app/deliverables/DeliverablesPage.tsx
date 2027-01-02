@@ -1,12 +1,13 @@
 // Everything that was handed to the person, the newest first.
 
 import { computed, List, safeAreaInsets, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
-import { Select, Text } from "xshell-ui";
+import { Select, Skeleton, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { PageHeader } from "../home/PageHeader";
+import { Nothing } from "../home/Nothing";
+import { Page } from "../home/Page";
+import { COLUMN, footInset } from "../home/room";
 import { spaceName } from "../spaces/SpaceList";
 import { DeliverableRow } from "./DeliverableList";
 import { deliverablesOf } from "./deliverables";
@@ -22,7 +23,7 @@ const KINDS = {
 
 const EVERY = "";
 
-export function DeliverablesPage(props: { followed: Followed; onBack: () => void }) {
+export function DeliverablesPage(props: { followed: Followed }) {
   const { followed } = props;
   const insets = safeAreaInsets();
   const kind = signal<string>(EVERY);
@@ -49,43 +50,46 @@ export function DeliverablesPage(props: { followed: Followed; onBack: () => void
     ];
   };
   return (
-    <NavPage
-      title={t("deliverables.title")}
-      header={<PageHeader title={t("deliverables.title")} onBack={props.onBack} />}
-    >
-      <View testID="deliverables" class="bg-background flex-1">
-        <View class="w-full max-w-xl flex-row gap-2 self-center px-4 pt-4">
-          <Select
+    <Page testID="deliverables" title={t("deliverables.title")}>
+      <If when={followed.spaces() !== undefined} else={<Skeleton lines={3} class="m-4" />}>
+        <If when={all().length > 0} else={<Nothing title={t("deliverables.none_yet")} text={t("deliverables.none")} />}>
+          <View class={COLUMN + " flex-row gap-2 px-4 pt-4"}>
+            <Select
+              class="flex-1"
+              accessibilityLabel={t("deliverables.by_space")}
+              items={spaces()}
+              value={space()}
+              onChange={({ value }) => space.set(value ?? EVERY)}
+            />
+            <Select
+              class="flex-1"
+              accessibilityLabel={t("deliverables.by_kind")}
+              items={kinds()}
+              value={kind()}
+              onChange={({ value }) => kind.set(value ?? EVERY)}
+            />
+          </View>
+          <List
             class="flex-1"
-            accessibilityLabel={t("deliverables.by_space")}
-            items={spaces()}
-            value={space()}
-            onChange={({ value }) => space.set(value ?? EVERY)}
-          />
-          <Select
-            class="flex-1"
-            accessibilityLabel={t("deliverables.by_kind")}
-            items={kinds()}
-            value={kind()}
-            onChange={({ value }) => kind.set(value ?? EVERY)}
-          />
-        </View>
-        <List
-          class="w-full max-w-xl flex-1 self-center"
-          contentStyle={{ paddingHorizontal: 4, paddingTop: 12, paddingBottom: 16 + insets().bottom }}
-          each={shown()}
-          keyExtractor={({ id }) => id}
-          estimatedItemSize={56}
-          empty={
-            <Text tone="muted" class="p-4 text-center">
-              {t("deliverables.none_such")}
-            </Text>
-          }
-        >
-          {(deliverable) => <DeliverableRow followed={followed} deliverable={deliverable()} />}
-        </List>
-      </View>
-    </NavPage>
+            contentStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 + footInset(insets()) }}
+            each={shown()}
+            keyExtractor={({ id }) => id}
+            estimatedItemSize={56}
+            empty={
+              <Text tone="muted" class="p-4 text-center">
+                {t("deliverables.none_such")}
+              </Text>
+            }
+          >
+            {(deliverable) => (
+              <View class={COLUMN}>
+                <DeliverableRow followed={followed} deliverable={deliverable()} />
+              </View>
+            )}
+          </List>
+        </If>
+      </If>
+    </Page>
   );
 }
 

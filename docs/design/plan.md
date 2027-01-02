@@ -42,7 +42,8 @@ release.
    desktop walked by hand with screenshots; phone and web once link ships.
 
 Built since: every Bot leads spaces and works in them on one preset ([domain](domain.md#presets-bots-and-capabilities)),
-and the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)). In the app you open a
+and the SuperAgent hands out work with upstream's `subagent` ([why](plugin.md#agent-tools)). The app has the navigation that was decided, on a phone and on a desktop, and leads from its first start to the
+first thing that is asked ([what of it](interaction.md#what-is-built)). You open a
 space, read what was said in it and speak to its lead, whose answer shows as it comes, and answer what it asks, there or
 on the list of tasks. What was handed over opens in every version, with a preview, and can be saved or sent back for changes
 ([what of the screens is there](interaction.md#what-is-built)).

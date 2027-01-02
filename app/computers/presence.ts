@@ -2,9 +2,6 @@
 
 import { t } from "nsh/i18n";
 import type { HostPresence } from "xshell-link-nsh";
-import { Badge } from "xshell-ui";
-
-const TONES = { connecting: "neutral", online: "success", offline: "neutral", notPaired: "warning" } as const;
 
 /** A computer's presence, for a person to read. */
 export function presenceInWords(presence: HostPresence): string {
@@ -20,6 +17,6 @@ export function presenceInWords(presence: HostPresence): string {
   }
 }
 
-export function PresenceBadge(props: { presence: HostPresence; testID?: string }) {
-  return <Badge label={presenceInWords(props.presence)} tone={TONES[props.presence.state]} testID={props.testID} />;
-}
+/** The same where there is room for no more than a word. */
+export const briefly = (presence: HostPresence) =>
+  presence.state === "online" ? t("presence.online") : presenceInWords(presence);

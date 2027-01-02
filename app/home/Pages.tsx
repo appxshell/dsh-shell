@@ -1,39 +1,80 @@
-// What the window shows: what there is to pick from, and over it what the person has opened.
+// What is open in each of the app's places. All of them are there, and stay as they are behind the one that shows.
 
-import type { JSX } from "nsh";
-import { NavPage, NavStack } from "nsh/base";
+import { View } from "nsh";
+import { NavStack } from "nsh/base";
 
+import { PairPage } from "../computers/PairPage";
+import type { Followed } from "../connection/follow";
 import { ContentsPage } from "../contents/ContentsPage";
 import { ServerPage } from "../contents/ServerPage";
 import { SkillPage } from "../contents/SkillPage";
 import { DeliverablePage } from "../deliverables/DeliverablePage";
 import { DeliverablesPage } from "../deliverables/DeliverablesPage";
+import { SettingsPage } from "../settings/SettingsPage";
+import { AboutPage } from "../spaces/AboutPage";
 import { NewSpacePage } from "../spaces/NewSpacePage";
 import { SpacePage } from "../spaces/SpacePage";
-import { pages } from "./stack";
+import { SpacesPage } from "../spaces/SpacesPage";
+import { TasksPage } from "../tasks/TasksPage";
+import type { Computer } from "./computer";
+import { pages, type Place, place, stacks } from "./places";
+import { hasSidebar } from "./room";
 
-export function Pages(props: { home: () => JSX.Element }) {
-  const back = () => pages.pop();
+type PagesProps = {
+  computer: Computer;
+  followed: Followed;
+  isNew: (spaceId: string) => boolean;
+  /** Shows what the space has to show for itself. */
+  onAbout: (spaceId: string) => void;
+};
+
+export function Pages(props: PagesProps) {
   return (
-    <NavStack state={pages} class="flex-1">
-      {(page) => {
+    <Each of={Object.keys(stacks) as Place[]}>
+      {(one) => (
+        <View class="min-h-0 flex-1" style={{ display: one() === place() ? "flex" : "none" }}>
+          <Stack {...props} of={one()} />
+        </View>
+      )}
+    </Each>
+  );
+}
+
+function Stack(props: PagesProps & { of: Place }) {
+  const { followed } = props;
+  // A sidebar has the list of the spaces, so there is no way back to it from a space.
+  const first = () => (props.of === "spaces" && hasSidebar() ? 1 : 0);
+  return (
+    <NavStack state={stacks[props.of]} class="flex-1">
+      {(page, index) => {
+        const back = () => (index() > first() ? pages.pop : undefined);
         switch (page.name) {
-          case "home":
-            return <NavPage headerVisible={false}>{props.home()}</NavPage>;
-          case "new-space":
-            return <NewSpacePage followed={page.followed} onBack={back} />;
           case "space":
-            return <SpacePage followed={page.followed} id={page.id} draft={page.draft} onBack={back} />;
+            return (
+              <SpacePage followed={followed} id={page.id} onBack={back()} onAbout={() => props.onAbout(page.id)} />
+            );
+          case "about":
+            return <AboutPage followed={followed} id={page.id} onBack={back()} />;
           case "contents":
-            return <ContentsPage followed={page.followed} id={page.id} onBack={back} />;
+            return <ContentsPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "server":
-            return <ServerPage followed={page.followed} id={page.id} onBack={back} />;
+            return <ServerPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "skill":
-            return <SkillPage followed={page.followed} id={page.id} skill={page.skill} onBack={back} />;
+            return <SkillPage followed={followed} id={page.id} skill={page.skill} onBack={pages.pop} />;
+          case "tasks":
+            return <TasksPage followed={followed} />;
+          case "spaces":
+            return <SpacesPage followed={followed} isNew={props.isNew} />;
           case "deliverables":
-            return <DeliverablesPage followed={page.followed} onBack={back} />;
+            return <DeliverablesPage followed={followed} />;
           case "deliverable":
-            return <DeliverablePage followed={page.followed} url={page.url} onBack={back} />;
+            return <DeliverablePage followed={followed} url={page.url} onBack={pages.pop} />;
+          case "settings":
+            return <SettingsPage host={props.computer.host} onBack={pages.pop} />;
+          case "new-space":
+            return <NewSpacePage followed={followed} onBack={pages.pop} />;
+          case "pair":
+            return <PairPage onBack={pages.pop} />;
         }
       }}
     </NavStack>

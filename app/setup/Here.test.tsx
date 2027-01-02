@@ -37,8 +37,8 @@ for (const lacks of ["node", "dsh", "older", "pnpm", "plugin", "otherPlugin", "k
     await app.press("role:button[Not now]");
     await app.waitFor("role:button[Go on setting up]");
     expect(app.shows("id:setup")).toBe(false);
-    // What is wrong still shows.
-    expect(app.shows("id:status")).toBe(true);
+    // What is wrong shows over every page.
+    expect(app.shows("id:host-line")).toBe(true);
     expect(app.storage().asked).toBe(undefined);
     await app.press("role:button[Go on setting up]");
     await app.waitFor("id:setup");
@@ -91,6 +91,7 @@ for (const [code, words] of [
 
 test("the key can be changed later, and only then is asked for again", async () => {
   const app = await opened("nothing");
+  await app.press("role:button[Settings]");
   await app.press("role:button[Change the model key]");
   await app.press("role:button[Not now]");
   expect(app.storage().asked).toBe(undefined);
@@ -100,4 +101,43 @@ test("the key can be changed later, and only then is asked for again", async () 
   await app.waitFor("The new key is saved. What you say next uses it.");
   expect(app.storage().asked).toBe("key sk-another");
   expect(app.shows("id:model-key")).toBe(false);
+});
+
+test("nothing is asked of the person while nobody knows whether anything is missing", async () => {
+  const app = await opened("time");
+  await app.waitFor("Looking for dsh…");
+  expect(app.shows("id:setup") || app.shows("id:shell")).toBe(false);
+  await app.press("role:button[Install]");
+  await app.waitFor("id:setup");
+});
+
+test("once it has worked, a dsh that goes away takes nothing from the person's sight", async () => {
+  const app = await opened("nothing");
+  await app.waitFor("What can I do for you?");
+  expect(app.shows("id:host-line")).toBe(false);
+  await app.press("role:button[Stop dsh]");
+  await app.waitFor("dsh doesn't answer. Trying again.");
+  expect(app.shows("What can I do for you?")).toBe(true);
+  // Without it there is nothing for another device to use.
+  await app.press("role:button[Settings]");
+  await app.waitFor("My computers");
+  expect(app.shows("role:button[Add a device]")).toBe(false);
+});
+
+test("a code shows until a device has used it", async () => {
+  const app = await opened("nothing");
+  await app.press("role:button[Settings]");
+  await app.press("role:button[Add a device]");
+  await app.waitFor("link1code");
+  expect(app.shows("id:qr-code")).toBe(true);
+  expect(app.shows("No relay is connected, so only a device on the same network can use it.")).toBe(true);
+
+  await app.press("role:button[Cancel]");
+  await app.waitFor("link1code", { state: "gone" });
+
+  await app.press("role:button[Add a device]");
+  await app.waitFor("link1code");
+  await app.press("role:button[Another device]");
+  await app.waitFor("My iPhone has paired");
+  expect(app.shows("link1code")).toBe(false);
 });

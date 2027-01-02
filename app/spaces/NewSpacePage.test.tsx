@@ -1,8 +1,15 @@
 import { expect, open, test } from "nsh/test";
 
-async function newSpace(options: Parameters<typeof open>[1] = {}) {
-  const app = await open("./fake-new-space.tsx", { platform: "macos", ...options });
+/** A phone has the list of spaces in a tab, and a desktop beside everything else. */
+const opened = async (options: Parameters<typeof open>[1] = {}) => {
+  const app = await open("./fake-new-space.tsx", { platform: "macos", width: 1180, height: 780, ...options });
+  if (options?.platform === "ios") await app.nativeEvent("id:tabs", "change", 2);
   await app.waitFor("Trip to Kyoto");
+  return app;
+};
+
+async function newSpace(options: Parameters<typeof open>[1] = {}) {
+  const app = await opened(options);
   await app.press("role:button[New Space]");
   await app.waitFor("id:purpose");
   return app;
@@ -20,7 +27,7 @@ async function fillIn(app: App, name = "The shop") {
 
 for (const platform of ["macos", "ios"] as const) {
   test(`on ${platform} a name and what it is for are enough, and the space opens`, async () => {
-    const app = await newSpace({ platform });
+    const app = await newSpace(platform === "ios" ? { platform, width: 390, height: 844 } : { platform });
     expect(app.enabled("role:button[Create]")).toBe(false);
     await fillIn(app);
     await app.press("role:button[Create]");
@@ -48,7 +55,7 @@ test("the person picks who leads, and who is there from the start", async () => 
 });
 
 test("another device picks only folders that a space has, by their names", async () => {
-  const app = await newSpace({ platform: "ios" });
+  const app = await newSpace({ platform: "ios", width: 390, height: 844 });
   await fillIn(app);
   await app.press("Who works on it, and in which folders");
   expect(app.shows("role:button[Add folders]")).toBe(false);
@@ -68,10 +75,19 @@ test("what was typed stays when it can't be made", async () => {
 });
 
 test("the settings say who works there, and in which folders", async () => {
-  const app = await open("./fake-new-space.tsx", { platform: "macos" });
+  const app = await opened();
   await app.press("Trip to Kyoto");
-  await app.press("role:button[Settings]");
+  await app.press("Tools and skills");
   await app.waitFor("Led by General Bot");
   expect(app.shows("With Researcher")).toBe(true);
   expect(app.shows("Works in: Travel, Photos")).toBe(true);
+});
+
+test("going elsewhere leaves it, and the space that was open is there again", async () => {
+  const app = await newSpace();
+  await app.press("id:sidebar >> Tasks");
+  await app.waitFor("id:tasks");
+  await app.press("id:sidebar >> Chat");
+  await app.waitFor("id:draft");
+  expect(app.shows("id:purpose")).toBe(false);
 });

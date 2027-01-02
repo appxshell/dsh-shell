@@ -1,8 +1,7 @@
 // Making a space for a matter. A name and what it is for are enough; who works there and in which folders is there for
 // whoever wants to say it.
 
-import { Scroll, signal, View } from "nsh";
-import { NavPage } from "nsh/base";
+import { signal, View } from "nsh";
 import { FileDialog } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import {
@@ -22,8 +21,8 @@ import {
 } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
-import { PageHeader } from "../home/PageHeader";
-import { openSpace } from "../home/stack";
+import { Column, Page } from "../home/Page";
+import { openSpace } from "../home/places";
 import { bots, GENERAL } from "./bots";
 import { createSpace, foldersIn, whyNotMade } from "./new-space";
 
@@ -53,7 +52,7 @@ export function NewSpacePage(props: { followed: Followed; onBack: () => void }) 
         memberBotIds: members().filter((member) => member !== lead()),
         folders: folders().map((value) => ({ folder: { case: host.here ? "path" : "id", value } })),
       });
-      openSpace(followed, id);
+      openSpace(id);
     } catch (error) {
       // All that was typed stays, for another try.
       failure.set(whyNotMade(error));
@@ -61,14 +60,8 @@ export function NewSpacePage(props: { followed: Followed; onBack: () => void }) 
     }
   };
   return (
-    <NavPage title={t("new.title")} header={<PageHeader title={t("new.title")} onBack={props.onBack} />}>
-      <Scroll
-        testID="new-space"
-        class="bg-background flex-1"
-        contentClass="gap-5 p-4"
-        keyboardShouldPersistTaps="handled"
-        style={{ paddingBottom: "env(keyboard-inset-height)" }}
-      >
+    <Page title={t("new.title")} onBack={props.onBack}>
+      <Column testID="new-space">
         <Text tone="muted">{t("new.means")}</Text>
         <Field disabled={making()}>
           <FieldLabel>{t("contents.name")}</FieldLabel>
@@ -155,8 +148,8 @@ export function NewSpacePage(props: { followed: Followed; onBack: () => void }) 
           disabled={!complete() || trouble() !== undefined}
           onPress={() => void make()}
         />
-      </Scroll>
-    </NavPage>
+      </Column>
+    </Page>
   );
 }
 

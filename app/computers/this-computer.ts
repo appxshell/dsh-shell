@@ -23,7 +23,10 @@ const IDENTITY = "this-computer";
 
 const answer = signal(CAN_HOST ? await Storage.getItem(ANSWER) : "elsewhere");
 const identity = signal(await Storage.getItem(IDENTITY));
-const current = signal<ThisComputer>({ state: "unused" });
+// Someone who uses it sees from the start that it is being looked for.
+const current = signal<ThisComputer>({ state: answer() === "here" ? "starting" : "unused" });
+/** Settles once the host runs, or can't. */
+let starting: Promise<void> | undefined;
 
 /** Tracked where it is read, like the two below. */
 export const thisComputer = (): ThisComputer => current();
@@ -58,6 +61,7 @@ export async function stopUsingThisComputer() {
 
 /** Lets go of the host before the app ends, or the dsh it started would go on without it. */
 export async function leave() {
+  await starting;
   if (current().state === "host") await stopHere();
 }
 
@@ -66,8 +70,15 @@ async function remember(said: "here" | "elsewhere") {
   await Storage.setItem(ANSWER, said);
 }
 
-async function start() {
-  if (["starting", "host"].includes(current().state)) return;
+function start(): Promise<void> {
+  if (current().state === "host") return Promise.resolve();
+  starting ??= begin().finally(() => {
+    starting = undefined;
+  });
+  return starting;
+}
+
+async function begin() {
   current.set({ state: "starting" });
   try {
     current.set({ state: "host", host: await startHere() });

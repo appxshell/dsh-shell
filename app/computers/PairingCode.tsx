@@ -25,7 +25,10 @@ export function PairingCode(props: { create: () => Promise<Code> }) {
   };
   return (
     <View class="gap-2">
-      <If when={shown() !== null} else={<Button label={t("code.create")} onPress={() => void create()} />}>
+      <If
+        when={shown() !== null}
+        else={<Button class="self-start" label={t("code.create")} onPress={() => void create()} />}
+      >
         <Card class="items-center gap-3 p-4">
           <QrCode class="size-64" text={shown()?.text ?? ""} accessibilityLabel={t("code.qr")} />
           <Text tone="muted">{t("code.keep_to_yourself")}</Text>

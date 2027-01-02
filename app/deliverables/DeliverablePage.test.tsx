@@ -2,14 +2,16 @@ import { expect, open, test } from "nsh/test";
 
 const start = async (options: Parameters<typeof open>[1] = {}) => {
   const app = await open("./fake-deliverables.tsx", { platform: "macos", ...options });
-  await app.waitFor("All 6");
+  // On a phone the system has the tabs.
+  if (options?.platform === "ios") await app.nativeEvent("id:tabs", "change", 3);
+  else await app.press("role:tab[Deliverables]");
+  await app.waitFor("sign.md");
   return app;
 };
 
-/** One of the files, opened from the list of all. */
+/** One of the files, opened from the list. */
 const opened = async (name: string, options: Parameters<typeof open>[1] = {}) => {
   const app = await start(options);
-  await app.press("All 6");
   await app.press(name);
   await app.waitFor("id:deliverable");
   return app;
@@ -36,10 +38,8 @@ test("the newest come first, and can be narrowed to a space and a kind", async (
   const top = (title: string) => app.layout(`text:${title}`)?.y ?? Number.NaN;
   expect(top("sign.md")).toBeLessThan(top("plan.docx"));
   expect(top("plan.docx")).toBeLessThan(top("trip.html"));
-  expect(app.shows("shop.PNG")).toBe(false);
+  expect(top("trip.html")).toBeLessThan(top("shop.PNG"));
 
-  await app.press("All 6");
-  await app.waitFor("shop.PNG");
   await app.press("label:Kind");
   await app.press("Images");
   await app.waitFor("sign.md", { state: "gone" });
@@ -81,13 +81,14 @@ test("asking for changes goes back to the space, with what it is about", async (
   await app.press("role:button[Ask for changes]");
   await app.waitFor("id:draft");
   expect(app.value("id:draft")).toBe("About “sign.md”, version 2: ");
-  await app.press("role:button[Back]");
-  await app.waitFor("All 6");
+  // The deliverable is where the person left it.
+  await app.press("role:tab[Deliverables]");
+  await app.waitFor("id:deliverable");
 });
 
 test("what is handed over in a space opens from there, in that version", async () => {
   const app = await start();
-  await app.press("Chat");
+  await app.press("role:tab[Chat]");
   await app.waitFor("SuperAgent made this for you");
   await app.press("id:handed-over >> sign.md");
   await app.waitFor("From ten, every day");

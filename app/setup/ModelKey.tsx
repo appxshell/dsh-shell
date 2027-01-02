@@ -16,6 +16,7 @@ export function ModelKey(props: { onSave: (key: string) => Promise<void> }) {
         when={open()}
         else={
           <Button
+            class="self-start"
             label={t("setup.change_key")}
             onPress={() => {
               saved.set(false);

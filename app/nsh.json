@@ -9,8 +9,8 @@
   "singleInstance": true,
   "window": {
     "title": "DSH Shell",
-    "defaultSize": { "width": 1100, "height": 720 },
-    "minSize": { "width": 720, "height": 480 }
+    "defaultSize": { "width": 1180, "height": 780 },
+    "minSize": { "width": 400, "height": 480 }
   },
   "ios": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
   "macos": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
