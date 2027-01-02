@@ -381,6 +381,14 @@ export declare type BetweenSpaces = Message<"xshell.dsh.v1.BetweenSpaces"> & {
    * @generated from field: string to_space_id = 2;
    */
   toSpaceId: string;
+
+  /**
+   * What the person said to their SuperAgent, word for word, when it passes that on for them. The other lead takes this
+   * as the person's word, and the message itself as the SuperAgent's.
+   *
+   * @generated from field: string persons_words = 3;
+   */
+  personsWords: string;
 };
 
 /**

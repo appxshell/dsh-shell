@@ -109,6 +109,9 @@ message Participant {
 message BetweenSpaces {
   string from_space_id = 1;
   string to_space_id = 2;
+  // What the person said to their SuperAgent, word for word, when it passes that on for them. The other lead takes this
+  // as the person's word, and the message itself as the SuperAgent's.
+  string persons_words = 3;
 }
 
 // What A2A's Task has no field for: Task.metadata["dsh.task"].

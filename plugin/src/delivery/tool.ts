@@ -19,8 +19,11 @@ declare module "@deepseek-ai/cordis" {
   }
 }
 
-/** Gives every agent of this preset the tool, and tells each what Spaces it can write to. Members are to be denied it. */
-export function offerDelivery(ctx: Context): void {
+/**
+ * Gives every agent of this preset the tool, and tells each what Spaces it can write to. Members are to be denied it.
+ * `forPerson` lets it pass on what the person said, which is for their SuperAgent alone.
+ */
+export function offerDelivery(ctx: Context, forPerson: boolean): void {
   ctx.inject([SERVICE, "systemPrompt", "tools"], (inner) => {
     const delivery = inner[SERVICE];
     const prompt: SystemPrompt = inner.systemPrompt;
@@ -40,6 +43,14 @@ export function offerDelivery(ctx: Context): void {
               "All that the other lead has to know, and what you need from it. It doesn't see this Space. The person " +
               "can read it.",
           },
+          ...(forPerson && {
+            persons_words: {
+              type: "string" as const,
+              description:
+                "What the person told you for that Space, word for word, so that it counts there as theirs. Leave out " +
+                "what isn't for that Space, and all of it when you write for yourself.",
+            },
+          }),
         },
         output: {
           schema: {
@@ -49,15 +60,16 @@ export function offerDelivery(ctx: Context): void {
               id: { type: "string", required: true },
               to: { type: "string", required: true },
               text: { type: "string", required: true },
+              words: { type: "string" },
             },
           },
           render: () => [{ type: "text", text: "Delivered." }],
           presentationMeta: (_, sent) => noteOf(sent),
         },
-        async execute({ space, message }, { agent }) {
+        async execute({ space, message, persons_words: words }, { agent }) {
           if (agent === undefined)
             throw new ToolContextUnavailableError(`${SEND_TO_SPACE} needs the agent that calls it`);
-          return delivery.send(agent, space, message);
+          return delivery.send(agent, space, message, words);
         },
       }),
     );
