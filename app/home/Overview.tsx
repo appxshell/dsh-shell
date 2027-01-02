@@ -2,7 +2,7 @@
 
 import { cleanup, computed, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Text } from "xshell-ui";
+import { Button, Text } from "xshell-ui";
 
 import { follow } from "../connection/follow";
 import type { Connection } from "../connection/index";
@@ -42,6 +42,13 @@ export function Overview(props: OverviewProps) {
             {t("spaces.title")}
           </Text>
           <SpaceList spaces={spaces() ?? []} onOpen={({ id }) => pages.push({ name: "space", followed, id })} />
+          <View class="flex-row">
+            <Button
+              label={t("new.title")}
+              disabled={trouble() !== undefined}
+              onPress={() => pages.push({ name: "new-space", followed })}
+            />
+          </View>
         </View>
         <View class="gap-2">
           <Text role="title" headingLevel={2}>

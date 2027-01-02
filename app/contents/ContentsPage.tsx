@@ -1,6 +1,6 @@
 // What a space has for the Bots that work in it, and for no others: tools that someone else made, and skills.
 
-import type { McpServer } from "@appxshell/dsh-protocol/dsh";
+import type { McpServer, Space } from "@appxshell/dsh-protocol/dsh";
 import { type JSX, Scroll, signal, View } from "nsh";
 import { NavPage } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -10,6 +10,7 @@ import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
 import { PageHeader } from "../home/PageHeader";
 import { pages } from "../home/stack";
+import { botName } from "../spaces/bots";
 import { spaceName } from "../spaces/SpaceList";
 import { contentsOf, removeServer, removeSkill, whyNot } from "./contents";
 
@@ -24,9 +25,10 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
   const { followed, id } = props;
   const { now, trouble } = contentsOf(followed, id);
   const leaving = signal<Leaving | null>(null);
+  const space = () => followed.spaces()?.find((one) => one.id === id);
   const title = () => {
-    const space = followed.spaces()?.find((one) => one.id === id);
-    return t("contents.title", { space: space === undefined ? t("spaces.untitled") : spaceName(space) });
+    const there = space();
+    return t("contents.title", { space: there === undefined ? t("spaces.untitled") : spaceName(there) });
   };
   const away = () => followed.trouble() ?? trouble();
 
@@ -54,6 +56,7 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
             <Text tone="destructive">{inWords(away())}</Text>
           </View>
         </If>
+        <If when={space()}>{(there) => <Place space={there()} />}</If>
         <If when={now()} else={<Skeleton lines={3} />}>
           {(there) => (
             <>
@@ -120,6 +123,23 @@ export function ContentsPage(props: { followed: Followed; id: string; onBack: ()
         onConfirm={remove}
       />
     </NavPage>
+  );
+}
+
+/** Who works in a space, and in which of the person's folders. */
+function Place(props: { space: Space }) {
+  const { leadBotId, memberBotIds, folders } = props.space;
+  const members = memberBotIds.map(botName).join(t("contents.and"));
+  return (
+    <Card testID="place" class="gap-1 p-(--space-container)">
+      <Text>{t("contents.led_by", { bot: botName(leadBotId) })}</Text>
+      <If when={members !== ""}>
+        <Text>{t("contents.members", { bots: members })}</Text>
+      </If>
+      <If when={folders.length > 0}>
+        <Text>{t("contents.folders", { folders: folders.map(({ title }) => title).join(t("contents.and")) })}</Text>
+      </If>
+    </Card>
   );
 }
 

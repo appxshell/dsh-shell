@@ -291,6 +291,116 @@ spaces.untitled:
   zh-CN: 未命名
   zh-TW: 未命名
 
+new.title:
+  en: "New Space"
+  zh-CN: "新建 Space"
+  zh-TW: "新增 Space"
+
+new.means:
+  en: "A Space is for one matter that goes on for a while. A Bot leads it, and you can come back to it at any time."
+  zh-CN: "一个 Space 只管一件需要持续推进的事，由一个 Bot 牵头，你随时可以回来接着聊。"
+  zh-TW: "一個 Space 只管一件需要持續推進的事，由一個 Bot 牽頭，你隨時可以回來接著聊。"
+
+new.name_example:
+  en: "Trip to Kyoto"
+  zh-CN: "京都旅行"
+  zh-TW: "京都旅行"
+
+new.purpose:
+  en: "What is it for?"
+  zh-CN: "这个 Space 用来做什么？"
+  zh-TW: "這個 Space 用來做什麼？"
+
+new.purpose_example:
+  en: "Plan a week in Kyoto in April for the two of us"
+  zh-CN: "四月两个人去京都玩一周，帮我安排好"
+  zh-TW: "四月兩個人去京都玩一週，幫我安排好"
+
+new.purpose_means:
+  en: "It is the first thing that the Bot reads, and it starts on it at once."
+  zh-CN: "Bot 会先读这句话，然后马上开始。"
+  zh-TW: "Bot 會先讀這句話，然後馬上開始。"
+
+new.more:
+  en: "Who works on it, and in which folders"
+  zh-CN: "由谁来做，用哪些文件夹"
+  zh-TW: "由誰來做，用哪些資料夾"
+
+new.lead:
+  en: "Who leads it"
+  zh-CN: "由谁牵头"
+  zh-TW: "由誰牽頭"
+
+new.lead_means:
+  en: "The one you talk with here, who answers for the result."
+  zh-CN: "你在这里和它说话，结果由它负责。"
+  zh-TW: "你在這裡和它說話，結果由它負責。"
+
+new.members:
+  en: "Who else is there from the start"
+  zh-CN: "一开始还有谁"
+  zh-TW: "一開始還有誰"
+
+new.members_mean:
+  en: "You don't have to pick anyone: who leads brings in others when the work needs them."
+  zh-CN: "可以不选，需要时牵头的 Bot 会自己叫上其他 Bot。"
+  zh-TW: "可以不選，需要時牽頭的 Bot 會自己叫上其他 Bot。"
+
+new.folders:
+  en: "Folders"
+  zh-CN: "文件夹"
+  zh-TW: "資料夾"
+
+new.folders_mean:
+  en: "Pick folders if the work is about files on this computer. The Bots can read, change and add files in them. They ask you before they look anywhere else."
+  zh-CN: "要处理这台电脑上的文件时再选。Bot 可以查看、修改和添加里面的文件，要看其他地方会先问你。"
+  zh-TW: "要處理這部電腦上的檔案時再選。Bot 可以查看、修改和新增裡面的檔案，要看其他地方會先問你。"
+
+new.add_folder:
+  en: "Add folders"
+  zh-CN: "添加文件夹"
+  zh-TW: "新增資料夾"
+
+new.known_folders_mean:
+  en: "From this device you can pick folders that another Space works in already. The Bots can read, change and add files in them. Other folders are added in DSH Shell on the computer itself."
+  zh-CN: "在这台设备上可以选其他 Space 已经在用的文件夹，Bot 可以查看、修改和添加里面的文件。要用别的文件夹，请在那台电脑上的 DSH Shell 里新建。"
+  zh-TW: "在這部裝置上可以選其他 Space 已經在用的資料夾，Bot 可以查看、修改和新增裡面的檔案。要用別的資料夾，請在那部電腦上的 DSH Shell 裡新增。"
+
+new.no_known_folders:
+  en: "To work on files on the computer, make the Space in DSH Shell on the computer itself, where you can pick folders."
+  zh-CN: "如果要处理那台电脑上的文件，请在那台电脑上的 DSH Shell 里新建，那里可以选文件夹。"
+  zh-TW: "如果要處理那部電腦上的檔案，請在那部電腦上的 DSH Shell 裡新增，那裡可以選資料夾。"
+
+new.make:
+  en: "Create"
+  zh-CN: "创建"
+  zh-TW: "建立"
+
+new.no_folder:
+  en: "One of the folders isn't there any more. Take it out, or pick another."
+  zh-CN: "有一个文件夹已经不在了，请去掉它或换一个。"
+  zh-TW: "有一個資料夾已經不在了，請去掉它或換一個。"
+
+new.folder_not_allowed:
+  en: "One of the folders holds too much: your whole home folder, the files of dsh, or settings and keys of other programs. Pick one that is only about this matter."
+  zh-CN: "有一个文件夹范围太大：它包含你的整个个人文件夹、dsh 自己的文件，或其他程序的设置和密钥。请选只和这件事有关的文件夹。"
+  zh-TW: "有一個資料夾範圍太大：它包含你的整個個人資料夾、dsh 自己的檔案，或其他程式的設定和金鑰。請選只和這件事有關的資料夾。"
+
+bots.general:
+  en: "Planning, sorting things out, explaining, and whatever no other Bot is for"
+  zh-CN: "计划、整理、讲解，以及其他 Bot 不管的事"
+  zh-TW: "計畫、整理、講解，以及其他 Bot 不管的事"
+
+bots.researcher:
+  en: "Finds things out on the web and gives its sources"
+  zh-CN: "上网查资料，并给出来源"
+  zh-TW: "上網查資料，並給出來源"
+
+bots.writer:
+  en: "Writes, rewrites, shortens and translates texts"
+  zh-CN: "写作、改写、精简和翻译文字"
+  zh-TW: "寫作、改寫、精簡和翻譯文字"
+
 tasks.title:
   en: "Tasks"
   zh-CN: 任务
@@ -355,6 +465,11 @@ decide.risk.unknown:
   en: "DSH Shell can't tell what this may change. Allow it only if it is what you wanted."
   zh-CN: DSH Shell 判断不了它会改动什么。确实是你想要的，再允许。
   zh-TW: DSH Shell 判斷不了它會改動什麼。確實是你想要的，再允許。
+
+decide.risk.look:
+  en: "It wants to look at files outside this Space's folders. If you allow it, it reads what is there."
+  zh-CN: "它想看这个 Space 的文件夹以外的文件。允许后，它会读取那里的内容。"
+  zh-TW: "它想看這個 Space 的資料夾以外的檔案。允許後，它會讀取那裡的內容。"
 
 decide.command:
   en: "The command it would run"
@@ -727,9 +842,9 @@ preview.page:
   zh-TW: "第 %{page} 頁，共 %{pages} 頁"
 
 trouble.only_here:
-  en: "A program can be added only in DSH Shell on the computer itself."
-  zh-CN: "只有在那台电脑上的 DSH Shell 里才能添加程序。"
-  zh-TW: "只有在那部電腦上的 DSH Shell 裡才能新增程式。"
+  en: "Programs and folders can be added only in DSH Shell on the computer itself."
+  zh-CN: "只有在那台电脑上的 DSH Shell 里才能添加程序和文件夹。"
+  zh-TW: "只有在那部電腦上的 DSH Shell 裡才能新增程式和資料夾。"
 
 contents.open:
   en: "Settings"
@@ -950,6 +1065,26 @@ contents.save:
   en: "Save"
   zh-CN: "保存"
   zh-TW: "儲存"
+
+contents.led_by:
+  en: "Led by %{bot}"
+  zh-CN: "由 %{bot} 牵头"
+  zh-TW: "由 %{bot} 牽頭"
+
+contents.members:
+  en: "With %{bots}"
+  zh-CN: "成员：%{bots}"
+  zh-TW: "成員：%{bots}"
+
+contents.folders:
+  en: "Works in: %{folders}"
+  zh-CN: "使用的文件夹：%{folders}"
+  zh-TW: "使用的資料夾：%{folders}"
+
+contents.and:
+  en: ", "
+  zh-CN: "、"
+  zh-TW: "、"
 
 setup.step:
   en: "Step %{step} of 3"

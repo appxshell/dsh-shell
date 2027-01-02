@@ -7,6 +7,7 @@ import type { Followed } from "../connection/follow";
 
 export type Page =
   | { name: "home" }
+  | { name: "new-space"; followed: Followed }
   /** `draft` is what the person is about to say when it opens. */
   | { name: "space"; followed: Followed; id: string; draft?: string }
   /** What is in a space, and over it what the person adds or changes. */
@@ -20,6 +21,11 @@ export type Page =
 const HOME: Page = { name: "home" };
 
 export const pages = createNavStack<Page>([HOME]);
+
+/** Opens a space, with nothing but the first page to go back to. */
+export function openSpace(followed: Followed, id: string) {
+  pages.setRoutes([HOME, { name: "space", followed, id }]);
+}
 
 /** Opens a space with something to go on writing, and nothing but the first page to go back to. */
 export function speakIn(followed: Followed, id: string, draft: string) {
