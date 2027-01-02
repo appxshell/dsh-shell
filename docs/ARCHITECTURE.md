@@ -1,48 +1,48 @@
 # DSH Shell Architecture
 
 DSH Shell is a personal agent for everyday people, built on DeepSeek Harness (dsh). It has five parts: the app on
-each device, link between devices, the server on the user's machine, the user's own dsh, and our dsh plugin. Terms
+each device, link between devices, the host on the user's computer, the user's own dsh, and our dsh plugin. Terms
 are defined in [GLOSSARY.md](GLOSSARY.md); what the product does and why is in [design/](design/README.md); why the
 hard-to-undo choices were made is in [decisions/](decisions/).
 
 So far the plugin holds the SuperAgent, which hands work to three Bots, and a Space, where one of them leads the other
-two, all inside dsh, and answers what spaces, tasks, decisions and deliverables there are; the server connects to dsh,
-signing in through the plugin, and reads them; nothing carries them to the app yet, which is a shell that builds and
-starts. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
+two, all inside dsh, and answers what spaces, tasks, decisions and deliverables there are; the host connects to dsh,
+signing in through the plugin, and carries the answers over link to the devices paired with it; the app pairs, and shows
+the spaces and tasks as they change. The folders under [Layout](#layout) are where code goes when it arrives; each folder is created with its first
 code, not before.
 
 ## Parts
 
-| Part       | Written in                                    | Runs on                                        | Owns                                                                                                          | Never                                                |
-| ---------- | --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| App        | NSH, TSX; components from ui.xshell           | Phone, web, every computer                     | Every screen; speaks only the DSH protocol                                                                    | Talks to dsh; keeps conversations or model keys      |
-| link       | appxshell/link (`xshell-link`, `link-core`)   | Embedded in the app (client) and server (host) | Pairing, device identity, presence, direct or relayed connections                                             | Reads the DSH protocol; touches dsh                  |
-| Server     | Rust, one binary                              | Desktop (background process), headless Linux   | Holding or connecting to dsh web, signing in, installing the plugin, relaying calls and events, files, pushes | Runs agents; stores business data                    |
-| dsh        | Upstream, installed by the user, never forked | The server's machine                           | Sessions, models, tools, permissions, accounts and keys, upstream plugins                                     | Is reached by anything but the server; talks to link |
-| dsh plugin | TypeScript, to the upstream plugin rules      | Inside the user's dsh                          | SuperAgent and Bot presets, the Bot roster, spaces, tasks, decisions, deliverables, memory, schedules         | Changes dsh itself                                   |
-| Push relay | Rust service, run by us                       | Our server                                     | Sending content-free notifications through Apple's and Google's push services                                 | Sees message content; shares code with Link Relay    |
+| Part       | Written in                                             | Runs on                                                                     | Owns                                                                                                          | Never                                              |
+| ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| App        | NSH, TSX; components from ui.xshell                    | Phone, web, every computer                                                  | Every screen; speaks only the DSH protocol                                                                    | Talks to dsh; keeps conversations or model keys    |
+| link       | appxshell/link (`xshell-link-nsh`, `xshell-link-rust`) | Embedded in the app (client) and the host                                   | Pairing, device identity, presence, direct or relayed connections                                             | Reads the DSH protocol; touches dsh                |
+| Host       | Rust, a library in two programs                        | In `dsh-shell` on a computer without a screen; in the desktop app (to come) | Holding or connecting to dsh web, signing in, installing the plugin, relaying calls and events, files, pushes | Has a screen; runs agents; stores business data    |
+| dsh        | Upstream, installed by the user, never forked          | The host's computer                                                         | Sessions, models, tools, permissions, accounts and keys, upstream plugins                                     | Is reached by anything but the host; talks to link |
+| dsh plugin | TypeScript, to the upstream plugin rules               | Inside the user's dsh                                                       | SuperAgent and Bot presets, the Bot roster, spaces, tasks, decisions, deliverables, memory, schedules         | Changes dsh itself                                 |
+| Push relay | Rust service, run by us                                | Our server                                                                  | Sending content-free notifications through Apple's and Google's push services                                 | Sees message content; shares code with Link Relay  |
 
 ## Stack
 
 **App**: one NSH app in TSX for every target; Rust only as nshm crates in `app/ext/` where TSX should not do the work
 _Avoid_: React and DOM APIs, components of our own that belong in ui.xshell, a second app per platform
 
-**Server**: Rust on tokio; `link-core` compiled in as the link host; HTTP and WebSocket clients for dsh web
-_Avoid_: Node.js, a headless NSH process, a second program for link
+**Host**: Rust on tokio, a library; `xshell-link-rust` compiled in; axum for what it answers; HTTP and WebSocket clients for dsh web
+_Avoid_: Node.js, NSH in the library, a second program on a desktop, what only one of its programs needs
 
 **dsh access**: dsh web's API over the local loopback, through our plugin's Remote methods
 _Avoid_: forking or patching dsh; the dsh SDK except as a fallback; ACP; exposing dsh beyond the loopback
 
 **Business logic**: in the dsh plugin, next to the agents it drives
-_Avoid_: agent logic or a datastore in the server
+_Avoid_: agent logic or a datastore in the host
 
 **Protocol**: protobuf on the A2A v1.0 data model (`lf.a2a.v1`), with DSH's own extensions; prost and pbjson for Rust,
 generated by `build.rs` on every build; Buf and protobuf-es for TypeScript, generated into `protocol/gen/`; proto JSON
-on the wire; carried on link's streams
-_Avoid_: a protocol that renames A2A's types or states; HTTP or a second transport beside link
+on the wire; HTTP requests that link carries, by A2A's own paths
+_Avoid_: a protocol that renames A2A's types or states; a port of our own or a second transport beside link
 
 **Notifications**: our push relay, content-free; details fetched over link
-_Avoid_: push credentials in the server; content in a notification
+_Avoid_: push credentials in the host; content in a notification
 
 **Toolchain**: Bun 1.5+ for TypeScript (install, format, lint, type check, test); cargo, rustfmt and clippy for Rust;
 the `nsh` CLI for the app
@@ -54,18 +54,23 @@ _Avoid_: Node.js, npm, Vite+, separate formatters or linters
 flowchart LR
   app[app] --> protocol
   plugin --> protocol
-  server --> protocol
-  app -. link client .-> server
-  server -. dsh web Remote calls .-> plugin
-  server -. HTTPS .-> pushrelay[push-relay]
+  host --> protocol
+  cli[cli: dsh-shell] --> host
+  app -. link .-> host
+  host -. dsh web Remote calls .-> plugin
+  host -. HTTPS .-> pushrelay[push-relay]
   plugin -. upstream plugin API .-> dsh[(dsh)]
   website
 ```
 
-- `protocol/` imports nothing of ours. `app/`, `plugin/` and `server/` import only `protocol/` from this repository.
-- The app reaches the server only through link; the server reaches the plugin only through dsh web's API, which
-  it finds in the file the plugin writes in dsh's folder. No part imports another part's code across these lines.
-- Only the server talks to dsh. Nothing on a device knows dsh exists.
+- `protocol/` imports nothing of ours. `app/`, `plugin/` and `host/` import only `protocol/` from this
+  repository, and `cli/` only `host/`. Of our other packages `host/` has `xshell-link-rust`, and never NSH. `tests/` may
+  use everything.
+- The app reaches the host only through link, until the desktop app holds one; the host reaches the plugin only through
+  dsh web's API, which it finds in the file the plugin writes in dsh's folder
+  ([sign-in](reference/sign-in.md)). No part imports another part's code across these lines.
+- Inside `host/`, `link` and `control` use `service`, `service` uses `dsh`, and nothing points back.
+- Only the host talks to dsh. Nothing on a device knows dsh exists.
 - `push-relay/` and `website/` import nothing of ours.
 
 ## Layout
@@ -74,26 +79,29 @@ flowchart LR
 app/                  the DSH Shell app: one NSH app for every target
   ext/                nshm crates, only where TSX should not do the work
   <area>/             one folder per area of the app, named as in the glossary: spaces, tasks,
-                      deliverables, bots, settings, pairing
-server/               the server: one Rust binary, desktop and headless Linux alike
-  src/<module>/       one module per duty: link host, device session, relay, dsh connection (`dsh/`), event bridge,
-                      files, push, install, local control, config
-  tests/server/       the server from outside, and our agents through it, against a real dsh with our plugin and
-                      upstream's scripted model
+                      deliverables, bots, settings; and `home/`, what a joined host shows first,
+                      `connection/`, how the app reaches a host, and `computers/`, pairing with a computer and the
+                      list of them
+  locales/            what the app says, in each language
+host/                 the host: `dsh-host`, a Rust library
+  src/dsh/            finding, starting, signing in to and talking to dsh
+  src/service/        the methods an app may call, and the host's status
+  src/link/           the service as HTTP to paired devices
+  src/control/        the socket in the state folder, both ends
+cli/                  `dsh-shell`: the host on a computer without a screen, its commands and its systemd service
 plugin/               the dsh plugin, published as an npm package carrying a dsh bundle
   src/<module>/       protocol entry, records, roster, spaces, tasks, decisions, deliverables, agent tools, sign-in,
                       memory, delivery, schedules
 protocol/             the DSH protocol: proto sources beside a2a.proto, generating a TypeScript package and a Rust crate
 push-relay/           the push relay: a small Rust service run by us
-website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/; the pairing page at /pair and
-                      the files that name the app to iOS and Android
-tests/                walkthroughs that cross parts: a real dsh, a fake model server, the plugin and the server
+website/              dsh.xshell.app: Astro with Fumadocs, English at / and Chinese at /zh/
+tests/                the plugin, the host and the programs, against a real dsh and upstream's scripted model
 tools/                the repository's own checks (the gate) and what `fix` writes (versions)
 docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, specs/
 ```
 
-- The repository is a Bun workspace (`app`, `plugin`, `protocol`, `website`) beside a Cargo workspace (`server`,
-  `push-relay`, `protocol`). The root's `check`, `fix` and `test` cover both.
+- The repository is a Bun workspace (`app`, `plugin`, `protocol`, `website`) beside a Cargo workspace (`host`,
+  `cli`, `tests`, `push-relay`, `protocol`). The root's `check`, `fix` and `test` cover both.
 - `protocol/` is one folder with both a `package.json` and a `Cargo.toml`; generated code is never edited by hand and
   `check` fails when it is out of date. `proto/a2a.proto` is A2A's own file, taken whole at v1.0.1, and
   `proto/google/api/` is what it imports; neither is edited here.
@@ -104,30 +112,30 @@ docs/                 GLOSSARY, ARCHITECTURE, reference/, design/, decisions/, s
 - The supported dsh version is pinned once, in `plugin/package.json` (`engines.dsh`), where dsh itself also checks it
   when the plugin is installed. The dsh and the scripted model that tests run, and the dsh packages whose types the
   plugin uses, are development dependencies, and `check` fails when their version differs from it. What the plugin runs
-  with is a peer dependency of the same version: the dsh it is in provides it. The server will read it from there at build time.
+  with is a peer dependency of the same version: the dsh it is in provides it. The host will read it from there at build time.
 - ui.xshell has no release yet, so `app/nsh.json` pins it to a commit. `app/theme.json` is ui.xshell's
   `theme/app-theme.json` at that commit, unedited; the two move together.
 
 ## Seams
 
-**dsh connection** (`server/src/dsh/`): how the server reaches dsh web, and the only code that knows its wire format.
+**dsh connection** (`host/src/dsh/`): how the host reaches dsh web, and the only code that knows its wire format.
 It carries dsh's JSON and our plugin's without reading it
 _Adapters_: hold (start `dsh --profile web --no-open` on the loopback, start it again when it dies, stop it), connect (the
 dsh web that is already running, found and signed in to through our plugin)
 
-**Model** (`server/tests/`, `tests/`): what dsh calls for completions in tests
+**Model** (`tests/`): what dsh calls for completions in tests
 _Adapters_: DeepSeek, upstream's `dsh-llm-mock-server`, which replies from a script
 
 **Push provider** (`push-relay/`): where a notification goes
 _Adapters_: Apple Push Notification service, Firebase Cloud Messaging
 
-**Server connection** (`app/`): how the app reaches a server
-_Adapters_: link client, an in-process fake for the app's own tests
+**Host connection** (`app/connection/`): how the app reaches a host
+_Adapters_: over link, an in-process fake for the app's own tests
 
 ## Status
 
 What is settled, what is proposed and what is unverified is marked on each page of [design/](design/README.md). In
-short: the five parts, the server in Rust, the plugin implementing the protocol, the protocol following A2A and the
+short: the five parts, the host as a Rust library ([0013](decisions/0013-host-is-a-library.md)), the plugin implementing the protocol, the protocol following A2A and the
 layout above ([0009](decisions/0009-one-repository-two-workspaces.md)) are settled; several upstream capabilities the
 plugin needs are verified only against documentation or without a model (see
 [design/upstream.md](design/upstream.md)).

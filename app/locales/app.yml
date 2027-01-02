@@ -1,0 +1,232 @@
+_version: 2
+
+about:
+  en: "Built on DeepSeek Harness. Not an official DeepSeek product."
+  zh-CN: 基于 DeepSeek Harness 构建，并非 DeepSeek 官方产品。
+  zh-TW: 以 DeepSeek Harness 打造，並非 DeepSeek 官方產品。
+
+pair.how:
+  en: "On the computer that has dsh, start `dsh-shell run`, then `dsh-shell pair`. It shows a pairing code: scan it, or paste its text."
+  zh-CN: 在装有 dsh 的电脑上启动 `dsh-shell run`，再运行 `dsh-shell pair`，它会显示配对码。扫描它，或粘贴它的文本。
+  zh-TW: 在裝有 dsh 的電腦上啟動 `dsh-shell run`，再執行 `dsh-shell pair`，它會顯示配對碼。掃描它，或貼上它的文字。
+
+pair.scan:
+  en: "Scan the pairing code"
+  zh-CN: "扫描配对码"
+  zh-TW: "掃描配對碼"
+
+pair.paste:
+  en: "Paste the pairing code"
+  zh-CN: "粘贴配对码"
+  zh-TW: "貼上配對碼"
+
+pair.code:
+  en: "Pairing code"
+  zh-CN: "配对码"
+  zh-TW: "配對碼"
+
+pair.pair:
+  en: "Pair"
+  zh-CN: "配对"
+  zh-TW: "配對"
+
+scan.aim:
+  en: "Point the camera at the QR code on the computer"
+  zh-CN: "将相机对准电脑上的二维码"
+  zh-TW: "將相機對準電腦上的 QR 碼"
+
+scan.none:
+  en: "This device has no camera. Paste the code instead."
+  zh-CN: "这台设备没有相机。请改为粘贴配对码。"
+  zh-TW: "這部裝置沒有相機。請改為貼上配對碼。"
+
+scan.denied:
+  en: "This app may not use the camera. Allow it in the system's settings, or paste the code instead."
+  zh-CN: "这个应用不能使用相机。请在系统设置里允许，或改为粘贴配对码。"
+  zh-TW: "這個應用程式不能使用相機。請在系統設定裡允許，或改為貼上配對碼。"
+
+scan.failed:
+  en: "The camera stopped working. Try again, or paste the code instead."
+  zh-CN: "相机停止工作了。请重试，或改为粘贴配对码。"
+  zh-TW: "相機停止運作了。請重試，或改為貼上配對碼。"
+
+computers.title:
+  en: "My computers"
+  zh-CN: "我的电脑"
+  zh-TW: "我的電腦"
+
+computers.remove:
+  en: "Remove"
+  zh-CN: "移除"
+  zh-TW: "移除"
+
+computers.remove_computer:
+  en: "Remove %{computer}"
+  zh-CN: "移除“%{computer}”"
+  zh-TW: "移除「%{computer}」"
+
+computers.remove_question:
+  en: "Remove %{computer}?"
+  zh-CN: "移除“%{computer}”？"
+  zh-TW: "移除「%{computer}」？"
+
+computers.remove_means:
+  en: "To pair again you need a new code. The computer keeps this device on its list until you remove it there."
+  zh-CN: "再次配对需要新的配对码。那台电脑仍会保留这台设备，直到你在那边移除它。"
+  zh-TW: "再次配對需要新的配對碼。那部電腦仍會保留這部裝置，直到你在那邊移除它。"
+
+computers.cancel:
+  en: "Cancel"
+  zh-CN: "取消"
+  zh-TW: "取消"
+
+computers.pair_again:
+  en: "Pair again with a new code"
+  zh-CN: "请用新的配对码重新配对"
+  zh-TW: "請用新的配對碼重新配對"
+
+presence.connecting:
+  en: "Connecting…"
+  zh-CN: "正在连接…"
+  zh-TW: "正在連線…"
+
+presence.direct:
+  en: "Online · Direct · %{round_trip} ms"
+  zh-CN: "在线 · 直连 · %{round_trip} 毫秒"
+  zh-TW: "在線 · 直連 · %{round_trip} 毫秒"
+
+presence.relayed:
+  en: "Online · Relayed · %{round_trip} ms"
+  zh-CN: "在线 · 中继 · %{round_trip} 毫秒"
+  zh-TW: "在線 · 中繼 · %{round_trip} 毫秒"
+
+presence.offline:
+  en: "Offline"
+  zh-CN: "离线"
+  zh-TW: "離線"
+
+presence.not_paired:
+  en: "Removed this device"
+  zh-CN: "已移除这台设备"
+  zh-TW: "已移除這部裝置"
+
+# By the codes in link's reference.
+failures.ERR_LINK_INVALID_CODE:
+  en: "This is not a pairing code, or it comes from a newer version"
+  zh-CN: "这不是配对码，或者来自更新的版本"
+  zh-TW: "這不是配對碼，或者來自更新的版本"
+
+failures.ERR_LINK_USED:
+  en: "This code has already been used. Make a new one on the computer."
+  zh-CN: "这个配对码已经用过。请在电脑上重新生成一个。"
+  zh-TW: "這個配對碼已經用過。請在電腦上重新產生一個。"
+
+failures.ERR_LINK_EXPIRED:
+  en: "This code has expired. Make a new one on the computer."
+  zh-CN: "这个配对码已过期。请在电脑上重新生成一个。"
+  zh-TW: "這個配對碼已過期。請在電腦上重新產生一個。"
+
+failures.ERR_LINK_UNKNOWN_CODE:
+  en: "The computer doesn't know this code any more. Make a new one there."
+  zh-CN: "电脑已不认识这个配对码。请在电脑上重新生成一个。"
+  zh-TW: "電腦已不認得這個配對碼。請在電腦上重新產生一個。"
+
+failures.ERR_LINK_UNREACHABLE:
+  en: "The computer can't be reached. Check that it is running and that both devices are online."
+  zh-CN: "连不上这台电脑。请确认它正在运行，并且两台设备都已联网。"
+  zh-TW: "連不上這部電腦。請確認它正在執行，並且兩部裝置都已連網。"
+
+failures.ERR_LINK_HOST_FAILED:
+  en: "The computer couldn't do it. Look at its screen, then try again."
+  zh-CN: "电脑没能完成。请查看它的屏幕，然后重试。"
+  zh-TW: "電腦沒能完成。請查看它的螢幕，然後重試。"
+
+failures.ERR_LINK_NOT_UNDERSTOOD:
+  en: "This app and the computer don't understand each other. Update both."
+  zh-CN: "这个应用和电脑的版本对不上。请把两边都更新。"
+  zh-TW: "這個應用程式和電腦的版本對不上。請把兩邊都更新。"
+
+failures.ERR_LINK_NOT_SAVED:
+  en: "This device couldn't save the change. Free some space, then try again."
+  zh-CN: "这台设备没能保存更改。请腾出一些空间，然后重试。"
+  zh-TW: "這部裝置沒能儲存變更。請騰出一些空間，然後重試。"
+
+spaces.title:
+  en: "Spaces"
+  zh-CN: Space
+  zh-TW: Space
+
+spaces.chat:
+  en: "Chat"
+  zh-CN: 聊天
+  zh-TW: 聊天
+
+spaces.untitled:
+  en: "Untitled"
+  zh-CN: 未命名
+  zh-TW: 未命名
+
+tasks.title:
+  en: "Tasks"
+  zh-CN: 任务
+  zh-TW: 任務
+
+tasks.none:
+  en: "No tasks yet"
+  zh-CN: 还没有任务
+  zh-TW: 還沒有任務
+
+tasks.needs_you:
+  en: "Needs you"
+  zh-CN: 需要你
+  zh-TW: 需要你
+
+tasks.working:
+  en: "Working"
+  zh-CN: 进行中
+  zh-TW: 進行中
+
+tasks.completed:
+  en: "Finished"
+  zh-CN: 已完成
+  zh-TW: 已完成
+
+tasks.failed:
+  en: "Failed"
+  zh-CN: 失败
+  zh-TW: 失敗
+
+tasks.canceled:
+  en: "Stopped"
+  zh-CN: 已停止
+  zh-TW: 已停止
+
+tasks.rejected:
+  en: "Handed back"
+  zh-CN: 已退回
+  zh-TW: 已退回
+
+trouble.dsh_offline:
+  en: "The computer is there, but its dsh doesn't answer. Trying again."
+  zh-CN: 电脑在线，但它的 dsh 没有响应，正在重试。
+  zh-TW: 電腦在線，但它的 dsh 沒有回應，正在重試。
+
+trouble.no_plugin:
+  en: "The computer's dsh doesn't have the DSH Shell plugin. Install it there."
+  zh-CN: 那台电脑的 dsh 没有安装 DSH Shell 插件，请在那边安装。
+  zh-TW: 那部電腦的 dsh 沒有安裝 DSH Shell 外掛，請在那邊安裝。
+
+trouble.other_version:
+  en: "DSH Shell here and on the computer are of different versions. Update both."
+  zh-CN: 这里和那台电脑上的 DSH Shell 版本对不上，请把两边都更新。
+  zh-TW: 這裡和那部電腦上的 DSH Shell 版本對不上，請把兩邊都更新。
+
+trouble.not_paired:
+  en: "The computer has removed this device. Pair again with a new code."
+  zh-CN: 那台电脑已移除这台设备，请用新的配对码重新配对。
+  zh-TW: 那部電腦已移除這部裝置，請用新的配對碼重新配對。
+
+trouble.host_offline:
+  en: "The computer can't be reached. Check that it is on and that DSH Shell is running there. Trying again."
+  zh-CN: 连不上那台电脑。请确认它已开机，并且 DSH Shell 正在运行。正在重试。
+  zh-TW: 連不上那部電腦。請確認它已開機，而且 DSH Shell 正在執行。正在重試。

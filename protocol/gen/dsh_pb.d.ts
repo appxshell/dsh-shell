@@ -16,7 +16,7 @@ import type { Artifact, StreamResponse } from "./a2a_pb";
 export declare const file_dsh: GenFile;
 
 /**
- * The versions one side speaks. An app and a server exchange them before anything else, and every Sync stream starts with
+ * The versions one side speaks. An app and a host exchange them before anything else, and every Sync stream starts with
  * the plugin's.
  *
  * @generated from message xshell.dsh.v1.Versions

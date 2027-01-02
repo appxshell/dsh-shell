@@ -1,5 +1,5 @@
 // How a Space's lead is put together, and which Spaces get a task board. What happens in a Space is walked in
-// `server/tests/server/space.rs`.
+// `tests/space.rs`.
 
 import { expect, test } from "bun:test";
 
@@ -19,7 +19,7 @@ async function offered(): Promise<Map<string, PresetDefinition>> {
     return Promise.resolve(() => Promise.resolve());
   };
   context.provide("agentPresets", { register });
-  await context.plugin(Roster);
+  await context.use(Roster);
   return presets;
 }
 
@@ -70,7 +70,7 @@ test.each([
   const context = new Context();
   const setEnabled = ({ id }: { id: string }, on: boolean) => (set.push([id, on]), Promise.resolve());
   context.provide("agentTeams", { setEnabled });
-  await context.plugin(TeamMode, { enabled });
+  await context.use(TeamMode, { enabled });
   const agent = { id: "session-1", session: { header: { origin } } };
   (context.emit as (event: string, payload: unknown) => void)("agent/status", { agent, status });
   expect(set).toEqual(expected.map(([id, on]) => [id, on]));

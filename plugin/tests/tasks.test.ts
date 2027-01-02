@@ -1,4 +1,4 @@
-// The rules of the lists and of a lead's task. That dsh sets them off is walked in `server/tests/server/protocol.rs`.
+// The rules of the lists and of a lead's task. That dsh sets them off is walked in `tests/protocol.rs`.
 
 import { expect, test } from "bun:test";
 

@@ -1,12 +1,13 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. It can only be read from so far; what is still to come is in
-[design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the server passes it on.
+[design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+to paired devices over link.
 
 ## Usage
 
 For whatever shows a person their spaces, the tasks in them, what waits for their decision and what was handed to them:
-the app, and the server on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
+the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
@@ -14,13 +15,12 @@ Search terms: A2A, tasks, needs you, approvals, questions, files, versions, live
 
 ## When not to use
 
-| Need                                               | Use instead                                                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Speak in a space, or answer a decision             | dsh's own web interface, until `SendMessage` [is there](../design/protocol.md#methods-still-to-come) |
-| Open a deliverable's file                          | The file itself, on the server's machine, until `OpenFile` is there                                  |
-| Read what was said in a space                      | dsh's own web interface, until `ListSpaceTimeline` is there                                          |
-| Follow what the members of a space do in detail    | Nothing: the protocol tells only of the lead's task, on purpose                                      |
-| Reach the plugin from outside the server's machine | Nothing yet: carrying the protocol over link is [the next step](../design/plan.md#m0)                |
+| Need                                            | Use instead                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Speak in a space, or answer a decision          | dsh's own web interface, until `SendMessage` [is there](../design/protocol.md#methods-still-to-come) |
+| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there                                    |
+| Read what was said in a space                   | dsh's own web interface, until `ListSpaceTimeline` is there                                          |
+| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                                      |
 
 ## API
 
@@ -62,24 +62,58 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 
 ### Errors
 
-| Name                 | When                                                |
-| -------------------- | --------------------------------------------------- |
-| `InvalidParamsError` | The request isn't the message that the method takes |
-| `TaskNotFoundError`  | `GetTask` for a task that isn't there               |
+| Name                 | When                                                | Over link |
+| -------------------- | --------------------------------------------------- | --------- |
+| `InvalidParamsError` | The request isn't the message that the method takes | 400       |
+| `TaskNotFoundError`  | `GetTask` for a task that isn't there               | 404       |
 
-### In the server
+Over link, the host adds its own:
 
-| Name                                 | Type                               | Description                                                                                                                                   |
-| ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `relay::call(&dsh, method, request)` | `Result<Value, RelayError>`        | One of the methods above but `Sync`, by name. Any other name is refused here and never reaches dsh                                            |
-| `relay::sync(&dsh)`                  | `Result<Subscription, RelayError>` | Opens `Sync` and takes its first frame. `RelayError::OtherVersion` when the plugin speaks other versions, `NoPlugin` when dsh runs without it |
+| Name                   | When                                                           | Over link |
+| ---------------------- | -------------------------------------------------------------- | --------- |
+| `MethodNotFoundError`  | The host has nothing at that path, or only takes a `GET` there | 404       |
+| `InternalError`        | dsh or the plugin failed at it                                 | 500       |
+| `dshOfflineError`      | The host is there, but dsh isn't                               | 503       |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                          | 503       |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host | 503       |
+
+### Over link
+
+HTTP requests, which link carries to the host; the host opens no port for them. The paths are those that A2A gives
+its own methods in `a2a.proto`, and ours follow them:
+
+| Request                       | Method             |
+| ----------------------------- | ------------------ |
+| `GET /spaces`                 | `ListSpaces`       |
+| `GET /tasks`                  | `ListTasks`        |
+| `GET /tasks/{id}`             | `GetTask`          |
+| `GET /deliverables?spaceId=…` | `ListDeliverables` |
+| `GET /sync`                   | `Sync`             |
+
+- **The request's other fields** are the query, by their names in proto JSON:
+  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`.
+- **The answer** is the method's, as JSON, with status 200. An error has the status above and the body
+  `{"error": {"name": …, "message": …}}`. Go by the name; the message is for a log, not for the person.
+- **`Sync`** answers with a line for each `SyncFrame` (`application/x-ndjson`), the first with the versions, for as long as
+  the device reads. The answer ends when the host loses the plugin. The device then asks for `/sync` again, which says
+  why while it can't be had, and reads the lists again.
+- **Before the host is ready** link itself answers 503, without a body.
+- In the app, `Connection` (`app/connection/`) does this, and `linked(host)` gives one for a joined host.
+
+### In the host
+
+| Name                                | Type                              | Description                                                                                                                                  |
+| ----------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Host::call(method, request)`       | `Result<Value, CallError>`        | One of the methods above but `Sync`, by name. Any other name is refused here and never reaches dsh                                           |
+| `Host::sync()`                      | `Result<Subscription, CallError>` | Opens `Sync` and takes its first frame. `CallError::OtherVersion` when the plugin speaks other versions, `NoPlugin` when dsh runs without it |
+| `Host::status()`, `Host::changes()` | `Status`, `Changes`               | What stands between the person and their work, and when that or the devices have changed                                                     |
 
 ## Examples
 
-What waits for the person, in every space. The request:
+What waits for the person, in every space. The request over link:
 
-```json
-{ "status": "TASK_STATE_INPUT_REQUIRED" }
+```http
+GET /tasks?status=TASK_STATE_INPUT_REQUIRED
 ```
 
 A task among the answers:
@@ -110,17 +144,17 @@ A task among the answers:
 }
 ```
 
-Showing everything and keeping it current, in the server. The stream is opened first, so nothing falls between the lists
+Showing everything and keeping it current, in the host. The stream is opened first, so nothing falls between the lists
 and the first change:
 
 ```rust
-use dsh_shell_server::{dsh::Dsh, relay};
+use dsh_host::{Host, service::CallError};
 use serde_json::json;
 
-async fn follow(dsh: &Dsh) -> Result<(), relay::RelayError> {
-    let mut changes = relay::sync(dsh).await?;
-    let spaces = relay::call(dsh, "ListSpaces", json!({})).await?;
-    let tasks = relay::call(dsh, "ListTasks", json!({ "includeArtifacts": true })).await?;
+async fn follow(host: &Host) -> Result<(), CallError> {
+    let mut changes = host.sync().await?;
+    let spaces = host.call("ListSpaces", json!({})).await?;
+    let tasks = host.call("ListTasks", json!({ "includeArtifacts": true })).await?;
     println!("{spaces}\n{tasks}");
     while let Some(change) = changes.next().await {
         println!("{}", change?);

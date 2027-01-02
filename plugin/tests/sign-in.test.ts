@@ -32,7 +32,7 @@ async function load(origin: string) {
   };
   const context = new Context();
   for (const [name, service] of Object.entries(services)) context.provide(name, service);
-  const plugin = await context.plugin(SignIn);
+  const plugin = await context.use(SignIn);
   return { plugin, providers, routes };
 }
 
@@ -46,8 +46,8 @@ async function told(): Promise<SignIn.RunningDsh> {
   return told();
 }
 
-test("the proof is the one the server expects", () => {
-  // The server's test in `server/src/dsh/running.rs` has the same three values.
+test("the proof is the one the host expects", () => {
+  // The host's test in `host/src/dsh/running.rs` has the same three values.
   expect(SignIn.proof("a-secret", "0123456789abcdef".repeat(4))).toBe(
     "d929d734ded1e228f88b25a6086753ff63de06ac2d7de4f1922118b6a7d3193d",
   );
@@ -90,7 +90,7 @@ test("the file goes when the plugin does, and those of killed processes go when 
 });
 
 test.each(["http://192.168.1.4:3080", "https://127.0.0.1:3080"])(
-  "%s, which the server can't use, is left alone",
+  "%s, which the host can't use, is left alone",
   async (origin) => {
     const { providers, routes } = await load(origin);
     expect([...providers, ...routes]).toEqual([]);

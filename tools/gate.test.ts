@@ -25,7 +25,8 @@ beforeEach(() => {
     "plugin/package.json": '{\n  "name": "plugin",\n  "version": "0.2.0"\n}\n',
     "protocol/package.json": '{\n  "name": "protocol",\n  "version": "0.2.0"\n}\n',
     "protocol/Cargo.toml": "",
-    "server/Cargo.toml": "[dependencies]\ndsh-protocol.workspace = true\n",
+    "host/Cargo.toml": "[dependencies]\ndsh-protocol.workspace = true\nxshell-link-rust.workspace = true\n",
+    "cli/Cargo.toml": "[dependencies]\ndsh-host.workspace = true\n",
     "Cargo.toml": '[workspace.package]\nversion = "0.2.0"\n',
   });
 });
@@ -34,25 +35,28 @@ afterEach(() => rmSync(root, { recursive: true }));
 
 test("a folder that Layout doesn't list is reported", () => {
   expect(layout(root).toSorted()).toEqual([
+    'cli/: not listed in docs/ARCHITECTURE.md, "Layout"',
+    'host/: not listed in docs/ARCHITECTURE.md, "Layout"',
     'protocol/: not listed in docs/ARCHITECTURE.md, "Layout"',
-    'server/: not listed in docs/ARCHITECTURE.md, "Layout"',
   ]);
 });
 
-test("a part imports only the protocol", () => {
+test("a part uses only what its layer allows", () => {
   expect(layers(root)).toEqual([]);
 
   write({
     "app/bad.ts": 'import type { Space } from "../plugin/src/spaces";\n',
     "plugin/src/bad.ts": 'import { App } from "@appxshell/dsh";\n',
     "protocol/bad.ts": 'export * from "@appxshell/dsh-plugin";\n',
-    "server/Cargo.toml": '[dependencies]\ndsh-push-relay = { path = "../push-relay" }\n',
+    "host/Cargo.toml": '[dependencies]\nnsh = "0.12"\n',
+    "cli/Cargo.toml": "[dependencies]\ndsh-protocol.workspace = true\n",
   });
   expect(layers(root).toSorted()).toEqual([
     'app/bad.ts: may not import "../plugin/src/spaces"',
+    'cli/Cargo.toml: may not depend on "dsh-protocol"',
+    'host/Cargo.toml: may not depend on "nsh"',
     'plugin/src/bad.ts: may not import "@appxshell/dsh"',
     'protocol/bad.ts: may not import "@appxshell/dsh-plugin"',
-    'server/Cargo.toml: may not depend on "dsh-push-relay"',
   ]);
 });
 

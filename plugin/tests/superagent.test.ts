@@ -1,5 +1,5 @@
 // What a real dsh with a scripted model can't be brought to; the way through is walked in
-// `server/tests/server/superagent.rs`.
+// `tests/superagent.rs`.
 
 import { expect, test } from "bun:test";
 
@@ -32,7 +32,7 @@ async function superAgent(result: Promise<SubagentResult>) {
     startActivation: (spec: SubagentActivationSpec) => (started.push(spec), Promise.resolve({ result })),
   });
   context.provide("tools", { register: (tool: ToolDefinition) => tools.push(tool) });
-  await context.plugin(DispatchBot);
+  await context.use(DispatchBot);
 
   const exec = { agent, signal: new AbortController().signal } as unknown as ToolRunContext;
   const dispatch = (args: unknown) => tools[0]?.execute(args, exec);

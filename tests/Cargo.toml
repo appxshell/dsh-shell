@@ -1,0 +1,27 @@
+[package]
+name = "dsh-tests"
+description = "The plugin, the host and the programs against a real dsh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+autotests = false
+
+[[test]]
+name = "dsh-tests"
+path = "main.rs"
+
+[dev-dependencies]
+dsh-host.workspace = true
+dsh-protocol.workspace = true
+pbjson-types = "0.9.0"
+serde = "1.0.230"
+serde_json.workspace = true
+tempfile = "3.27.0"
+tokio = { workspace = true, features = ["io-util", "macros", "process", "rt-multi-thread", "time"] }
+xshell-link-rust.workspace = true
+
+[lints]
+workspace = true

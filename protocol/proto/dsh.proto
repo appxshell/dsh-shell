@@ -6,7 +6,7 @@ package xshell.dsh.v1;
 import "a2a.proto";
 import "google/protobuf/timestamp.proto";
 
-// The versions one side speaks. An app and a server exchange them before anything else, and every Sync stream starts with
+// The versions one side speaks. An app and a host exchange them before anything else, and every Sync stream starts with
 // the plugin's.
 message Versions {
   // The DSH protocol, such as "v1".

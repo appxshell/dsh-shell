@@ -3,7 +3,7 @@
   "id": "app.xshell.dsh",
   "version": "0.0.0",
   "build": 1,
-  "nsh": ">=0.11.0",
+  "nsh": ">=0.12.0",
   "appearance": "system",
   "theme": "theme.json",
   "window": {
@@ -11,7 +11,13 @@
     "defaultSize": { "width": 1100, "height": 720 },
     "minSize": { "width": 720, "height": 480 }
   },
+  "ios": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
+  "macos": { "infoPlist": { "NSCameraUsageDescription": "Scans the pairing code that your computer shows." } },
   "dependencies": {
-    "xshell-ui": { "github": "appxshell/ui", "rev": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822" }
-  }
+    "nsh-camera": "0.6",
+    "nsh-qr-code": "0.7",
+    "xshell-link-nsh": { "github": "appxshell/link", "rev": "41c24da31a70c1365d1ac39f1b9eee682c39ee15" },
+    "xshell-ui": { "github": "appxshell/ui", "rev": "2c6a9d47aca647352f277066089f205e0c67be43" }
+  },
+  "locales": ["zh-CN", "zh-TW"]
 }

@@ -2,11 +2,49 @@
   "version": 2,
   "packages": [
     {
+      "name": "nsh-camera",
+      "version": "0.6.2",
+      "source": "crates.io",
+      "checksum": "sha256-721f833b66f7fd0d040dc49982d2173b19d1f659e070854d7ba12a37d65b50ac",
+      "dir": "nsh-camera/0.6.2",
+      "module": "nsh-camera/native",
+      "exports": {
+        "nsh-camera": "tsx/index.ts",
+        "nsh-camera/memory": "tsx/memory.ts",
+        "nsh-camera/rust": "tsx/rust.ts"
+      }
+    },
+    {
+      "name": "nsh-qr-code",
+      "version": "0.7.1",
+      "source": "crates.io",
+      "checksum": "sha256-25795f78fb09be46824cbe22035931a30be449cade122c4214f62aa84cb06910",
+      "dir": "nsh-qr-code/0.7.1",
+      "module": "nsh-qr-code/native",
+      "exports": {
+        "nsh-qr-code": "tsx/index.ts",
+        "nsh-qr-code/camera": "tsx/camera.ts",
+        "nsh-qr-code/memory": "tsx/memory.ts",
+        "nsh-qr-code/rust": "tsx/rust.ts"
+      }
+    },
+    {
+      "name": "xshell-link-nsh",
+      "version": "0.0.0",
+      "source": "git+https://github.com/appxshell/link?rev=41c24da31a70c1365d1ac39f1b9eee682c39ee15",
+      "commit": "41c24da31a70c1365d1ac39f1b9eee682c39ee15",
+      "dir": "github.com/appxshell/link/41c24da31a70c1365d1ac39f1b9eee682c39ee15",
+      "module": "xshell-link-nsh/native",
+      "exports": {
+        "xshell-link-nsh": "src/index.ts"
+      }
+    },
+    {
       "name": "xshell-ui",
       "version": "0.0.0",
-      "source": "git+https://github.com/appxshell/ui?rev=a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
-      "commit": "a00fb6d2e19d0e7127b332b9dbefe8b563c01822",
-      "dir": "github.com/appxshell/ui/a00fb6d2e19d",
+      "source": "git+https://github.com/appxshell/ui?rev=2c6a9d47aca647352f277066089f205e0c67be43",
+      "commit": "2c6a9d47aca647352f277066089f205e0c67be43",
+      "dir": "github.com/appxshell/ui/2c6a9d47aca647352f277066089f205e0c67be43",
       "exports": {
         "xshell-ui": "components/index.ts",
         "xshell-ui/theme": "theme/index.ts",

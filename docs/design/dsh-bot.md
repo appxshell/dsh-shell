@@ -31,7 +31,7 @@ used the official client model. Local authentication was `GET /connect?token=…
 - **Pitfalls written down as docs and tests**: NSH's `fetch` sends the whole system cookie jar (once 57 stale cookies,
   and dsh answered 431), so set the `Cookie` header explicitly; dsh pings every 2 seconds and drops after two misses,
   while NSH's WebSocket stops reading after 8 queued frames; NSH builds disable the `Function` constructor, so the
-  official SDK must be pre-bundled as static ESM; NSH has no `chmod` or keychain. These still matter where the server
+  official SDK must be pre-bundled as static ESM; NSH has no `chmod` or keychain. These still matter where the host
   calls dsh web.
 - **Engineering habits**: a glossary, decision records, test layers with budgets, end-to-end tests against a pinned
   real dsh.

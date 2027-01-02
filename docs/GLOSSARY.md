@@ -141,24 +141,29 @@ A rule that has a space do something at a set time or on repeat. The result arri
 _Avoid_: cron, routine, reminder
 
 **Main folder, extra folders**:
-Folders on the server's machine that a space works in: one main folder and any number of extra ones. The default Space
+Folders on the host's machine that a space works in: one main folder and any number of extra ones. The default Space
 has none. A connected GitHub repository is one of them.
 _Avoid_: workspace, project directory
 
 ### System
 
 **Device**:
-A phone, computer or browser running DSH Shell and paired with your server.
+A phone, computer or browser running DSH Shell and paired with a computer of yours.
 
-**Pairing link, pairing page**:
-What your server offers to add a device: a web link that works once and for a few minutes, shown as a QR code to scan
-and as text to paste. The page is what the link opens on a phone where DSH Shell doesn't open.
-_Avoid_: deep link, pairing code
+**Pairing code**:
+What your host shows to add a device. It works once and for a few minutes, as a QR code to scan in DSH Shell or as text
+to paste there.
+_Avoid_: pairing link, invitation, short code
 
-**Server**:
-The DSH program on your computer or Linux machine. It talks to dsh and passes everything on to your devices; it runs
-no agents and stores no data of its own.
-_Avoid_: host service, backend, daemon
+**Host**:
+The part of DSH Shell on the computer that has dsh. It talks to dsh and passes everything on to your devices; it runs no
+agents and stores no data of its own. The word for code and these docs, as in link; the app says "this computer" and
+"your computers".
+_Avoid_: server, backend, daemon
+
+**dsh-shell**:
+The program that is the host on a computer without a screen, run from the command line or by systemd.
+_Avoid_: DSH Shell server, agent
 
 **App**:
 DSH Shell on one of your devices.
@@ -170,12 +175,12 @@ schedules.
 _Avoid_: extension, add-on
 
 **DSH protocol**:
-The messages the server and the apps exchange over link.
+The messages the host and the apps exchange over link.
 _Avoid_: API (alone), RPC
 
 **Push relay**:
 Our service that sends notifications to phones. Notifications carry no content; the app fetches the details from your
-server.
+host.
 
 **Push token**:
 The code a phone uses to receive notifications. Deleted when the device is unpaired.

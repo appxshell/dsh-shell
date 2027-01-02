@@ -1,7 +1,7 @@
 {
   "extends": "./.nsh/tsconfig.json",
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
+    // Not `noUncheckedIndexedAccess`: packages are checked as source, and nsh-qr-code isn't written for it.
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "verbatimModuleSyntax": true,

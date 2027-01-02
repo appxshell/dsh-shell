@@ -1,7 +1,7 @@
-// How the DSH Shell server on this computer finds this dsh and signs in to it, with nobody passing on the address and
-// the launch token that dsh prints. The other side is `server/src/dsh/running.rs`.
+// How the DSH Shell host on this computer finds this dsh and signs in to it, with nobody passing on the address and
+// the launch token that dsh prints. The other side is `host/src/dsh/running.rs`.
 //
-// While dsh runs, a file in dsh's folder says where it answers and holds a secret made for this run. The server first
+// While dsh runs, a file in dsh's folder says where it answers and holds a secret made for this run. The host first
 // has dsh prove that it knows the secret, then sends it with every request.
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -14,12 +14,12 @@ import type { AuthenticationProvider, ConnectionTrustRequest } from "@deepseek-a
 import type { AppReady } from "@deepseek-ai/dsh-cmdline";
 import type { WebServer } from "@deepseek-ai/dsh-host-webserver";
 
-/** What the server reads. */
+/** What the host reads. */
 export interface RunningDsh {
   /** For example `http://127.0.0.1:3080`. */
   origin: string;
   secret: string;
-  /** In milliseconds since 1970. The server takes the latest when several run on one folder. */
+  /** In milliseconds since 1970. The host takes the latest when several run on one folder. */
   startedAt: number;
 }
 
@@ -28,7 +28,7 @@ export const FOLDER = join("state", "dsh-shell", "running");
 /** Where dsh proves that it knows the secret. */
 export const PROOF_PATH = "/dsh-shell/proof";
 /** What carries the secret to dsh. */
-export const COOKIE = "dsh-shell-server";
+export const COOKIE = "dsh-shell-host";
 
 export const name = "dsh-shell:sign-in";
 
@@ -38,7 +38,7 @@ export const inject = ["appReady", "connection", "connection:authentication", "p
 export function apply(ctx: Context): void {
   const { origin, local } = address(ctx.webServer);
   if (!local) {
-    ctx.logger.warn(`The DSH Shell server can't use this dsh at ${origin}: it needs http on 127.0.0.1 or [::1]`);
+    ctx.logger.warn(`The DSH Shell host can't use this dsh at ${origin}: it needs http on 127.0.0.1 or [::1]`);
     return;
   }
 
@@ -68,7 +68,7 @@ export function apply(ctx: Context): void {
     // Before that, dsh turns event streams away.
     const cancel = ready?.onReady(() => {
       published = publish(folder, file, { origin, secret, startedAt: Date.now() }).catch((error: unknown) => {
-        ctx.logger.warn("The DSH Shell server can't find this dsh, because its file can't be written", error);
+        ctx.logger.warn("The DSH Shell host can't find this dsh, because its file can't be written", error);
       });
     });
     return async () => {
@@ -112,7 +112,7 @@ async function publish(folder: string, file: string, running: RunningDsh): Promi
   await chmod(folder, 0o700);
   await forgetDead(folder);
 
-  // The server must never read half a file.
+  // The host must never read half a file.
   const draft = `${file}.tmp`;
   await rm(draft, { force: true });
   await writeFile(draft, JSON.stringify(running), { mode: 0o600, flag: "wx" });
@@ -129,7 +129,7 @@ function isAlive(pid: number): boolean {
   try {
     return process.kill(pid, 0);
   } catch (error) {
-    // Someone else's process with the same id: nothing tells that ours is gone, and the server finds out anyway.
+    // Someone else's process with the same id: nothing tells that ours is gone, and the host finds out anyway.
     return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 }

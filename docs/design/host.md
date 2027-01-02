@@ -1,0 +1,135 @@
+# Host
+
+The host is the Rust library `dsh-host`, in two programs: the desktop app, and `dsh-shell` for computers without a screen
+(decided 2027-01-01, [0013](../decisions/0013-host-is-a-library.md); the desktop app doesn't hold it yet,
+[what is to come](../specs/2027-01-01-host-in-the-app.md)). Since the plugin implements the protocol (decided 2026-12-22),
+it has six duties: holding or connecting to dsh web, signing in to dsh, checking and installing the plugin, carrying the
+apps' calls and the event stream to the plugin over link, sending files, and sending notifications. It runs no agents and
+stores no business data; it keeps only a small state per device (permissions, push token) in its own folder. link provides
+when a device was last online.
+
+## Modules
+
+| Module         | Does                                                                                                                                                                                     | Where                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| dsh connection | Holds (starts dsh web as a child process on the loopback) or connects (to a running one); signs in, keeps alive, reconnects                                                              | Built: `host/src/dsh/`                                    |
+| Service        | The plugin's methods that an app may call, by an allowlist; checks the plugin's versions when it opens `Sync`; says what stands between the person and their work, and goes on trying    | Built: `host/src/service/`                                |
+| link           | Identity key, trusted devices, pairing, and the service as HTTP for paired devices                                                                                                       | Built: `host/src/link/`, on `xshell-link-rust`            |
+| Control        | How another program of the same user reaches the running host: status, a pairing code, the devices, renaming and revoking. A Unix socket in the state folder that only the user can open | Built: `host/src/control/`; on Windows to come            |
+| Event bridge   | Watches the plugin's event stream for what needs a notification. Each device's `Sync` is a subscription of its own to the plugin, so nothing is fanned out here                          | To come                                                   |
+| Files          | Reads deliverable files in chunks and sends them on a separate stream                                                                                                                    | To come, on the plugin's or upstream's file reading       |
+| Push           | Devices register push tokens; a task entering Needs you sends a content-free notification through the push relay; a revoked device's token is deleted                                    | To come, on the push relay                                |
+| Setup          | Finds what is missing for dsh to work; with your yes, calls upstream's install of the plugin                                                                                             | To come: `host/src/setup/`, on upstream's `installBundle` |
+
+## Processes and stack
+
+- **Desktop**: the app holds the host in its own process (to come). Closing the window leaves the app in the menu bar or
+  tray; quitting stops the dsh it started.
+- **Headless Linux**: `dsh-shell run`, which `dsh-shell install-service` makes a systemd user service. It keeps the PATH
+  that the person had when they installed it, since dsh and Node.js are often only there, and asks systemd to go on
+  after they log out. `pair`, `status` and `devices` talk to the running host and never edit its files. A future Docker
+  image keeps the state folder on a persistent volume, or every device must pair again after the container is rebuilt.
+- **The state folder** is `dsh-shell` among the user's state (`~/.local/state` on Linux, `~/Library/Application Support` on
+  macOS): link's files in `link/`, and the socket `control.sock`. One host at a time has it.
+- **Rust crates**: tokio (iroh, under `xshell-link-rust`, uses it too); axum for the requests that link and the socket
+  carry; reqwest for dsh web's HTTP API and for asking through the socket; tokio-tungstenite for the event stream's
+  WebSocket; prost for the protocol types, with its serde companion for proto JSON.
+
+## Key flows
+
+1. **Start** (built): start the link host, which fails at once when another program holds the state folder; then connect to
+   the dsh web that is running or start one, sign in (see [How the host reaches dsh](#how-the-host-reaches-dsh)), and check
+   the plugin's version and that dsh has a model to ask. Whatever is missing is the host's status, and the host goes on
+   looking until it is there. Asking a device to install the plugin is to come.
+2. **Pair**: `dsh-shell pair` shows a pairing code in the terminal, as a QR code and as text, for as long as it runs and at
+   most five minutes (built); in the desktop app, tap Pair (to come). The device scans or pastes the code in DSH Shell and
+   joins the trusted list with full control by default. In the first release every paired device can add devices and revoke
+   others. See [Pairing a device](link.md#pairing-a-device).
+3. **A device connects**: it opens `Sync`, whose first frame has the versions, reads the lists, and follows the changes
+   (built). To come: it sends the last sequence it received and gets the changes since; if the plugin no longer has
+   changes that old, it reads everything first.
+4. **A call**: the device sends an HTTP request over link; the host has a path for each method it lets through, calls the
+   plugin's Remote method, and returns the result (built). link provides the device's identity; there is no separate sign-in.
+5. **A file**: the device calls `OpenFile`; the host reads it in chunks (256 KB to start) and sends them on a separate
+   stream; the device checks the checksum. File streams have lower priority than `Sync`, with at most one or two at a
+   time per device.
+6. **A notification**: the event bridge sees a task enter Needs you and asks the push relay to notify every device with
+   a token, saying only that something needs you and which space; the device fetches the details over link.
+7. **dsh drops**: the host tells devices that it is online but dsh isn't; apps become read-only; the host
+   reconnects or restarts dsh, then sends what was missed.
+8. **A device is revoked**: `xshell-link-rust` reports it; the host closes that device's streams and deletes its permissions
+   and push token. On every start the host also checks link's device list and clears devices no longer on it.
+
+## How the host reaches dsh
+
+Verified by the tests in `tests/`, 2026-12-26 against dsh 0.4.0-rc.1 on Linux and 2026-12-31 against
+0.4.1-alpha.1 on macOS:
+
+- **Which dsh**: the one that is running with our plugin in it, otherwise one the host starts. The host follows a
+  running dsh through restarts, waits for it while it is stopped, and never stops it. A running dsh without the plugin
+  isn't seen, and the host starts another beside it on the same folder.
+- **Holding**: `dsh --profile web --no-open --host 127.0.0.1 --port 0` prints `http://127.0.0.1:<port>/?token=<token>`
+  once it is ready. The host reads the address from there, starts dsh again when it dies, and stops it with SIGTERM,
+  which dsh answers by saving its work. On Windows there is no such signal and dsh is ended at once (unverified there).
+- **Signing in to a dsh it started**: `GET /connect?token=…&interactions=answer`, with the launch token from the
+  printed address, gives a cookie for one connection. It opens a single `/api/remote.mux` socket and is revoked when
+  that socket closes, so every reconnection signs in again.
+- **Signing in to a running dsh**: by a file that our plugin writes in dsh's folder, with dsh's address and a secret made
+  for this run. What is in it, how dsh proves that it is the one, and what the secret protects are in
+  [Sign-in](../reference/sign-in.md).
+- **Calls** are `POST /api/<namespace>/<method>`; **streams** share the socket as JSON frames. A Rust client on
+  tokio-tungstenite carries both. dsh pings every two seconds and drops a socket that leaves two unanswered, so one task
+  owns the socket and never waits for a reader: a subscription that falls 4096 items behind is closed, and its reader
+  subscribes again.
+- **Approvals and questions** come on dsh's own event stream, `$events`, to every connected client; the first answer
+  counts. A connection that comes back is told again what still waits. Announcements made in between are lost.
+- **Sessions outlive** the connection and dsh: a later connection, or the same dsh started again, lists the session,
+  reads its history and goes on. What dsh has streamed but not yet written is lost if it is killed.
+- **A model to ask**: `models/catalog` lists a provider's models once it has a key, or the account it needs, without trying
+  either. dsh doesn't tell when that changes, so the host looks again every few seconds while there is none.
+- **Signed in to dsh isn't signed in to a DeepSeek account.** `account/getState` tells whether one is; signing in to
+  one is not tried yet.
+
+## Agreed with link
+
+Decided with link (2026-12-22):
+
+1. **Who manages devices**: in the first release, every paired device can add devices and revoke others. `xshell-link-rust`
+   leaves a callback so the host can refuse by permission later.
+2. **The key on headless Linux**: the system keychain when there is one; otherwise a plaintext file only its user can
+   read (folder 700, file 600; the host refuses to start when they are looser); or read from a systemd credential or a
+   Docker secret. Encrypted storage comes later. Anyone who can read the file can act as the host.
+3. **Per-device state**: the host stores permissions and push tokens by device identity; `xshell-link-rust` stores only
+   the device list. Revocation deletes them; every start reconciles with the list. link knows when each device was last
+   online, so the host doesn't store it.
+
+link's plan (what is built is in link's own reference):
+
+- **Start and stop**: key storage, device list folder, relay address, accepted protocol names; stopping tells devices
+  before disconnecting.
+- **Pairing codes**: the text, which is also the QR code's content, and an expiry; cancellable.
+- **Devices**: list (identity, name, platform, joined, last online), rename, revoke. Done from a device, these go
+  through link's control protocol, which DSH doesn't implement.
+- **Events**: paired, revoked, connected, disconnected, switched between direct and relayed, each with the device's
+  identity.
+- **Streams**: accept and open bidirectional and unidirectional streams with the peer's identity; iroh's stream types
+  directly, with priorities and abort.
+- **Path**: whether the connection is direct or relayed, and the round-trip time.
+
+Stream numbers (unverified: link read iroh 1.7 and noq 1.7's source; link's M0a measures them):
+
+- At most 100 bidirectional and 100 unidirectional streams open per side by default; beyond that, opening waits
+  rather than failing.
+- Each stream has its own receive window, about 1.25 MB, so a slow file write never stalls `Sync`.
+- Priority is set by the sender for what it sends: the host sets `Sync` high and files low.
+- Relayed connections share one TCP connection, so loss stalls every stream and bandwidth is shared; hence one or two
+  file streams per device.
+- 256 KB chunks are fine.
+
+## Open questions
+
+1. **A running dsh without our plugin**: the host doesn't see it and starts a second one on the same folder, which
+   can't write to sessions the first still holds. To settle with installing the plugin.
+2. **A host that is killed** leaves the dsh it started running. With the plugin installed, the next host connects to
+   it, but then doesn't stop it when it stops itself. To settle with the desktop app's background process.
+3. **Updating the host**: on the desktop it updates with the app; on Linux, packages or self-update, decided in M1.

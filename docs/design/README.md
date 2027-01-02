@@ -27,12 +27,12 @@ the reasons for hard-to-undo choices are in [decisions/](../decisions/).
   by the SuperAgent or a lead Bot, versioned by the plugin, and opened on any device.
 - **A2A.** Each Bot, each space and the SuperAgent has an Agent Card; work between cards uses A2A's tasks, messages,
   artifacts and states, and inside a card stays upstream Team. The DSH protocol follows A2A's structure.
-- **Server.** One Rust program for the desktop, headless Linux and Docker. It runs no agents and stores no business
-  data; the plugin implements the protocol, and the server signs in, relays, resumes, sends files and pushes.
-- **link.** Only the channel between the server and the apps; dsh never touches it. Phone notifications belong to
+- **Host.** One Rust library, in the desktop app and in `dsh-shell` for headless Linux and Docker. It runs no agents and stores no business
+  data; the plugin implements the protocol, and the host signs in, relays, resumes, sends files and pushes.
+- **link.** Only the channel between the host and the apps; dsh never touches it. Phone notifications belong to
   DSH and ship in the first release.
 - **M0.** On the desktop, walk once through person → SuperAgent → Bot and once through a space led by a lead Bot;
-  run the same server once on headless Linux.
+  run the same host once on headless Linux.
 
 ## How to read these pages
 
@@ -51,11 +51,11 @@ Every page marks what it says:
 | [upstream.md](upstream.md)       | What dsh already provides, what we add, what was verified, and the A2A map                              |
 | [protocol.md](protocol.md)       | What is still to come in the DSH protocol; what it does now is in [reference](../reference/protocol.md) |
 | [plugin.md](plugin.md)           | The dsh plugin: install, modules, data, flows, agent tools, presets, tiers                              |
-| [server.md](server.md)           | The server: duties, modules, processes, flows, and what was agreed with link                            |
+| [host.md](host.md)               | The host: duties, modules, processes, flows, and what was agreed with link                              |
 | [link.md](link.md)               | The boundary with link.xshell                                                                           |
 | [plan.md](plan.md)               | M0, notifications right after it, and the risks                                                         |
 | [dsh-bot.md](dsh-bot.md)         | What the earlier prototype taught                                                                       |
 
-The two lanes, the SuperAgent, Bots, Spaces, decisions, deliverables, A2A alignment, the five parts, the Rust server,
-the plugin implementing the protocol and the repository layout are decided. Detailed designs of the plugin, server,
+The two lanes, the SuperAgent, Bots, Spaces, decisions, deliverables, A2A alignment, the five parts, the host in Rust,
+the plugin implementing the protocol and the repository layout are decided. Detailed designs of the plugin, host,
 protocol and screens are proposed and will be refined when code is written.

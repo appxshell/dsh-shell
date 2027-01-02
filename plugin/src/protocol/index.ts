@@ -1,4 +1,4 @@
-// The DSH protocol's methods, as Remote methods of dsh: `/api/dshShell/<method>`, which the server calls for the apps.
+// The DSH protocol's methods, as Remote methods of dsh: `/api/dshShell/<method>`, which the host calls for the apps.
 // Requests and responses are proto JSON. What each does is in `docs/reference/protocol.md`.
 
 import { on } from "node:events";
@@ -46,7 +46,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const storage: DomainFacility = ctx.storageDomain;
   const records = await Records.open(storage, (error) => ctx.logger.error("A change can't be kept", error));
   follow(ctx, records);
-  await ctx.plugin(Protocol, records);
+  await ctx.use(Protocol, records);
   return () => records.close();
 }
 
