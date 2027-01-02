@@ -6,12 +6,15 @@ import type { JsonValue } from "@bufbuild/protobuf";
 export type Method =
   | "AddMcpServer"
   | "CancelTask"
+  | "CreateSchedule"
   | "CreateSpace"
   | "DeleteMemory"
+  | "DeleteSchedule"
   | "EditMemory"
   | "GetSpaceContents"
   | "GetTask"
   | "ListMemory"
+  | "ListSchedules"
   | "ListSpaceActivity"
   | "ListSpaces"
   | "ListSpaceTimeline"
@@ -20,8 +23,10 @@ export type Method =
   | "RemoveMcpServer"
   | "RemoveSkill"
   | "RenderPreview"
+  | "RunSchedule"
   | "SaveSkill"
-  | "SendMessage";
+  | "SendMessage"
+  | "UpdateSchedule";
 
 /** A method's request, as proto JSON. */
 export type Request = Record<string, JsonValue>;

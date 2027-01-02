@@ -78,6 +78,7 @@ function read({ url, offset }: Request): JsonValue {
 }
 
 function answer(method: Method, request: Request): JsonValue {
+  if (method === "ListSchedules") return {};
   if (method === "ListSpaces") return { spaces: [{ id: "default" }, { id: "trip", title: "Trip to Kyoto" }] };
   if (method === "ListTasks") return { tasks: TASKS };
   if (method === "ListSpaceTimeline") {

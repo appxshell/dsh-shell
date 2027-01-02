@@ -139,7 +139,7 @@ prototype covers each of them; the desktop layout follows once the phone is agre
   missing, with what the person can do about it.
 - **Tasks**: All and Needs you, and by space; what waits first, then what is under way, with what its Bot is at, and what has ended folded. A
   task opens its [details](#task-details-and-activity).
-  Scheduled comes with schedules. Bots have no place of their own until there is something in it.
+  Scheduled has what is done at set times. Bots have no place of their own until there is something in it.
 
 An empty Chat greets, says what it is for and offers four things to tap, which go into the composer and not out. Every
 other empty place says what will be there. What was typed and not sent stays in its space while the app is open.
@@ -186,6 +186,12 @@ what is worked on to someone else's service. You are asked before each use, unle
 It is tried at once, and when it doesn't work, the page says why and keeps what you typed. On a device that isn't the host's computer
 there is no program to add, and the page says where there is. A skill is a name, when to use it, and what to do. Either is removed after
 a question. To come: changing a server without adding it again, whether it runs now, and the rest of a space's settings.
+
+What is done at set times is under Tasks, Scheduled: in plain words how often and when, when it is next, and a switch that pauses it.
+What is over is folded below. One opens to what it is called, what to do and when, and can be done now or deleted there. The person
+adds one with the same form or by asking in the conversation, and a space has its own in its panel. The form has once, every day,
+every week and every month. A rule that an agent made and the form has no fields for stays as it is until the person picks another.
+When one is due, its instruction is in the conversation as something that the person said, with "Scheduled by you" above it.
 
 What is remembered is in the settings, under Memory: first what the SuperAgent knows about the person, each entry of which opens to be corrected or
 deleted, then what each Bot has learned and the notes of each space, which have a page each. The notes are also in the panel

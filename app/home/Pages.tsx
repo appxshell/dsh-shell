@@ -14,6 +14,7 @@ import { DeliverablesPage } from "../deliverables/DeliverablesPage";
 import { EntryPage } from "../memory/EntryPage";
 import { MemoriesPage } from "../memory/MemoriesPage";
 import { MemoryPage } from "../memory/MemoryPage";
+import { SchedulePage } from "../schedules/SchedulePage";
 import { SettingsPage } from "../settings/SettingsPage";
 import { AboutPage } from "../spaces/AboutPage";
 import { NewSpacePage } from "../spaces/NewSpacePage";
@@ -68,6 +69,8 @@ function Stack(props: PagesProps & { of: Place }) {
             return <ServerPage followed={followed} id={page.id} onBack={pages.pop} />;
           case "skill":
             return <SkillPage followed={followed} id={page.id} skill={page.skill} onBack={pages.pop} />;
+          case "schedule":
+            return <SchedulePage followed={followed} id={page.id} spaceId={page.spaceId} onBack={pages.pop} />;
           case "memories":
             return <MemoriesPage followed={followed} onBack={pages.pop} />;
           case "memory":

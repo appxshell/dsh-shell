@@ -153,6 +153,7 @@ const SPACES: JsonValue[] = [{ id: "default" }, { id: "trip", title: "Trip to Ky
 const inList = ({ history: _, ...task }: Task) => task as unknown as JsonValue;
 
 const ANSWERS: Partial<Record<Method, (request: Request) => JsonValue>> = {
+  ListSchedules: () => ({}),
   ListSpaces: () => ({ spaces: SPACES }),
   ListTasks: () => ({ tasks: [...tasks.values()].map(inList) }),
   ListSpaceTimeline: ({ spaceId }) => ({ messages: spaceId === "default" ? timeline : [] }),
