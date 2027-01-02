@@ -26,6 +26,7 @@ import {
   ListSpacesResponseSchema,
   ListSpaceTimelineRequestSchema,
   ListSpaceTimelineResponseSchema,
+  MentionsSchema,
   OpenFileRequestSchema,
   OpenFileResponseSchema,
   RemoveMcpServerRequestSchema,
@@ -52,7 +53,9 @@ import { Files, inject as READS } from "../deliverables/files.ts";
 import { latest } from "../deliverables/index.ts";
 import { Delivery, inject as DELIVERS } from "../delivery/index.ts";
 import { SERVICE as DELIVERY } from "../delivery/tool.ts";
+import { inject as ADDRESSES, Members } from "../members/index.ts";
 import { Records } from "../records/index.ts";
+import { type BotId, botIn } from "../roster/bots.ts";
 import { createSpace, inject as MAKES } from "../spaces/create.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { inject as SETTLES, settleIn } from "../spaces/place.ts";
@@ -81,12 +84,16 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 /** Also the methods' namespace. */
 const SERVICE = "dshShell";
 
+/** How many messages a member is told of that were said in its Space before it was written to. */
+const TOLD = 20;
+
 export const name = "dsh-shell:protocol";
 export const inject = [
   ...new Set([
     ...FOLLOWS,
     ...DECIDES,
     ...SPEAKS,
+    ...ADDRESSES,
     ...DELIVERS,
     ...HOLDS,
     ...EQUIPS,
@@ -104,13 +111,16 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   contents.changes.on("change", (now) => records.changes.emit("change", contentsFrame(now)));
   const bringTo = equip(ctx, contents);
   const joining = new Set<string>();
-  const decisions = new Decisions(ctx, follow(ctx, records, joining));
+  const workOf = follow(ctx, records, joining);
+  const decisions = new Decisions(ctx, workOf);
   const timeline = new Timeline(ctx, records);
+  const saidIn = async (space: Space) => (await timeline.read(space, TOLD)).messages;
+  const members = new Members(ctx, { joining, workOf, saidIn });
   const files = new Files(ctx, () => records.tasks());
   ctx.provide(DELIVERY, new Delivery(ctx, records));
   settleIn(ctx, records);
-  const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, joining }, request);
-  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline, make, files });
+  const make = (request: CreateSpaceRequest) => createSpace(ctx, { records, timeline, members }, request);
+  await ctx.use(Protocol, { records, contents, bringTo, decisions, timeline, members, make, files });
   return async () => {
     await Promise.all([records.close(), contents.close()]);
   };
@@ -140,6 +150,7 @@ interface Parts {
   bringTo: (spaceId: string) => Promise<void>;
   decisions: Decisions;
   timeline: Timeline;
+  members: Members;
   /** Makes a Space for a matter. */
   make: (request: CreateSpaceRequest) => Promise<Space>;
   files: Files;
@@ -152,16 +163,18 @@ class Protocol extends TypertRemoteService {
   private readonly bringTo: Parts["bringTo"];
   private readonly decisions: Decisions;
   private readonly timeline: Timeline;
+  private readonly members: Members;
   private readonly make: Parts["make"];
   private readonly files: Files;
 
-  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, make, files }: Parts) {
+  constructor(ctx: Context, { records, contents, bringTo, decisions, timeline, members, make, files }: Parts) {
     super(ctx, SERVICE);
     this.records = records;
     this.contents = contents;
     this.bringTo = bringTo;
     this.decisions = decisions;
     this.timeline = timeline;
+    this.members = members;
     this.make = make;
     this.files = files;
     for (const method of METHODS) offer(this, method, {});
@@ -266,7 +279,13 @@ class Protocol extends TypertRemoteService {
     });
     const text = texts.join("\n\n");
     if (text.trim() === "") throw new RemoteError("InvalidParamsError", "The message says nothing", {});
-    await this.timeline.say(space, message.messageId, text);
+    const bots = mentionedIn(message);
+    // The lead of a Space knows what everybody there does. And the SuperAgent hands out work itself.
+    if (space.id === DEFAULT_SPACE || bots.length === 0 || bots.some((bot) => bot === space.leadBotId)) {
+      await this.timeline.say(space, message.messageId, text);
+    } else {
+      await this.members.say(space, message.messageId, text, bots);
+    }
   }
 
   private async reply({ taskId, contextId, parts }: Message): Promise<void> {
@@ -308,6 +327,12 @@ class Protocol extends TypertRemoteService {
     }
     return this.space(id);
   }
+}
+
+/** The Bots that a message of the person's is for, when it isn't for the lead. */
+function mentionedIn({ metadata }: Message): BotId[] {
+  const { botIds } = parse(MentionsSchema, metadata?.["dsh.mentions"]);
+  return [...new Set(botIds.map(botIn))];
 }
 
 function contentsFrame(value: SpaceContents): SyncFrame {

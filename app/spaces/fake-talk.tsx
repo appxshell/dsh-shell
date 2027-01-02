@@ -11,7 +11,7 @@ import { Shell } from "../home/Shell";
 
 const VERSIONS = { versions: { dsh: "v1", a2a: "1.0" } };
 
-const message = (messageId: string, role: "ROLE_USER" | "ROLE_AGENT", text: string): JsonValue => ({
+const message = (messageId: string, role: "ROLE_USER" | "ROLE_AGENT", text: string) => ({
   messageId,
   contextId: "default",
   role,
@@ -121,9 +121,35 @@ function timeline({ spaceId, pageToken }: Request): JsonValue {
   return pageToken === "" ? { messages: LATEST, nextPageToken: "earlier" } : { messages: EARLIER };
 }
 
+interface Said {
+  messageId: string;
+  contextId: string;
+  parts: { text: string }[];
+  metadata: { "dsh.mentions": { botIds?: string[] } };
+}
+
 function hear({ message: said }: Request): JsonValue {
-  const { messageId, parts } = said as { messageId: string; parts: { text: string }[] };
+  const { messageId, contextId, parts, metadata } = said as unknown as Said;
   const text = parts[0]?.text ?? "";
+  const { botIds = [] } = metadata["dsh.mentions"];
+  if (contextId === "trip") {
+    // Who hears it, answers.
+    const who = { kind: "KIND_BOT", botId: botIds[0] ?? "general", displayName: botIds.join(" and ") || "General Bot" };
+    setTimeout(
+      () =>
+        tell({
+          a2a: {
+            message: {
+              ...message(`${messageId}!`, "ROLE_AGENT", "I am on it"),
+              contextId,
+              metadata: { "dsh.participant": who },
+            },
+          },
+        }),
+      100,
+    );
+    return {};
+  }
   if (text === "Lose this" && losing) {
     losing = false;
     throw new HostError("InternalError", "it was lost");

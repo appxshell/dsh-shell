@@ -9,6 +9,7 @@ import type { Session, SessionEvent, SessionId } from "@deepseek-ai/dsh-session"
 import type { WorkspaceRegistry } from "@deepseek-ai/dsh-workspace";
 
 import { answeredIn, backFrom } from "../decisions/answered.ts";
+import { SOURCE as ASIDE } from "../members/briefing.ts";
 import type { Records } from "../records/index.ts";
 import { DEFAULT_SPACE } from "../spaces/index.ts";
 import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
@@ -128,8 +129,8 @@ async function causeOf(session: Session): Promise<Cause> {
   return { word: session.id, messages: 0 };
 }
 
-/** What they say themselves, and what they have told a Space to do on time. */
-const PERSONS = new Set(["user", "user-question-reply", "schedule"]);
+/** What they say themselves, to the lead or a member, and what they have told a Space to do on time. */
+const PERSONS = new Set(["user", "user-question-reply", "schedule", ASIDE]);
 
 function relayIn(event: SessionEvent) {
   if (event.type !== "user/message") return undefined;

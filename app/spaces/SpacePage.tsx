@@ -3,7 +3,7 @@
 import { TaskState } from "@appxshell/dsh-protocol/a2a";
 import { cleanup, computed, effect, type InputRef, List, type ListRef, platform, safeAreaInsets, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Icon, IconButton, Panel, Skeleton, Spinner, Text, Textarea } from "xshell-ui";
+import { Icon, IconButton, Skeleton, Spinner, Text } from "xshell-ui";
 
 import type { Followed } from "../connection/follow";
 import { inWords } from "../connection/trouble";
@@ -13,8 +13,10 @@ import { openedSpace, pages } from "../home/places";
 import { COLUMN, footInset } from "../home/room";
 import { Decisions } from "../tasks/Decisions";
 import { needsYou, title, waitingIn } from "../tasks/TaskList";
+import { botName } from "./bots";
+import { Composer } from "./Composer";
 import { converse, type Line, SUPERAGENT } from "./conversation";
-import { draftOf, setDraft, toWriteIn, written } from "./drafts";
+import { setDraft, toWriteIn, written } from "./drafts";
 import { Greeting } from "./Greeting";
 import { Said } from "./Said";
 import { DEFAULT_SPACE, nameIn } from "./SpaceList";
@@ -39,8 +41,8 @@ export function SpacePage(props: SpacePageProps) {
     const { working, saying } = followed.work(id);
     // While it waits for an answer it has nothing to say, and the question is what the person should see.
     if (!working || (saying === "" && waitingIn(followed.tasks(), id) > 0)) return said;
-    const own = said.findLast(({ mine, between }) => !mine && between?.toSpaceId !== id);
-    const from = id === DEFAULT_SPACE ? SUPERAGENT : (own?.from ?? "");
+    const lead = followed.spaces()?.find((space) => space.id === id)?.leadBotId ?? "";
+    const from = id === DEFAULT_SPACE ? SUPERAGENT : botName(lead);
     return [
       ...said,
       { id: GROWING, mine: false, from, text: saying, files: [], settled: [], state: "said", growing: true },
@@ -57,14 +59,6 @@ export function SpacePage(props: SpacePageProps) {
   const isFollowUp = (at: number) => {
     const [before, line] = [lines()[at - 1], lines()[at]];
     return before !== undefined && line !== undefined && !before.mine && !line.mine && who(before) === who(line);
-  };
-  const draft = () => draftOf(id);
-  const canSay = () => followed.trouble() === undefined && draft().trim() !== "";
-  const say = () => {
-    if (!canSay()) return;
-    void talk.say(draft().trim());
-    setDraft(id, "");
-    list?.scrollToEnd({ animated: true });
   };
   /** Nothing was said, and nothing waits either. */
   const isEmpty = () => talk.lines()?.length === 0 && lines().length === 0 && tasksIn(followed, id).length === 0;
@@ -128,26 +122,16 @@ export function SpacePage(props: SpacePageProps) {
             </View>
           </If>
         </If>
-        <Panel edge="bottom">
-          <View class="px-4 pt-3" style={{ paddingBottom: 12 + footInset(insets()) }}>
-            <View class={COLUMN + " flex-row items-end gap-2"}>
-              <Textarea
-                testID="draft"
-                class="flex-1"
-                inputRef={(ref) => (input = ref)}
-                accessibilityLabel={t("talk.message")}
-                placeholder={t("talk.message")}
-                submitBehavior="submit"
-                returnKeyType="send"
-                disabled={followed.trouble() !== undefined}
-                value={draft()}
-                onChange={({ value }) => setDraft(id, value)}
-                onSubmit={say}
-              />
-              <Button variant="primary" label={t("talk.send")} disabled={!canSay()} onPress={say} />
-            </View>
-          </View>
-        </Panel>
+        <Composer
+          followed={followed}
+          id={id}
+          inset={footInset(insets())}
+          inputRef={(ref) => (input = ref)}
+          onSay={(text, bots) => {
+            void talk.say(text, bots);
+            list?.scrollToEnd({ animated: true });
+          }}
+        />
       </View>
     </Page>
   );

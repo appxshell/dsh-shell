@@ -259,6 +259,27 @@ export enum Participant_Kind {
 export declare const Participant_KindSchema: GenEnum<Participant_Kind>;
 
 /**
+ * Whom the person says a message to, when it isn't the lead: Message.metadata["dsh.mentions"]. The default Space takes none, as
+ * its SuperAgent hands out the work there.
+ *
+ * @generated from message xshell.dsh.v1.Mentions
+ */
+export declare type Mentions = Message<"xshell.dsh.v1.Mentions"> & {
+  /**
+   * The Bots that it goes to. One that isn't in the Space yet comes in.
+   *
+   * @generated from field: repeated string bot_ids = 1;
+   */
+  botIds: string[];
+};
+
+/**
+ * Describes the message xshell.dsh.v1.Mentions.
+ * Use `create(MentionsSchema)` to create a new message.
+ */
+export declare const MentionsSchema: GenMessage<Mentions>;
+
+/**
  * Where a message that the lead of one Space wrote to another comes from and goes to: Message.metadata["dsh.between"]. It is
  * on the timelines of both, with the same message_id, and its participant is the one who wrote it.
  *

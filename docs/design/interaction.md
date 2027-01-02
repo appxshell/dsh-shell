@@ -148,9 +148,13 @@ with what matters most of: what is wrong, a task that waits for you, and what th
 your decision is a card after the last message, and under its task on the list of tasks: a question with its options and
 room for your own words, or an action: what it does and why, in the words of who asks, how far it could reach,
 in ours, and the whole command, with everything else it would run with one press away. Return sends. What the lead hands over is a
-card with the files, each of which opens in the version that it was then. To come: cards for tasks, mentions and files, and the activity log.
-What passes between two spaces is in both, with who wrote it and from or to which space over it; you can't @-mention a space
-yet, but you can tell its lead or the SuperAgent to write to it.
+card with the files, each of which opens in the version that it was then. To come: cards for tasks and files, and the activity log.
+What passes between two spaces is in both, with who wrote it and from or to which space over it.
+
+After an "@" the composer offers whom you can name, over the field: the Bots with what they do, without the space's own lead, and your other
+spaces. Typing narrows them, arrows and Return or a press pick one, Escape puts them away. A Bot that you name answers you itself, under its
+own name, and joins when it wasn't there. Name a space, and the lead writes to it and the exchange shows in both. In the default Space the
+SuperAgent takes either.
 Once answered, a decision stays among the messages as what was asked with what you said.
 
 A new space, from the plus over the list of spaces: its name and what it is for, which is all it takes. Who leads it, who else is there

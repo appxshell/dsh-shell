@@ -1,4 +1,5 @@
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
+import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 
 import GENERAL from "./general.md" with { type: "text" };
 import RESEARCHER from "./researcher.md" with { type: "text" };
@@ -68,6 +69,13 @@ export function presetOf(bot: BotId): string {
 /** The Bot that runs on a preset, when it is one of ours. */
 export function botOn(preset: string | null): BotId | undefined {
   return preset === FORMER_LEAD_PRESET ? "general" : BOT_IDS.find((id) => presetOf(id) === preset);
+}
+
+/** The Bot that an app means. */
+export function botIn(id: string): BotId {
+  const bot = BOT_IDS.find((one) => one === id);
+  if (bot === undefined) throw new RemoteError("InvalidParamsError", `There is no Bot "${id}"`, {});
+  return bot;
 }
 
 /** What a Bot is called. One that an older or newer version of the plugin knew goes by its id. */
