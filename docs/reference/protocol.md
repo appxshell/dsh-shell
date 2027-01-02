@@ -1,38 +1,41 @@
 # DSH protocol
 
-`v1`, on the data model of A2A v1.0. It can only be read from so far; what is still to come is in
-[design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+`v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes and
+speaks in a space; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
 
-For whatever shows a person their spaces, the tasks in them, what waits for their decision and what was handed to them:
-the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
+For whatever shows a person their spaces, what is said and the tasks in them, what waits for their decision and what was
+handed to them, and lets them speak there: the app, and the host on its behalf. The messages are described in `protocol/proto/`, `dsh.proto` beside A2A's own
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, tasks, needs you, approvals, questions, files, versions, live updates, subscribe, events.
+Search terms: A2A, chat, send a message, history, typing, streaming, tasks, needs you, approvals, questions, files, versions, live updates, subscribe, events.
 
 ## When not to use
 
-| Need                                            | Use instead                                                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Speak in a space, or answer a decision          | dsh's own web interface, until `SendMessage` [is there](../design/protocol.md#methods-still-to-come) |
-| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there                                    |
-| Read what was said in a space                   | dsh's own web interface, until `ListSpaceTimeline` is there                                          |
-| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                                      |
+| Need                                            | Use instead                                                                         |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Answer a decision                               | dsh's own web interface, until `SendMessage` [can](../design/protocol.md#decisions) |
+| Open a deliverable's file                       | The file itself, on the host's machine, until `OpenFile` is there                   |
+| Say something with a file, or to a member       | dsh's own web interface for a file; a member is spoken to by its lead only          |
+| Show how an answer came about                   | Nothing: reasoning, tools and what agents tell each other stay out, on purpose      |
+| Follow what the members of a space do in detail | Nothing: the protocol tells only of the lead's task, on purpose                     |
 
 ## API
 
 ### Methods
 
-| Name               | Takes                     | Gives                      | Description                                                                                                                                                                                      |
-| ------------------ | ------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ListSpaces`       | `ListSpacesRequest`       | `ListSpacesResponse`       | Every space: the default one, then the others, the newest first                                                                                                                                  |
-| `ListTasks`        | A2A's `ListTasksRequest`  | A2A's `ListTasksResponse`  | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts` |
-| `GetTask`          | A2A's `GetTaskRequest`    | A2A's `Task`               | One task, with its artifacts                                                                                                                                                                     |
-| `ListDeliverables` | `ListDeliverablesRequest` | `ListDeliverablesResponse` | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                            |
-| `Sync`             | Nothing                   | A stream of `SyncFrame`    | Every change from now on. The first frame has the plugin's versions                                                                                                                              |
+| Name                | Takes                      | Gives                              | Description                                                                                                                                                                                      |
+| ------------------- | -------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ListSpaces`        | `ListSpacesRequest`        | `ListSpacesResponse`               | Every space: the default one, then the others, the newest first                                                                                                                                  |
+| `ListTasks`         | A2A's `ListTasksRequest`   | A2A's `ListTasksResponse`          | Tasks, the last changed first. `contextId`, `status` and `statusTimestampAfter` narrow them; pages hold 50 unless `pageSize` says otherwise, 100 at most. Artifacts only with `includeArtifacts` |
+| `ListSpaceTimeline` | `ListSpaceTimelineRequest` | `ListSpaceTimelineResponse`        | What was said in a space, in the order it was said: the latest page, or with `pageToken` the one before. Pages hold 50 unless `pageSize` says otherwise, 100 at most                             |
+| `SendMessage`       | A2A's `SendMessageRequest` | A2A's `SendMessageResponse`, empty | Says something to the lead of the space `contextId`, for the person. The answer to it comes with `Sync`                                                                                          |
+| `GetTask`           | A2A's `GetTaskRequest`     | A2A's `Task`                       | One task, with its artifacts                                                                                                                                                                     |
+| `ListDeliverables`  | `ListDeliverablesRequest`  | `ListDeliverablesResponse`         | The latest version of each deliverable, the last handed over first; `spaceId` keeps one space's. Earlier versions are among the artifacts of the tasks they came from                            |
+| `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                              |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
 
@@ -44,7 +47,9 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `TaskDetails` | `Task.metadata["dsh.task"]`                                                                 | `title`, in words the person understands, and `botId`, empty when the SuperAgent does it itself                                                                            |
 | `Decision`    | `Part.metadata["dsh.decision"]`, on the parts of `Task.status.message` of a task that waits | `kind` is a question or an approval; the part's `text` is the question, or why the action is needed. `options` and `multiple` belong to a question, `tool` to an approval  |
 | `Deliverable` | `Artifact.metadata["dsh.deliverable"]`                                                      | `spaceId`, `taskId`, `version` from 1, `deliveredAt`. Every version has the same `artifactId`                                                                              |
-| `SyncFrame`   | `Sync`                                                                                      | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task`) and `space` (a whole `Space`)                                                                            |
+| `Participant` | `Message.metadata["dsh.participant"]`                                                       | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                        |
+| `Activity`    | `Sync`                                                                                      | What the lead of a space does now: `working`, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off                                   |
+| `SyncFrame`   | `Sync`                                                                                      | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`) and `activity`                                                 |
 | `Versions`    | `Sync`                                                                                      | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                 |
 
 A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` and a `filename`.
@@ -62,36 +67,40 @@ A deliverable's file is a part with the `url` `dsh-file:<artifactId>/<version>` 
 
 ### Errors
 
-| Name                 | When                                                | Over link |
-| -------------------- | --------------------------------------------------- | --------- |
-| `InvalidParamsError` | The request isn't the message that the method takes | 400       |
-| `TaskNotFoundError`  | `GetTask` for a task that isn't there               | 404       |
+| Name                           | When                                                                                   | Over link |
+| ------------------------------ | -------------------------------------------------------------------------------------- | --------- |
+| `InvalidParamsError`           | The request isn't the message that the method takes, or names a space that isn't there | 400       |
+| `TaskNotFoundError`            | `GetTask` for a task that isn't there                                                  | 404       |
+| `ContentTypeNotSupportedError` | `SendMessage` with a part that isn't text                                              | 400       |
+| `UnsupportedOperationError`    | `SendMessage` with a `taskId`, which is to answer a decision                           | 400       |
 
 Over link, the host adds its own:
 
-| Name                   | When                                                           | Over link |
-| ---------------------- | -------------------------------------------------------------- | --------- |
-| `MethodNotFoundError`  | The host has nothing at that path, or only takes a `GET` there | 404       |
-| `InternalError`        | dsh or the plugin failed at it                                 | 500       |
-| `dshOfflineError`      | The host is there, but dsh isn't                               | 503       |
-| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                          | 503       |
-| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host | 503       |
+| Name                   | When                                                             | Over link |
+| ---------------------- | ---------------------------------------------------------------- | --------- |
+| `MethodNotFoundError`  | The host has nothing at that path, or takes another method there | 404       |
+| `InternalError`        | dsh or the plugin failed at it                                   | 500       |
+| `dshOfflineError`      | The host is there, but dsh isn't                                 | 503       |
+| `dshNoPluginError`     | dsh runs without the DSH Shell plugin                            | 503       |
+| `dshOtherVersionError` | The plugin speaks other versions of the protocol than the host   | 503       |
 
 ### Over link
 
 HTTP requests, which link carries to the host; the host opens no port for them. The paths are those that A2A gives
 its own methods in `a2a.proto`, and ours follow them:
 
-| Request                       | Method             |
-| ----------------------------- | ------------------ |
-| `GET /spaces`                 | `ListSpaces`       |
-| `GET /tasks`                  | `ListTasks`        |
-| `GET /tasks/{id}`             | `GetTask`          |
-| `GET /deliverables?spaceId=…` | `ListDeliverables` |
-| `GET /sync`                   | `Sync`             |
+| Request                       | Method              |
+| ----------------------------- | ------------------- |
+| `GET /spaces`                 | `ListSpaces`        |
+| `GET /spaces/{id}/timeline`   | `ListSpaceTimeline` |
+| `POST /message:send`          | `SendMessage`       |
+| `GET /tasks`                  | `ListTasks`         |
+| `GET /tasks/{id}`             | `GetTask`           |
+| `GET /deliverables?spaceId=…` | `ListDeliverables`  |
+| `GET /sync`                   | `Sync`              |
 
 - **The request's other fields** are the query, by their names in proto JSON:
-  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`.
+  `/tasks?status=TASK_STATE_INPUT_REQUIRED&pageSize=20`. Of a `POST` the whole request is the body, as JSON.
 - **The answer** is the method's, as JSON, with status 200. An error has the status above and the body
   `{"error": {"name": …, "message": …}}`. Go by the name; the message is for a log, not for the person.
 - **`Sync`** answers with a line for each `SyncFrame` (`application/x-ndjson`), the first with the versions, for as long as
@@ -163,7 +172,50 @@ async fn follow(host: &Host) -> Result<(), CallError> {
 }
 ```
 
+Saying something in the default Space, over link:
+
+```http
+POST /message:send
+
+{
+  "message": {
+    "messageId": "0b0c3a0e-7c0e-4f0b-9d3e-0a3f5b0f6c11",
+    "contextId": "default",
+    "role": "ROLE_USER",
+    "parts": [{ "text": "Where could we go in May?" }]
+  }
+}
+```
+
+What `Sync` then tells, a line each:
+
+```json
+{"activity":{"spaceId":"default","working":{}}}
+{"a2a":{"message":{"messageId":"0b0c3a0e-7c0e-4f0b-9d3e-0a3f5b0f6c11","contextId":"default","role":"ROLE_USER","parts":[{"text":"Where could we go in May?"}],"metadata":{"dsh.participant":{"kind":"KIND_HUMAN"}}}}}
+{"activity":{"spaceId":"default","saying":"Kyoto is "}}
+{"activity":{"spaceId":"default","saying":"lovely then."}}
+{"a2a":{"message":{"messageId":"message-7","contextId":"default","role":"ROLE_AGENT","parts":[{"text":"Kyoto is lovely then."}],"metadata":{"dsh.participant":{"kind":"KIND_SUPERAGENT"}}}}}
+{"activity":{"spaceId":"default","idle":{}}}
+```
+
 More messages, which the tests of both languages read, are in `protocol/fixtures/`.
+
+## Speaking in a space
+
+- **The id is the sender's**: a new one for each message, and the same one to send it again when no answer came. The same
+  id counts once, also after dsh has started again, so sending again is safe.
+- **While the lead works, a message waits** until it is done, and comes in `Sync` when the lead takes it up. Messages are
+  taken up in the order they were sent.
+- **Every device hears the same**: the message itself, and the answer to it, whoever sent it and wherever, dsh's own
+  interface included.
+- **An answer grows and is then replaced**: show the pieces of `saying` one after the other, and the whole message in their
+  place when it comes. `working` and `idle` void what has grown, since the model can break off and start over.
+- **Whoever joins in the middle** gets, right after the versions, what each lead at work has said so far. A lead that isn't
+  told of is idle.
+- **What is said** is what the person and the lead say in words. Left out are reasoning, tools, and what members, dsh and
+  our plugin tell the lead.
+- **The default Space** goes on in the latest of its sessions in dsh that isn't archived. Its timeline has what was said in
+  that one; earlier ones are in dsh's own interface.
 
 ## What a task is
 
@@ -182,6 +234,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   with the request as the argument `request`. `Sync` is a stream of the same service.
 - What they answer from is in `plugin/src/records/`: spaces and tasks as proto JSON in dsh's storage. A change is told
   after it is written, so nobody hears of something that the next start of dsh won't know.
-- `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again.
+- What is said is in `plugin/src/timeline/`, which reads dsh's session logs and keeps nothing itself. A page's token is a place
+  in the log.
+- `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
 - A deliverable's versions are copies in dsh's folder, `dsh-shell/deliverables/<artifactId>/<version>/`. The same path
   handed over again in the same space is the next version.

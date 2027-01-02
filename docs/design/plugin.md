@@ -29,7 +29,8 @@ whether it leads, and, later, carries messages between spaces and keeps the memo
 
 | Module         | Does                                                                                                                                       | Built so far, in `plugin/src/`                                                                             | Upstream it uses                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: the methods that read, and `Sync` without numbers                                             | The plugin's Remote methods; `sessionController` for speaking                 |
+| Protocol entry | Every protocol method and the `Sync` stream; numbers every change, for the host to resume from                                             | `protocol/`: reading, speaking, and `Sync` without numbers                                                 | The plugin's Remote methods                                                   |
+| Timeline       | Reads what was said in a space, tells it as it is said, with what the lead is doing, and puts what you say to the lead                     | `timeline/`: words; no cards or handoffs yet                                                               | `sessionController.prompt`, `sessionQuery`, `agent/assistant-stream`          |
 | Records        | What the methods answer from, in memory and in dsh's storage; tells every change; drops a space whose session was deleted                  | `records/`: spaces and tasks                                                                               | `storageDomain`, `workspace/session-deleted`                                  |
 | Roster         | The SuperAgent, and built-in and custom Bots; registers each as one upstream preset, with the row for leading in it; builds its Agent Card | `roster/`: the SuperAgent and three Bots, without cards                                                    | `agentPresets.register`                                                       |
 | Leading        | Tells each agent, when it is created, whether it leads: instructions, tools, Team mode, what the space adds                                | `leading/`: all but what the space adds                                                                    | `agent/created`, `systemPrompt`, `tools.restrict`, `agentTeams`               |
@@ -71,8 +72,10 @@ All business data stays in dsh; the host keeps none.
    `dsh-shell-superagent` is in it.
 2. **You speak in a space**: the plugin puts the message into the root session with `sessionController.prompt`, which also
    opens a session that isn't loaded. The A2A message's id is the request's id, so a message sent twice counts once, also
-   after dsh has started again. The lead's reply becomes an A2A message to every app, attributed to the lead. A mention
-   of a member is passed to that member.
+   after dsh has started again. The lead's reply becomes an A2A message to every app, attributed to the lead, after
+   its pieces as the model writes them. While the lead works, your message waits (upstream's `queue`) rather than cutting in
+   (`steer`), which would change what it is doing without your seeing why. Built. To come: a mention of a member is passed to
+   that member.
 3. **A task opens**: the lead Bot opens a task with the `task` tool when it takes on real work and names it for you;
    if it dispatches a member, raises a decision or hands over a deliverable without one, the plugin opens it. Progress
    comes from members starting and finishing and from what the lead writes with `task`. Built: what the plugin opens, one

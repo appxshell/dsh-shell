@@ -1,11 +1,10 @@
 # DSH protocol: what is to come
 
-The messages between the apps and the host, carried over link. What the protocol can do now, to read spaces, tasks,
-decisions and deliverables and to follow their changes, is in [reference/protocol.md](../reference/protocol.md); this page
+The messages between the apps and the host, carried over link. What the protocol can do now, to read spaces, what is said in
+them, tasks, decisions and deliverables, to follow their changes and to speak in a space, is in [reference/protocol.md](../reference/protocol.md); this page
 has the principles, and the draft of the rest. A method moves there when it is implemented. That the protocol follows
 A2A v1.0 (the official `a2a.proto`, package `lf.a2a.v1`), and that the plugin implements most of it, are decided; the
-rest is proposed. What comes first (decided 2027-01-02, [plan](plan.md#m0)): `SendMessage` and `ListSpaceTimeline`, then
-answering decisions, then `OpenFile`.
+rest is proposed. What comes first (decided 2027-01-02, [plan](plan.md#m0)): answering decisions, then `OpenFile`.
 
 ## Principles
 
@@ -31,35 +30,35 @@ answering decisions, then `OpenFile`.
 
 ## Objects still to come
 
-What `Space`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
+What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
 [reference](../reference/protocol.md#messages).
 
-| Object            | From A2A                                                     | To be added by DSH                                                                                 |
-| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Agent Card        | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom                        |
-| Space             | `context_id`                                                 | Report level, folders                                                                              |
-| Message           | `Message`; `role` is only `USER` or `AGENT`                  | `Participant` in `metadata["dsh.participant"]`: you, the SuperAgent or which Bot; who is mentioned |
-| Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                                                 |
-| Deliverable       | `Artifact`                                                   | How to preview it. By whom isn't needed: it is the lead of its space                               |
-| Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                                                 |
-| Handoff           | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line                                    |
-| Memory, schedules | Nothing                                                      | The memory and schedules extensions                                                                |
+| Object            | From A2A                                                     | To be added by DSH                                                          |
+| ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Agent Card        | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
+| Space             | `context_id`                                                 | Report level, folders                                                       |
+| Message           | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
+| Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
+| Deliverable       | `Artifact`                                                   | How to preview it. By whom isn't needed: it is the lead of its space        |
+| Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
+| Handoff           | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |
+| Memory, schedules | Nothing                                                      | The memory and schedules extensions                                         |
 
 ## Methods still to come
 
-| Method                                                    | From                          | Does                                                                                                              | Used by           |
-| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `SendMessage`                                             | A2A                           | Speak in a space; with a `task_id`, answer that task's decision. A message with the same `message_id` counts once | Space, task card  |
-| `CancelTask`                                              | A2A                           | Stop a task                                                                                                       | Space             |
-| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                                                          | Task details      |
-| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                                                                        | Bot roster        |
-| `ListSpaceTimeline`                                       | spaces                        | Timeline pages                                                                                                    | Space             |
-| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders                                           | Space             |
-| `OpenFile`, `RenderPreview`                               | deliverables                  | Downloads, Office previews                                                                                        | Deliverables      |
-| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                                                          | Settings          |
-| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                                                                         | Tasks (Scheduled) |
-| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                                                              | Bot roster        |
-| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                                                              | Settings          |
+| Method                                                    | From                          | Does                                                                                       | Used by           |
+| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ | ----------------- |
+| `SendMessage`, in full                                    | A2A                           | With a `task_id`, answer that task's decision; with files                                  | Space, task card  |
+| `CancelTask`                                              | A2A                           | Stop a task                                                                                | Space             |
+| `SubscribeToTask`                                         | A2A                           | Follow a task's progress                                                                   | Task details      |
+| `GetAgentCard`, `ListAgentCards`                          | A2A; the list is an extension | Read cards                                                                                 | Bot roster        |
+| `ListSpaceTimeline`, in full                              | spaces                        | Task cards, deliverable cards, handoffs and messages from other spaces among what was said | Space             |
+| `CreateSpace`, `UpdateSpace`, `AddMember`, `RemoveMember` | spaces                        | Create a space, change its lead, add and remove members, attach folders                    | Space             |
+| `OpenFile`, `RenderPreview`                               | deliverables                  | Downloads, Office previews                                                                 | Deliverables      |
+| `ListMemory`, `EditMemory`, `DeleteMemory`                | memory                        | View, edit and delete the three memories                                                   | Settings          |
+| `ListSchedules`, `CreateSchedule`, `UpdateSchedule`       | schedules                     | Schedules                                                                                  | Tasks (Scheduled) |
+| `DraftBot`, `SaveBot`, `ArchiveBot`                       | roster                        | The SuperAgent drafts a new Bot; the form only edits                                       | Bot roster        |
+| `RegisterPush`, `GetHostInfo`                             | system                        | Push tokens, host status and version                                                       | Settings          |
 
 `UpdateSpace`, `AddMember` and `RemoveMember` refuse the default Space with A2A's `UnsupportedOperationError`: its lead
 is always the SuperAgent, and it has no members or folders. A method that deletes or archives a space will refuse it
@@ -68,7 +67,8 @@ too.
 ## Events
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
-that changes, whole; a device that lost the stream reads the lists again. To come: messages, memory, schedules,
+that changes, whole, every message that is said and what each lead does; a device that lost the stream reads the lists and
+the timelines again. To come: what else belongs on a timeline (task and deliverable cards, handoffs), memory, schedules,
 host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
@@ -76,7 +76,7 @@ it has been away too long, it still reads everything once and then follows the s
 
 - When the SuperAgent or a lead Bot raises one, its task enters `INPUT_REQUIRED` (built), or `AUTH_REQUIRED` for
   signing in to or authorising an account.
-- Answering is a message to that task; the task returns to `WORKING`. When the task ends, the decision is withdrawn.
+- Answering is a message to that task (`SendMessage` with its `task_id`, refused until then); the task returns to `WORKING`. When the task ends, the decision is withdrawn.
 - A question stays open after the agent has stopped waiting for it
   ([two minutes](plugin.md#key-flows), decided 2027-01-02): the task stays `INPUT_REQUIRED` until you answer, whatever the
   agent does meanwhile.
@@ -96,14 +96,6 @@ it has been away too long, it still reads everything once and then follows the s
 What exists is in `protocol/proto/dsh.proto`. A first draft of what is to come:
 
 ```proto
-// Who is speaking: Message.metadata["dsh.participant"]
-message Participant {
-  enum Kind { KIND_UNSPECIFIED = 0; KIND_HUMAN = 1; KIND_SUPERAGENT = 2; KIND_BOT = 3; }
-  Kind kind = 1;
-  string bot_id = 2;        // when kind is BOT
-  string display_name = 3;
-}
-
 // To be added to Space. The default Space has neither.
 enum ReportLevel { REPORT_LEVEL_UNSPECIFIED = 0; REPORT_LEVEL_ALL = 1; REPORT_LEVEL_RESULTS = 2; REPORT_LEVEL_DECISIONS = 3; }
 ReportLevel report_level = 5;
@@ -118,7 +110,7 @@ KIND_SIGN_IN = 3;
 repeated string deliverable_ids = 5;
 
 // To be added to SyncFrame
-int64 seq = 4;
+int64 seq = 9;
 string space_gone = 8;     // a space's id
 MemoryChanged memory = 5;
 ScheduleChanged schedule = 6;

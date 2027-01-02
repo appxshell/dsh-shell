@@ -1,0 +1,162 @@
+// What the person and the lead of a Space say to each other. dsh's session logs keep it; here it is read from them, told
+// as it is said, and added to.
+
+import type { Message } from "@appxshell/dsh-protocol/a2a";
+import { type ActivitySchema, type Space, type SyncFrame, SyncFrameSchema } from "@appxshell/dsh-protocol/dsh";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import type { Context } from "@deepseek-ai/cordis";
+import type { Agent, AgentStatus, AssistantStreamFrame } from "@deepseek-ai/dsh-agent";
+import type { AgentPresetRegistry } from "@deepseek-ai/dsh-agent-preset-registry";
+import type { SessionController } from "@deepseek-ai/dsh-api-session-controller";
+import type { SessionRequestId } from "@deepseek-ai/dsh-api-session-controller/types";
+import type { Session, SessionEvent, SessionId, SessionLogOffset } from "@deepseek-ai/dsh-session";
+import type { SessionQueryEngine } from "@deepseek-ai/dsh-session-query";
+
+import type { Records } from "../records/index.ts";
+import { DEFAULT_SPACE } from "../spaces/index.ts";
+import { defaultSession, inject as MAKES, spaceOf } from "../spaces/sessions.ts";
+import { whyItFailed } from "../tasks/index.ts";
+import { said } from "./messages.ts";
+
+/** The services of dsh that `Timeline` uses. */
+export const inject = [...MAKES, "sessionQuery"];
+
+type Payload = MessageInitShape<typeof SyncFrameSchema>["payload"];
+
+/** How many events of a log are read at a time. */
+const STRETCH = 500;
+
+/** What a lead at work is doing. */
+interface Work {
+  spaceId: string;
+  /** The message that it is saying, as far as it has come. */
+  saying: string;
+  /** Why its last turn broke off, if it did. */
+  failure: string;
+}
+
+export class Timeline {
+  readonly #ctx: Context;
+  readonly #records: Records;
+  /** By the sessions of the leads that are at work. */
+  readonly #working = new Map<SessionId, Work>();
+
+  /** What is said, and what each lead is doing, is told among the changes of the records. */
+  constructor(ctx: Context, records: Records) {
+    this.#ctx = ctx;
+    this.#records = records;
+    ctx.on("session/event", (session, event) => this.#hear(session, event));
+    ctx.on("agent/assistant-stream", ({ agent, frame }: { agent: Agent; frame: AssistantStreamFrame }) => {
+      const work = this.#working.get(agent.session.id);
+      if (work !== undefined) this.#grow(work, frame);
+    });
+    ctx.on("agent/status", ({ agent, status }: { agent: Agent; status: AgentStatus }) => this.#turn(agent, status));
+  }
+
+  /** What each lead at work is doing, for whoever starts to listen now. */
+  now(): SyncFrame[] {
+    const told: Payload[] = [];
+    for (const { spaceId, saying } of this.#working.values()) {
+      told.push(activity(spaceId, { case: "working", value: {} }));
+      if (saying !== "") told.push(activity(spaceId, { case: "saying", value: saying }));
+    }
+    return told.map((payload) => create(SyncFrameSchema, { payload }));
+  }
+
+  /**
+   * Says something to the lead of a Space, for the person. While the lead works, it waits until that is done. `id` is
+   * the message's: the same one again is the same message, and changes nothing.
+   */
+  async say({ id: spaceId }: Space, id: string, text: string): Promise<void> {
+    const sessions: SessionController = this.#ctx.sessionController;
+    await sessions.prompt(
+      {
+        requestId: id as SessionRequestId,
+        sessionId: await this.#session(spaceId),
+        mode: "queue",
+        content: [{ type: "text", text }],
+      },
+      new AbortController().signal,
+    );
+  }
+
+  /**
+   * At most `most` messages in the order they were said: the latest, or the latest before the place `before`. And the
+   * place to go on from, when something was said earlier.
+   */
+  async read(space: Space, most: number, before?: number): Promise<{ messages: Message[]; earlier?: number }> {
+    const query: SessionQueryEngine = this.#ctx.sessionQuery;
+    using log = await query.observeSession(await this.#session(space.id), { projectionMode: "none" });
+    const messages: Message[] = [];
+    let end = Math.min(before ?? log.data.seq, log.data.seq);
+    while (end > 0) {
+      const start = Math.max(0, end - STRETCH);
+      // eslint-disable-next-line no-await-in-loop -- most of a long log is never read
+      const events = await log.data.readEvents(start as SessionLogOffset, end as SessionLogOffset);
+      for (const event of events.toReversed()) {
+        const message = said(space, event);
+        if (message === undefined) continue;
+        if (messages.length === most) return { messages: messages.toReversed(), earlier: event.seq + 1 };
+        messages.push(message);
+      }
+      end = start;
+    }
+    return { messages: messages.toReversed() };
+  }
+
+  #session(spaceId: string): Promise<SessionId> {
+    // A Space that a Bot leads has the id of its one session.
+    return spaceId === DEFAULT_SPACE ? defaultSession(this.#ctx) : Promise.resolve(spaceId as SessionId);
+  }
+
+  #spaceOf(session: Session): string | undefined {
+    const presets: AgentPresetRegistry = this.#ctx.agentPresets;
+    return spaceOf(presets, session)?.id;
+  }
+
+  #hear(session: Session, event: SessionEvent): void {
+    const work = this.#working.get(session.id);
+    if (event.type === "turn/end" && work !== undefined) {
+      work.failure = whyItFailed(event.data.reason) ?? "";
+    } else if (event.type === "user/message" || event.type === "assistant/message") {
+      const space = this.#records.space(this.#spaceOf(session) ?? "");
+      const message = space === undefined ? undefined : said(space, event);
+      if (message === undefined) return;
+      if (event.type === "assistant/message" && work !== undefined) work.saying = "";
+      this.#tell({ case: "a2a", value: { payload: { case: "message", value: message } } });
+    }
+  }
+
+  #grow(work: Work, frame: AssistantStreamFrame): void {
+    if (frame.type === "chunk" && frame.chunk.type === "text-delta" && frame.chunk.text !== "") {
+      work.saying += frame.chunk.text;
+      this.#tell(activity(work.spaceId, { case: "saying", value: frame.chunk.text }));
+    } else if (frame.type === "end" && work.saying !== "") {
+      // It came to no message: the model broke off, and dsh asks it again or gives up.
+      work.saying = "";
+      this.#tell(activity(work.spaceId, { case: "working", value: {} }));
+    }
+  }
+
+  #turn({ session }: Agent, status: AgentStatus): void {
+    if (status === "running") {
+      const spaceId = this.#spaceOf(session);
+      if (spaceId === undefined) return;
+      this.#working.set(session.id, { spaceId, saying: "", failure: "" });
+      this.#tell(activity(spaceId, { case: "working", value: {} }));
+      return;
+    }
+    const work = this.#working.get(session.id);
+    if (work === undefined) return;
+    this.#working.delete(session.id);
+    this.#tell(activity(work.spaceId, { case: "idle", value: { failure: work.failure } }));
+  }
+
+  #tell(payload: Payload): void {
+    this.#records.changes.emit("change", create(SyncFrameSchema, { payload }));
+  }
+}
+
+function activity(spaceId: string, now: MessageInitShape<typeof ActivitySchema>["now"]): Payload {
+  return { case: "activity", value: { spaceId, now } };
+}

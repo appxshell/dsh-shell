@@ -41,7 +41,15 @@ test("what DSH adds to a task is in metadata", () => {
 test("every kind of frame reads and writes back unchanged", async () => {
   const frames = (await Bun.file(join(import.meta.dir, "../fixtures/frames.json")).json()) as JsonValue[];
   const read = frames.map((frame) => fromJson(SyncFrameSchema, frame));
-  expect(read.map(({ payload }) => payload.case)).toEqual(["versions", "space", "a2a"]);
+  expect(read.map(({ payload }) => payload.case)).toEqual([
+    "versions",
+    "space",
+    "a2a",
+    "a2a",
+    "activity",
+    "activity",
+    "activity",
+  ]);
   expect(read.map((frame) => toJson(SyncFrameSchema, frame))).toEqual(frames);
 });
 

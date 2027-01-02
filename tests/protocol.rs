@@ -9,7 +9,7 @@ use dsh_host::{
     service::{self, CallError},
 };
 use dsh_protocol::{
-    a2a::{Artifact, ListTasksResponse, Part, Task, TaskState, part::Content},
+    a2a::{Artifact, ListTasksResponse, Part, Task, TaskState, part::Content, stream_response},
     dsh::{
         Decision, Deliverable, ListDeliverablesResponse, ListSpacesResponse, Space, SyncFrame,
         TaskDetails, decision, sync_frame::Payload,
@@ -39,7 +39,7 @@ pub fn hand(name: &str, title: &str, prompt: &str) -> Value {
     )
 }
 
-async fn read<Response: DeserializeOwned>(dsh: &Dsh, method: &str, request: Value) -> Response {
+pub async fn read<Response: DeserializeOwned>(dsh: &Dsh, method: &str, request: Value) -> Response {
     serde_json::from_value(service::call(dsh, method, request).await.unwrap()).unwrap()
 }
 
@@ -61,7 +61,7 @@ async fn deliverables(dsh: &Dsh) -> Vec<Artifact> {
 }
 
 /// What DSH adds to one of A2A's messages.
-fn added<Extension: DeserializeOwned>(
+pub fn added<Extension: DeserializeOwned>(
     metadata: Option<&pbjson_types::Struct>,
     name: &str,
 ) -> Extension {
@@ -105,9 +105,8 @@ pub async fn until(
             let Some(Payload::A2a(event)) = frame.payload else {
                 continue;
             };
-            let Some(dsh_protocol::a2a::stream_response::Payload::Task(task)) = event.payload
-            else {
-                panic!("{event:?}");
+            let Some(stream_response::Payload::Task(task)) = event.payload else {
+                continue;
             };
             if details(&task).title != title {
                 continue;

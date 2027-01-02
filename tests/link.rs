@@ -52,8 +52,12 @@ impl Phone {
     }
 
     async fn send(&self, method: Method, path: &str) -> Response<Body> {
+        self.send_body(method, path, String::new()).await
+    }
+
+    async fn send_body(&self, method: Method, path: &str, body: String) -> Response<Body> {
         let request = Request::builder().method(method).uri(path);
-        let request = request.body(String::new()).unwrap();
+        let request = request.body(body).unwrap();
         let answer = self.client.fetch(self.host, request);
         timeout(PATIENCE, answer).await.unwrap().unwrap()
     }
@@ -149,7 +153,7 @@ async fn a_device_reads_spaces_and_tasks_and_hears_of_changes() {
             continue;
         };
         let Some(stream_response::Payload::Task(task)) = event.payload else {
-            panic!("{event:?}");
+            continue;
         };
         if state(&task) == TaskState::Completed {
             break task;
@@ -176,6 +180,54 @@ async fn a_device_reads_spaces_and_tasks_and_hears_of_changes() {
 }
 
 #[tokio::test]
+async fn a_device_speaks_in_a_space_and_hears_the_answer() {
+    let lab = Lab::with_scripts(&json!([{ "who": "You are the SuperAgent", "steps": [
+        { "answer": say("Take an umbrella") },
+    ] }]))
+    .await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+    let mut changes = phone.sync().await;
+    changes.next().await.unwrap();
+
+    let message = json!({
+        "messageId": "ask", "contextId": "default", "role": "ROLE_USER", "parts": [{ "text": "Will it rain?" }],
+    });
+    let body = json!({ "message": message }).to_string();
+    let answer = phone
+        .send_body(Method::POST, "/message:send", body.clone())
+        .await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    assert_eq!(whole(answer).await, json!({}));
+    let mut said = String::new();
+    loop {
+        let change = changes.next().await.expect("Sync ended");
+        if let Some(more) = change["activity"]["saying"].as_str() {
+            said += more;
+        }
+        if change["activity"]["idle"].is_object() {
+            break;
+        }
+    }
+    assert_eq!(said, "Take an umbrella");
+
+    // The same from this computer, where no link is in between.
+    let request = json!({ "spaceId": "default" });
+    let here = host.call("ListSpaceTimeline", request).await.unwrap();
+    assert_eq!(phone.get("/spaces/default/timeline").await, here);
+    let latest = phone.get("/spaces/default/timeline?pageSize=1").await;
+    assert_eq!(latest["messages"][0], here["messages"][1]);
+    let token = latest["nextPageToken"].as_str().unwrap();
+    let earlier = format!("/spaces/default/timeline?pageToken={token}");
+    assert_eq!(
+        phone.get(&earlier).await,
+        json!({ "messages": [here["messages"][0]] })
+    );
+    host.stop().await;
+}
+
+#[tokio::test]
 async fn a_device_is_told_what_is_wrong_with_a_request() {
     let lab = Lab::new(&["--sequence", "success"]).await;
     let host = lab.host().await;
@@ -191,6 +243,15 @@ async fn a_device_is_told_what_is_wrong_with_a_request() {
             "MethodNotFoundError",
         ),
         (Method::POST, "/tasks", 404, "MethodNotFoundError"),
+        // Neither has a body that says what to send.
+        (Method::GET, "/message:send", 404, "MethodNotFoundError"),
+        (Method::POST, "/message:send", 400, "InvalidParamsError"),
+        (
+            Method::GET,
+            "/spaces/none/timeline",
+            400,
+            "InvalidParamsError",
+        ),
         (Method::GET, "/tasks/none", 404, "TaskNotFoundError"),
         (
             Method::GET,
