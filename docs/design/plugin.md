@@ -14,7 +14,7 @@ Decided (2027-01-02), after comparing the plugin with dsh 0.4.1-alpha.2:
   model.
 
 The plugin does only what upstream doesn't: it turns dsh into the DSH protocol, records spaces and tasks, tells an agent
-whether it leads, carries messages between spaces, and, later, keeps the memories.
+whether it leads, carries messages between spaces, and keeps the memories.
 
 ## Installing
 
@@ -46,7 +46,7 @@ whether it leads, carries messages between spaces, and, later, keeps the memorie
 | Decisions      | Turns questions and approvals into `Decision`s and passes your answer back, whichever interface you answer in                                                               | `decisions/`                                                                                                                                                                           | `user-questions/request`, `approval/request`, `userQuestions.answer`                                                   |
 | Deliverables   | Copies a version on every `present`, builds the `Deliverable`, and opens and draws the copies                                                                               | `deliverables/`                                                                                                                                                                        | The `deliverables/presented` session event, `officeKit`                                                                |
 | Sign-in        | Lets the host find this dsh and sign in to it ([how](host.md#how-the-host-reaches-dsh))                                                                                     | `sign-in/`                                                                                                                                                                             | `connection:authentication`, `webServer`                                                                               |
-| Memory         | The three memories: into each agent's context; tools to remember and forget                                                                                                 |                                                                                                                                                                                        | `systemPrompt.context`, `tools.register`                                                                               |
+| Memory         | The three memories: into each agent's context; tools to remember and forget; the person's changes                                                                           |                                                                                                                                                                                        | `systemPrompt.context`, `tools.register`                                                                               |
 | Delivery       | `send_to_space`: messages between spaces and the SuperAgent in spaces, with our own message source                                                                          | `delivery/`: between spaces; the SuperAgent doesn't post in them as you yet                                                                                                            | `sessionController.resolveAgent`, agents' `followup`; an extended message source                                       |
 | Schedules      | Only ties upstream's schedules to the space's current root session and shows them                                                                                           |                                                                                                                                                                                        | schedule                                                                                                               |
 
@@ -146,13 +146,13 @@ Built (2027-01-02). What the design left open is settled here.
 
 ## Agent tools
 
-| Tool                 | For                   | Does                                                                            |
-| -------------------- | --------------------- | ------------------------------------------------------------------------------- |
-| `send_to_space`      | SuperAgent, lead Bots | Posts in another space. Built                                                   |
-| `task`               | SuperAgent, lead Bots | If real runs need it: opens a task, renames it, reports progress, ends it       |
-| `remember`, `forget` | SuperAgent, every Bot | Writes to or deletes from its own memory; the lead Bot writes space notes       |
-| `roster_lookup`      | SuperAgent, lead Bots | With custom Bots: finds who in the roster is good at what                       |
-| `draft_bot`          | SuperAgent            | With custom Bots: drafts a new Bot from your words, saved only once you confirm |
+| Tool                 | For                   | Does                                                                             |
+| -------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `send_to_space`      | SuperAgent, lead Bots | Posts in another space. Built                                                    |
+| `task`               | SuperAgent, lead Bots | If real runs need it: opens a task, renames it, reports progress, ends it        |
+| `remember`, `forget` | SuperAgent, every Bot | Writes to or deletes from its own memory; the lead Bot writes space notes. Built |
+| `roster_lookup`      | SuperAgent, lead Bots | With custom Bots: finds who in the roster is good at what                        |
+| `draft_bot`          | SuperAgent            | With custom Bots: drafts a new Bot from your words, saved only once you confirm  |
 
 Upstream's own tools are used as they are: `present` for deliverables, upstream's question tool for asking you, the
 subagent tool and messages for handing out work, and the task board inside a space.
@@ -244,13 +244,26 @@ Built, settled on 2027-01-02 with making a space:
 
 ## Memory
 
+Built (2027-01-02, [protocol](../reference/protocol.md#what-agents-remember)). What the design left open is settled here.
+
 - All three memories are Markdown files under `dsh-shell/memory` in dsh's folder: one for the SuperAgent, one per Bot,
   one per space's notes. People can read them; viewing, editing and deleting in settings edit these files.
+- **An entry is a line**, and there is nothing else in a file: a fact that makes sense on its own can be corrected, replaced
+  and deleted on its own, by the person and by an agent. Its id comes from its text, so nobody who changes a file by hand has
+  to know of ids.
 - The plugin gives each agent the right memory by the session's card: the SuperAgent's in the
   default Space, a Bot's own for that Bot, the lead Bot's and the space notes in every other space's root session. It goes in
   as required context, not in the system prompt, and dsh sends it again only when it has changed.
-- Writes go only through `remember`; the plugin checks length and, as decided, keeps details such as health and money
-  out of the SuperAgent's memory.
+- **Members remember too**, with the same two tools, but only for their own role. Who leads writes the notes, as it is who
+  answers for the matter.
+- Agents write only through `remember`; the plugin checks length. A memory is before its agent in every conversation, so it has
+  10,000 characters at most. When it is full the agent has to drop something first.
+- **Private matters**: for each thing it remembers, an agent has to say whether it is about somebody's health, money, beliefs or
+  intimate life. The plugin then keeps it out of the SuperAgent's memory, unless the agent says that the person has asked for it. Whether it
+  says so rightly is the model's judgement, as the plugin can't tell what a text is about.
+- **Where it could go wrong**: an agent that reads pages of the web can be told by one to remember something. So each is told to keep
+  only what the person or its own work has shown, what it remembers comes back with the words that it is no leave for anything,
+  and all of it is in sight of the person.
 
 ## Permission tiers
 

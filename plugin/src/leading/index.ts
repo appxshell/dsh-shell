@@ -10,6 +10,7 @@ import type { SystemPrompt } from "@deepseek-ai/dsh-system-prompt";
 import type { ToolsService } from "@deepseek-ai/dsh-tools";
 
 import { offerDelivery, SEND_TO_SPACE } from "../delivery/tool.ts";
+import { offerMemory } from "../memory/tools.ts";
 
 /** What a preset's instructions have in double braces where its agent is to read how it works here. */
 export const ROLE = "dsh_shell_role";
@@ -44,6 +45,8 @@ export function apply(ctx: Context, { lead, member, board }: Config): void {
   prompt.variable(ROLE, ({ agent }) => (agent !== undefined && leads(agent) ? lead : member));
 
   offerDelivery(ctx);
+  // Members have a memory too: what a Bot learns is its own, wherever it works.
+  offerMemory(ctx);
 
   ctx.on("agent/created", ({ agent }: { agent: Agent }) => {
     if (leads(agent)) return;

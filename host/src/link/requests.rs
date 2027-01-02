@@ -38,6 +38,8 @@ pub(crate) fn requests(service: Arc<Service>) -> Router {
         .route("/tasks", get(list_tasks))
         .route("/tasks/{id}", get(get_task).post(act_on_task))
         .route("/deliverables", get(list_deliverables))
+        .route("/memory", get(list_memory).post(edit_memory))
+        .route("/memory:delete", post(delete_memory))
         .route("/files", get(open_file))
         .route("/previews", get(render_preview))
         .route("/sync", get(sync))
@@ -160,6 +162,18 @@ async fn act_on_task(
 
 async fn list_deliverables(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
     call(&service, "ListDeliverables", fields.into()).await
+}
+
+async fn list_memory(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {
+    call(&service, "ListMemory", fields.into()).await
+}
+
+async fn edit_memory(State(service): State<Arc<Service>>, body: String) -> Answer {
+    call(&service, "EditMemory", in_body(&body)).await
+}
+
+async fn delete_memory(State(service): State<Arc<Service>>, body: String) -> Answer {
+    call(&service, "DeleteMemory", in_body(&body)).await
 }
 
 async fn open_file(State(service): State<Arc<Service>>, Query(fields): Fields) -> Answer {

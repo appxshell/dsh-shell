@@ -307,6 +307,26 @@ async fn a_device_stops_a_task_and_sees_what_was_done() {
     let handed = here["steps"].as_array().unwrap().last().unwrap();
     assert_eq!(handed["kind"], "KIND_HANDED_WORK");
     dsh.stop().await;
+}
+
+#[tokio::test]
+async fn a_device_looks_after_what_is_remembered() {
+    let lab = Lab::new(&["--sequence", "success"]).await;
+    let host = lab.host().await;
+    stands(&host, |status| *status == Status::Ready).await;
+    let phone = paired(&host).await;
+
+    let body = json!({ "card": "bot/writer", "text": "Short letters go down well" }).to_string();
+    let kept = phone.send_body(Method::POST, "/memory", body).await;
+    let kept = whole(kept).await;
+    let there = json!({ "memories": [kept] });
+    assert_eq!(phone.get("/memory").await, there);
+    assert_eq!(phone.get("/memory?card=bot/writer").await, there);
+
+    let body = json!({ "card": "bot/writer", "entryIds": [kept["entries"][0]["id"]] }).to_string();
+    let left = phone.send_body(Method::POST, "/memory:delete", body).await;
+    assert_eq!(whole(left).await, json!({ "card": "bot/writer" }));
+    assert_eq!(phone.get("/memory").await, json!({}));
     host.stop().await;
 }
 

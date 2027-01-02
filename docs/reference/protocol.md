@@ -1,7 +1,7 @@
 # DSH protocol
 
 `v1`, on the data model of A2A v1.0. With it an app reads what there is, follows what changes, speaks in a space,
-answers what waits for the person, talks to whoever does a task, stops one, sees what a lead did, opens what was handed to them, makes spaces, and gives them MCP servers and skills; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
+answers what waits for the person, talks to whoever does a task, stops one, sees what a lead did, opens what was handed to them, makes spaces, gives them MCP servers and skills, and looks after what agents remember; what is still to come is in [design/protocol.md](../design/protocol.md). Our plugin implements it inside dsh, and the host passes it on
 to paired devices over link.
 
 ## Usage
@@ -11,7 +11,7 @@ handed to them, and lets them speak there, decide and open it: the app, and the 
 `a2a.proto`; the package `@appxshell/dsh-protocol` and the crate `dsh-protocol` have the types generated from them. On
 the wire they are proto JSON.
 
-Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
+Search terms: A2A, new space, members, folders, MCP, tools, skills, space settings, secrets, API keys, memory, remember, forget, notes, chat, send a message, history, typing, streaming, tasks, needs you, approvals, approve, refuse, questions, answer, stop a task, cancel, talk to a Bot, handoffs, activity log, history of steps, files, download, preview, versions, live updates, subscribe, events.
 
 ## When not to use
 
@@ -45,6 +45,9 @@ Search terms: A2A, new space, members, folders, MCP, tools, skills, space settin
 | `RemoveMcpServer`   | `RemoveMcpServerRequest`   | `SpaceContents`                    | Takes it away, with its secrets                                                                                                                                                                                                                                             |
 | `SaveSkill`         | `SaveSkillRequest`         | `SpaceContents`                    | Adds a skill, or changes the one with its `id`                                                                                                                                                                                                                              |
 | `RemoveSkill`       | `RemoveSkillRequest`       | `SpaceContents`                    | Takes it away                                                                                                                                                                                                                                                               |
+| `ListMemory`        | `ListMemoryRequest`        | `ListMemoryResponse`               | [What agents remember](#what-agents-remember): every memory that has something in it, or the one of `card`                                                                                                                                                                  |
+| `EditMemory`        | `EditMemoryRequest`        | `Memory`                           | Puts a text in the place of an entry, or adds it                                                                                                                                                                                                                            |
+| `DeleteMemory`      | `DeleteMemoryRequest`      | `Memory`                           | Takes entries away                                                                                                                                                                                                                                                          |
 | `Sync`              | Nothing                    | A stream of `SyncFrame`            | Every change from now on. The first frame has the plugin's versions                                                                                                                                                                                                         |
 
 A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side doesn't know are ignored too.
@@ -63,10 +66,11 @@ A2A's `tenant` is ignored: tasks are narrowed by `contextId`. Fields that a side
 | `SpaceContents` | The methods for what is in a space, `Sync`                                                                                          | `spaceId`, `mcpServers` and `skills`, in the order they were added                                                                                                                                                                                                                                                                                                                     |
 | `McpServer`     | `SpaceContents`                                                                                                                     | `id`, `title`, `commandLine` or `url`, `secretNames`, `tools` by the server's names for them, and `onlyReads`                                                                                                                                                                                                                                                                          |
 | `Skill`         | `SpaceContents`                                                                                                                     | `id`, `title`, `description` and `instructions`                                                                                                                                                                                                                                                                                                                                        |
+| `Memory`        | The methods for memory, `Sync`                                                                                                      | `card`, which says whose it is, and `entries` in the order they came, each with an `id` and a line of `text`                                                                                                                                                                                                                                                                           |
 | `Participant`   | `Message.metadata["dsh.participant"]`                                                                                               | Who says it: `kind` is the person, the SuperAgent or a Bot, and a Bot has `botId` and `displayName`                                                                                                                                                                                                                                                                                    |
 | `BetweenSpaces` | `Message.metadata["dsh.between"]`                                                                                                   | On [what the lead of one space wrote to another](#messages-between-spaces): `fromSpaceId` and `toSpaceId`                                                                                                                                                                                                                                                                              |
 | `Activity`      | `Sync`                                                                                                                              | What the lead of a space does now: `working`, with the `step` that it has just begun, `saying` with the next piece of its message, or `idle`, with a `failure` when it broke off. With a `taskId` it is what the Bot does that the task was handed to, of which only `working` is told                                                                                                 |
-| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`) and `activity`                                                                                                                                                                                                                       |
+| `SyncFrame`     | `Sync`                                                                                                                              | One of `versions`, `a2a` (a `StreamResponse` with a whole `Task` or a `Message`), `space` (a whole `Space`), `contents` (a whole `SpaceContents`), `memory` (a whole `Memory`) and `activity`                                                                                                                                                                                          |
 | `Versions`      | `Sync`                                                                                                                              | The DSH protocol's, `v1`, and A2A's, `1.0`                                                                                                                                                                                                                                                                                                                                             |
 
 Every message on a timeline and in a task has when it was said in `Message.metadata["dsh.time"]`, a timestamp in proto JSON.
@@ -132,6 +136,9 @@ its own methods in `a2a.proto`, and ours follow them:
 | `GET /tasks/{id}`                           | `GetTask`           |
 | `POST /tasks/{id}:cancel`                   | `CancelTask`        |
 | `GET /deliverables?spaceId=…`               | `ListDeliverables`  |
+| `GET /memory?card=…`                        | `ListMemory`        |
+| `POST /memory`                              | `EditMemory`        |
+| `POST /memory:delete`                       | `DeleteMemory`      |
 | `GET /files?url=…&offset=…`                 | `OpenFile`          |
 | `GET /previews?url=…&page=…`                | `RenderPreview`     |
 | `GET /sync`                                 | `Sync`              |
@@ -420,6 +427,21 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   `SaveSkill` without an `id` adds one, and with an `id` replaces that one.
 - A space has 20 of each at most.
 
+## What agents remember
+
+- **Three kinds, each with a `card`**: `superagent` has what the SuperAgent knows about the person, `bot/<id>` what a Bot has
+  learned in its role, which it has with it in every space, and `space/<id>` the notes of a space, which its lead keeps. The
+  default Space has no notes.
+- **The agents write it themselves**, with tools of their own, and have it before them in every conversation. What changes
+  counts from the next thing that is said there.
+- **The person has the last word**: whatever an agent has noted can be corrected or deleted, and what the person adds is as good
+  as what the agent does. An `entryId` or one of the `entryIds` that is gone by now doesn't matter: the text is then added.
+- **An entry is a line** of 500 characters at most, and its `id` is another one once its text is. The same text twice is one
+  entry. A memory has 10,000 characters at most.
+- **Private matters** of the person's or of others, such as health and money, stay out of the SuperAgent's, unless the person
+  has asked it to remember them.
+- **The notes go with their space**, when it is deleted in dsh.
+
 ## Opening a deliverable
 
 - **The address** is the `url` of its part, `dsh-file:<artifactId>/<version>`, for any version. It is looked up among what was
@@ -461,6 +483,8 @@ More messages, which the tests of both languages read, are in `protocol/fixtures
   place they work in, and may look at, in `place.ts`.
 - What is in a space is in `plugin/src/contents/`: kept in dsh's storage, by upstream's configuration for its MCP client, and
   given to each agent as upstream's own plugins for MCP servers and skills.
+- What agents remember is in `plugin/src/memory/`: Markdown files in dsh's folder, `dsh-shell/memory/<card>.md`, an entry on each
+  line. They are read anew each time, so the person can change them by hand as well.
 - `Sync` has no numbers yet: whoever loses it opens it again and reads the lists again, and the timelines it shows.
 - `OpenFile` and `RenderPreview` are in `plugin/src/deliverables/files.ts`. Previews come from upstream's `officeKit`; where
   dsh runs without it, there are none.

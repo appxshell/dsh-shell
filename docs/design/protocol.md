@@ -33,15 +33,15 @@ method moves there when it is implemented. That the protocol follows A2A v1.0 (t
 What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold already is in the
 [reference](../reference/protocol.md#messages).
 
-| Object            | From A2A                                                     | To be added by DSH                                                          |
-| ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Agent Card        | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
-| Space             | `context_id`                                                 | Report level                                                                |
-| Message           | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
-| Task              | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
-| Decision          | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
-| Handoff           | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |
-| Memory, schedules | Nothing                                                      | The memory and schedules extensions                                         |
+| Object     | From A2A                                                     | To be added by DSH                                                          |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Agent Card | `AgentCard`; specialties are its `skills`, with examples     | The roster extension: what it covers, accounts it needs, built-in or custom |
+| Space      | `context_id`                                                 | Report level                                                                |
+| Message    | `Message`; `role` is only `USER` or `AGENT`                  | Who is mentioned; files                                                     |
+| Task       | `Task` and `TaskStatus`, all nine states                     | A progress summary                                                          |
+| Decision   | `AUTH_REQUIRED`, for signing in to or authorising an account | A sign-in as the third kind; attached deliverables                          |
+| Handoff    | A `Message` between Bots                                     | Marked as a handoff in `metadata`; the app folds it to one line             |
+| Schedules  | Nothing                                                      | The schedules extension                                                     |
 
 ## Methods still to come
 
@@ -50,7 +50,6 @@ What `Space`, `Participant`, `TaskDetails`, `Decision` and `Deliverable` hold al
 | `SendMessage`, in full                              | A2A                           | With files                                                | Space             |
 | `GetAgentCard`, `ListAgentCards`                    | A2A; the list is an extension | Read cards                                                | Bot roster        |
 | `UpdateSpace`, `AddMember`, `RemoveMember`          | spaces                        | Change a space's title or folders, add and remove members | Space             |
-| `ListMemory`, `EditMemory`, `DeleteMemory`          | memory                        | View, edit and delete the three memories                  | Settings          |
 | `ListSchedules`, `CreateSchedule`, `UpdateSchedule` | schedules                     | Schedules                                                 | Tasks (Scheduled) |
 | `DraftBot`, `SaveBot`, `ArchiveBot`                 | roster                        | The SuperAgent drafts a new Bot; the form only edits      | Bot roster        |
 | `RegisterPush`, `GetHostInfo`                       | system                        | Push tokens, host status and version                      | Settings          |
@@ -65,7 +64,7 @@ too.
 
 Each device opens one `Sync` stream when it connects. Built so far: the plugin's versions, then every task and space
 that changes, whole, every message that is said and what each lead does; a device that lost the stream reads the lists and
-the timelines again. To come: memory, schedules,
+the timelines again. To come: schedules,
 host status and a space that is gone, because its session can be deleted in dsh, in it, and a rising sequence number on each frame, so that a device resumes from the last one it has. When
 it has been away too long, it still reads everything once and then follows the stream.
 
@@ -116,7 +115,6 @@ repeated string deliverable_ids = 5;
 // To be added to SyncFrame
 int64 seq = 9;
 string space_gone = 8;     // a space's id
-MemoryChanged memory = 5;
 ScheduleChanged schedule = 6;
 HostStatus host = 7;
 ```

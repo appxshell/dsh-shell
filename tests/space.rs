@@ -14,9 +14,11 @@ use serde_json::{Value, json};
 /// What the Researcher has as a member: its own tools and the task board, and nothing that only a lead does.
 const MEMBER_TOOLS: &[&str] = &[
     "edit",
+    "forget",
     "glob",
     "grep",
     "read",
+    "remember",
     "team_task_create",
     "team_task_get",
     "team_task_list",
